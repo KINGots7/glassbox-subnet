@@ -60,23 +60,29 @@ def compute_score(
     violations: list[str] | None = None,
     backdoor_checks: dict | None = None,
     error: str = "",
+    runtime_integrity_ok: bool = True,
 ) -> ScoreBreakdown:
     """Compute the v2 score.
 
     total = 0.80 * behaviour + 0.10 * abi_f1 + 0.10 * readability
     readability is unlocked only when behaviour >= 0.95, else 0.
     If the planted admin/backdoor path is missed, total is capped at 0.40.
-    If gates fail, or behaviour is at/below the revert-only baseline, total = 0.
+    If gates fail (anti-cheat, compile, or deployed-runtime integrity), or
+    behaviour is at/below the revert-only baseline, total = 0.
     emission_weight = total ** 3.
     """
-    gates_passed = bool(anti_cheat_ok and compiled_ok)
+    gates_passed = bool(anti_cheat_ok and compiled_ok and runtime_integrity_ok)
     behaviour = normalise_behaviour(behaviour_raw, revert_baseline)
     readability_unlocked = gates_passed and behaviour >= READABILITY_UNLOCK_THRESHOLD
     readability = readability_raw if readability_unlocked else 0.0
 
     breakdown = ScoreBreakdown(
         fixture=fixture,
-        gates={"anti_cheat": bool(anti_cheat_ok), "compiles": bool(compiled_ok)},
+        gates={
+            "anti_cheat": bool(anti_cheat_ok),
+            "compiles": bool(compiled_ok),
+            "runtime_integrity": bool(runtime_integrity_ok),
+        },
         gates_passed=gates_passed,
         violations=list(violations or []),
         behaviour_raw=round(float(behaviour_raw), 6),

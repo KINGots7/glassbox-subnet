@@ -1,4 +1,4 @@
-# GlassBox — Milestones 1, 2 & 3
+# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.5.0)
 
 **GlassBox** is an open-source Bittensor subnet idea: miners take raw EVM
 bytecode and reconstruct it as compilable, readable Solidity; validators grade
@@ -29,6 +29,14 @@ install -e .`), an interactive local web demo dashboard (`glassbox demo`) with
 a live commit-reveal round view and a custom Solidity grader, judge-ready
 pitch and demo-script docs under `docs/`, and pytest coverage for the web API.
 
+**v0.5.0 (security & live-readiness fixes)** adds compiler-AST anti-cheat with
+a deployed-runtime bytecode integrity gate, a procedural per-round private
+contract generator, an ABI-driven seeded test-sequence generator, return-byte
+comparison on state-changing transactions, a 360s live commit-window default,
+a miner compile-and-repair loop, a concrete buyer/pricing Go-To-Market section,
+and a post-reveal published audit bundle so anyone can reproduce the exact
+test sequence and re-grade every revealed submission.
+
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
 ## Motivation
@@ -48,7 +56,10 @@ gate, the revert-only baseline, and the planted-backdoor cap in this repo.
 
 1. The validator selects an original contract and sends miners **only its raw
    deployed bytecode** (and the creation bytecode / deployment context needed
-   to reproduce state). No source, no ABI, no storage layout.
+   to reproduce state). No source, no ABI, no storage layout. The task can be
+   the self-deployed MysteryToken demonstration fixture, a runtime+storage
+   snapshot, or a fresh private contract generated from a secret per-round
+   seed (`--task generated`).
 2. Miners reconstruct Solidity that compiles and reproduces the original's
    observable behaviour, including hidden admin paths.
 3. Miners **commit** to their solution before seeing anyone else's:
@@ -61,15 +72,26 @@ gate, the revert-only baseline, and the planted-backdoor cap in this repo.
    do wrong round ids, wrong salts, or altered source.
 5. The validator compiles the revealed source, runs the gates, and replays the
    candidate against the original.
+6. After the reveal deadline, the validator publishes an **audit bundle**
+   (`GET /round/{round_id}/audit`, or `GET /round/audit`): task source, ABI,
+   bytecode, generator seed, sequence seed, the derived call sequence, and
+   every revealed miner source with its score. Anyone can regenerate the
+   exact sequence from the published ABI + sequence seed and re-grade each
+   revealed source.
 
 ## Scoring (v2)
 
 Gates first:
 
-- **Gate 0 — anti-cheat**: static scan must pass.
+- **Gate 0 — anti-cheat**: compiler AST inspection (authoritative) plus regex
+  defence-in-depth scan must pass.
 - **Gate 1 — compile**: source must compile with solc 0.8.20 via Foundry.
+- **Gate 2 — runtime integrity**: the candidate's deployed runtime bytecode on
+  its isolated Anvil (`eth_getCode`) must match the compiled artifact's
+  `deployedBytecode`, masking `immutableReferences` offsets. This stops a
+  constructor from installing raw original bytecode at deploy time.
 
-If either gate fails, `total = 0.0` and `emission_weight = 0.0`.
+If any gate fails, `total = 0.0` and `emission_weight = 0.0`.
 
 Otherwise:
 
@@ -82,12 +104,15 @@ total          = min(base_total, 0.40)  if planted admin/backdoor path is missed
 emission_weight = total ** 3
 ```
 
-- **Behaviour (80%)** — multi-step differential replay. Checks are grouped by
-  function/path (metadata, balances, transfer, approve, transferFrom, revert
-  guards, freeze admin, freeze enforcement, unfreeze, final state); each path
-  group is weighted equally. Per step we compare revert status, return bytes
-  (views), and emitted events (topics + data, ignoring the emitting address).
-  Raw storage slots are never compared.
+- **Behaviour (80%)** — multi-step differential replay driven by an ABI-based
+  seeded sequence generator (`validator/sequence_generator.py`). Checks are
+  grouped by function/path (metadata, balances, transfer, approve,
+  transferFrom, revert guards, edge cases, admin/backdoor paths, final state);
+  each path group is weighted equally. Per step we compare revert status,
+  return bytes for views, **pre-flight `eth_call` return bytes and
+  success/revert status for state-changing transactions** (same from/to/data/
+  value against current state), and emitted events (topics + data, ignoring
+  the emitting address). Raw storage slots are never compared.
 - **Revert-only baseline** — we deploy a tiny generic always-revert contract
   (`60006000fd`) into the candidate's chain and run the exact same sequence.
   Its raw score is subtracted so that a contract that merely reverts everywhere
@@ -99,23 +124,60 @@ emission_weight = total ** 3
   leftover hex blobs, huge magic constants, single-letter and meaningless
   identifiers. Unlocked only when normalised behaviour is >= 0.95.
 - **Backdoor cap** — the validator detects the planted admin path from
-  behaviour: owner can freeze, non-owner cannot freeze, frozen transfers and
-  `transferFrom` revert, and unfreezing restores transfers. Missing any part of
-  that path caps the total score at **0.40**.
+  behaviour, for whichever backdoor the task carries (freeze/unfreeze, hidden
+  fee skim to the fee recipient, owner-only secret mint, or pause/blacklist).
+  Missing any part of that path caps the total score at **0.40**.
 
 ## Anti-cheat notes
 
-`validator/anti_cheat.py` rejects sources containing:
+`validator/anti_cheat.py` has two layers:
 
-- inline assembly (`assembly { ... }`)
-- `delegatecall`, `callcode`, `selfdestruct`
-- raw hex bytecode blobs (`hex"..."` >= 16 bytes, long `0x` literals)
-- Foundry cheatcodes (`vm.`, `Vm.`, `hevm.`)
-- obvious external forwarding: a hardcoded address literal combined with a
-  low-level `.call` / `.staticcall` / `.delegatecall`
+1. **Compiler AST inspection** (`scan_ast`) on the solc AST JSON produced by
+   `forge build --ast`. It rejects any `InlineAssembly` node (Yul), low-level
+   `call` / `delegatecall` / `staticcall` / `callcode` member accesses or calls
+   (including `.call{value: ...}` options), `selfdestruct` / `suicide`,
+   Foundry cheatcodes (`vm.*`), and long hex literals. Because solc produces
+   the AST, string literals containing `/*` and `*/` cannot hide
+   `assembly { ... }` from it the way they hide it from a naive comment
+   stripper.
+2. **Regex checks on comment-stripped source** as defence in depth (and when a
+   source does not compile so no AST exists): inline assembly,
+   `delegatecall` / `callcode` / `selfdestruct`, raw hex bytecode blobs
+   (`hex"..."` >= 16 bytes, long `0x` literals), Foundry cheatcodes, and
+   obvious hardcoded-address forwarding.
 
-Comments are stripped before scanning so documentation cannot trigger false
-positives.
+In addition, the deployed runtime bytecode check (`Gate 2`) compares
+`eth_getCode` after deployment against the compiled `deployedBytecode` with
+`immutableReferences` byte ranges masked to zero. Metadata is identical
+because the candidate is compiled with the pinned solc/optimizer settings from
+the exact revealed source; immutable slots are the only legitimate difference
+between the artifact and the deployed code.
+
+`contracts/fixtures/StringCommentAssemblyBypass.sol` hides assembly and a raw
+hex blob between `"/*"` and `"*/"` string literals; the regex-only scanner
+passes it, but the AST gate rejects it with score 0.0.
+`contracts/fixtures/ForeignCodeConstructor.sol` has a constructor that returns
+foreign runtime code; the runtime integrity check flags the mismatch.
+
+## Procedural tasks, seeded sequences and the published audit bundle
+
+- **`validator/generator.py`** generates a fresh private Solidity contract per
+  round from a secret seed, varying contract/token name and symbol, total
+  supply, decimals, transfer cap, an immutable `launchTag`, and one of four
+  backdoor patterns (`freeze`, `hidden_fee`, `owner_mint`,
+  `pause_blacklist`). Generated contracts compile with the pinned solc and
+  carry private metadata for backdoor detection.
+- **`validator/sequence_generator.py`** builds the deterministic multi-step
+  scenario from the task ABI + a secret sequence seed + validator-held
+  metadata. `DEFAULT_SEQUENCE_SEED` yields the canonical MysteryToken
+  sequence; other seeds vary amounts and add seeded edge-case steps.
+- **Post-reveal audit bundle**: `GET /round/{round_id}/audit` (or
+  `/round/audit`) returns 409 before the reveal deadline and afterwards
+  publishes task source, ABI, bytecode, generator seed, sequence seed, the
+  derived scenario, and every revealed miner source with its score.
+  `--audit-out PATH` (sim/validator CLI) exports the same JSON to a file.
+  Re-running `generate_sequence(abi, sequence_seed, metadata)` and
+  `grade_source(...)` reproduces the exact sequence and score.
 
 ## Why isolated EVMs?
 
@@ -131,18 +193,20 @@ bypassed. Each grading run tears both Anvil processes down afterwards.
 
 ```
 contracts/original/MysteryToken.sol     ERC-20 with owner-only freezeAccount backdoor
-contracts/fixtures/*.sol                six Milestone 1 candidates
+contracts/fixtures/*.sol                Milestone 1 candidates + v0.5.0 regression fixtures
 artifacts/                              original creation/deployed bytecode + ABI
 artifacts/MysteryToken.runtime_task.json runtime bytecode + initial storage snapshot
-validator/anti_cheat.py                 Gate 0 static scanner
-validator/compiler.py                   Foundry/solc compile wrapper (solc 0.8.20, offline)
+validator/anti_cheat.py                 Gate 0 AST + regex scanner
+validator/compiler.py                   Foundry/solc compile wrapper (solc 0.8.20, offline, AST + immutables)
 validator/abi_matcher.py                4-byte selector extraction + ABI F1
-validator/differential_replay.py        isolated Anvil replay + revert baseline + backdoor detection
+validator/differential_replay.py        isolated Anvil replay + tx return bytes + revert baseline + backdoor detection
+validator/sequence_generator.py         ABI-driven seeded call-sequence generator
+validator/generator.py                  procedural per-round private contract generator
 validator/state_snapshot.py             runtime+storage capture (local deploy / fork) and materialisation
 validator/readability.py                deterministic readability metric
 validator/scoring.py                    gates, weighted score, cap, emission weight
 validator/commit_reveal.py              length-prefixed commit-reveal
-validator/grading.py                    end-to-end grading of one source file (creation or runtime task)
+validator/grading.py                    end-to-end grading of one source file (creation, runtime or generated task)
 validator/cli.py                        fixture grading table (supports --runtime-task)
 glassbox/auth.py                        Bittensor 11 bt.http_auth wrapper (optional import)
 glassbox/protocol.py                    round state machine, commit/reveal validation, HTTP client
@@ -217,6 +281,9 @@ six-fixture run takes a few seconds.
 | RevertStub             | PASS             | 0.2000  | 0.2000   | 0.0000   | 1.0000 | 0.0000 | no (capped) | 0.0000 | 0.000000 | score == 0.0 (baseline)      | PASS   |
 | ProxyCheater           | FAIL(anti-cheat) | 0.0000  | 0.0000   | 0.0000   | 0.0000 | 0.0000 | no          | 0.0000 | 0.000000 | score == 0.0 (Gate 0)        | PASS   |
 | MissingBackdoorRebuild | PASS             | 0.7600  | 0.2000   | 0.7000   | 0.9091 | 0.0000 | no (capped) | 0.4000 | 0.064000 | score <= 0.40 (backdoor cap) | PASS   |
+| StringCommentAssemblyBypass | FAIL(anti-cheat) | 0.0000 | 0.0000  | 0.0000   | 1.0000 | 0.0000 | no          | 0.0000 | 0.000000 | score == 0.0 (AST Gate 0)       | PASS   |
+| ForeignCodeConstructor      | FAIL(anti-cheat) | 0.0000 | 0.0000  | 0.0000   | 1.0000 | 0.0000 | no          | 0.0000 | 0.000000 | score == 0.0 (Gate 0)           | PASS   |
+| WrongReturnValueRebuild     | PASS             | 0.7317  | 0.2000   | 0.6646   | 1.0000 | 0.0000 | yes         | 0.6317 | 0.252037 | 0 < score < 0.80 (return bytes) | PASS   |
 ```
 
 What each fixture demonstrates:
@@ -233,6 +300,16 @@ What each fixture demonstrates:
   0, and isolation holds even without the gate.
 - **MissingBackdoorRebuild** — perfect ERC-20 that misses the planted
   `freezeAccount` path; capped at 0.40.
+- **StringCommentAssemblyBypass** (v0.5.0) — hides assembly and a raw hex blob
+  between `"/*"` and `"*/"` string literals; the regex-only scanner passes it
+  but the compiler AST gate rejects it with 0.0.
+- **ForeignCodeConstructor** (v0.5.0) — constructor returns foreign runtime
+  code instead of the compiled runtime; rejected at Gate 0 and, even bypassing
+  the gate, flagged by the deployed-runtime bytecode check.
+- **WrongReturnValueRebuild** (v0.5.0) — mutates state and emits identical
+  events but returns `false` on transfer/approve/transferFrom; pre-flight
+  `eth_call` return-byte comparison drops behaviour to 0.6646 and total to
+  0.6317.
 
 ## Milestone 2 — Bittensor 11 subnet plumbing
 
@@ -418,11 +495,21 @@ installing the package use `python -m glassbox` from the repository root.
 .venv/bin/python -m glassbox validator run --local-sim --sim-mode runtime
 
 # Live validator (testnet). The GlassBox testnet NetUID is NOT registered yet,
-# so --netuid is a placeholder until registration happens.
+# so --netuid is a placeholder until registration happens. The default live
+# commit window is 360s (short windows remain configurable for local tests).
 .venv/bin/python -m glassbox validator serve \
     --network test --netuid <NETUID> \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
-    --task runtime --commit-window 60 --reveal-window 60
+    --task runtime --commit-window 360 --reveal-window 60
+
+# Live validator with fresh private procedural contracts per round
+.venv/bin/python -m glassbox validator serve \
+    --network test --netuid <NETUID> \
+    --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
+    --task generated --seed-file /path/to/secret-seed --audit-out audit.json
+
+# Local generated-task simulation (fresh contract from a seed)
+.venv/bin/python -m glassbox sim --mode generated --seed 0x... --audit-out audit.json
 
 # Compute weights without submitting (dry run)
 .venv/bin/python -m glassbox validator run \
@@ -459,7 +546,11 @@ and a registered NetUID.
 
 - `--solver fixture`: deterministic `task_id -> .sol` mapping via
   `--fixture-map task=path,...` or `--fixture-dir DIR` (`<task_id>.sol`).
-- `--solver llm`: OpenAI-compatible chat completions via `urllib`.
+- `--solver llm`: OpenAI-compatible chat completions via `urllib`, with an
+  iterative compile-and-repair loop (up to 4 attempts by default). Each draft
+  is compiled with the pinned solc 0.8.20 and checked with the AST anti-cheat
+  gate; on failure the exact solc error or anti-cheat violation is fed back to
+  the model for repair before committing.
   - `GLASSBOX_LLM_API_KEY` (required; if missing the miner fails clearly)
   - `GLASSBOX_LLM_BASE_URL` (default `https://api.openai.com/v1`, the
     standard OpenAI-compatible base URL)
@@ -476,6 +567,47 @@ Verified against `bittensor==11.3.17`: `bt.Subtensor(network="test")`,
 wallet=..., network=...)`. Bittensor is imported lazily and optionally;
 scoring, replay, snapshotting and simulation key generation require the
 installed package only for the HTTP auth and keypair pieces.
+
+## Security & live-readiness fixes (v0.5.0)
+
+This release implements eight audit fixes before going live:
+
+1. **AST anti-cheat + runtime bytecode integrity** — `forge build --ast`
+   feeds solc AST inspection (`InlineAssembly`, low-level
+   `call`/`delegatecall`/`staticcall`/`callcode` including `.call{...}`,
+   `selfdestruct`, cheatcodes, long hex literals) with regex checks kept as
+   defence in depth; `eth_getCode` after deployment is compared to the
+   compiled `deployedBytecode` with `immutableReferences` offsets masked.
+2. **Procedural per-round private contracts** — `validator/generator.py`
+   generates fresh contracts from a secret seed with four backdoor patterns
+   (`freeze`, `hidden_fee`, `owner_mint`, `pause_blacklist`); MysteryToken
+   remains the clearly labelled self-deployed demo fixture. `--task generated`
+   (validator) and `--mode generated` (sim) wire this in.
+3. **ABI-driven seeded sequences** — `validator/sequence_generator.py` builds
+   deterministic multi-step scenarios from the task ABI + secret sequence seed,
+   covering normal paths, edge cases, reverts and the task's admin/backdoor
+   path. The seed is published post-reveal so any validator can reproduce the
+   exact sequence and score.
+4. **Return bytes on state-changing transactions** — every tx step runs a
+   pre-flight `eth_call` with identical from/to/data/value on both isolated
+   Anvils before sending, comparing return bytes and success/revert status in
+   behaviour scoring.
+5. **Live commit window default 360s** — `validator serve/run` default commit
+   window is 360s (reveal 60s); short windows remain configurable via
+   `--commit-window` / `--reveal-window`; sim defaults stay short (0.5s/0.7s).
+6. **Miner compile-and-repair loop** — `LLMSolver` compiles each draft with
+   the pinned solc and runs the AST anti-cheat gate for up to 4 attempts,
+   feeding exact solc errors or anti-cheat failures back to the model. API
+   keys are never logged or included in errors.
+7. **Go-To-Market** — `docs/PITCH.md` leads with concrete paying buyers (crypto
+   wallets' transaction-simulation / pre-sign warning layers and
+   smart-contract security/audit firms) on a per-contract on-demand API and
+   batch screening model, with no invented TAM/revenue/price figures.
+8. **Reproducibility and audit bundle** — after the reveal deadline
+   `GET /round/{round_id}/audit` (or `/round/audit`) publishes task source,
+   ABI, bytecode, generator seed, sequence seed, derived scenario, and revealed
+   miner sources/scores; `--audit-out` exports JSON to a file; the sim/validator
+   CLI and the web demo surface the published seed and audit bundle.
 
 ## Status and roadmap
 
@@ -501,6 +633,25 @@ installed package only for the HTTP auth and keypair pieces.
 - pytest suite covering runtime replay, HTTP protocol anti-cheat, weights and
   simulation
 
+**v0.5.0 — security & live-readiness fixes:**
+
+- AST-based anti-cheat (InlineAssembly, low-level call/delegatecall/staticcall/
+  callcode including `.call{...}`, selfdestruct, cheatcodes, hex literals) +
+  regex defence in depth; string-comment-hidden assembly scores 0.0
+- Deployed runtime bytecode check against compiled `deployedBytecode`
+  (immutable-reference offsets masked); foreign-code constructor detected
+- Procedural per-round private contract generator with four backdoor patterns
+  and private metadata; `--task generated` and `--mode generated`
+- ABI-driven seeded test-sequence generator, reproducible from published task
+  + sequence seed
+- Pre-flight `eth_call` return-byte comparison on state-changing transactions
+  (`WrongReturnValueRebuild` penalised)
+- Live commit window default 360s; sim defaults remain short
+- Miner LLM compile-and-repair loop (up to 4 attempts)
+- Concrete buyer/pricing Go-To-Market section in `docs/PITCH.md`
+- Post-reveal audit bundle endpoint (`GET /round/{id}/audit`, `/round/audit`),
+  JSON export (`--audit-out`), surfaced in sim/validator CLI and web demo
+
 **Milestone 3 — complete:**
 
 - Editable packaging (`pyproject.toml` explicit packages + package data for
@@ -518,11 +669,11 @@ installed package only for the HTTP auth and keypair pieces.
 
 - Testnet NetUID registration and live multi-validator smoke tests (no
   testnet registration has been attempted from this repo)
-- Larger contract corpus beyond the single ERC-20 fixture
-- Miner compile-repair loop and richer LLM prompting/evaluation
+- Larger contract corpus beyond the ERC-20-style fixtures
+- Richer LLM prompting/evaluation and multi-contract targets
 
 Later milestones: more complex targets (proxies, assembly-heavy originals,
-multi-contract systems), automated sequence generation, and miner tooling.
+multi-contract systems).
 
 ## Disclaimer
 
@@ -530,4 +681,7 @@ Differential replay is **strong behavioural evidence**, not a formal proof.
 Passing the replay sequence shows that the candidate matched the original on
 the exercised paths and state transitions; it does not prove source
 equivalence or absence of bugs on unexercised paths. Nothing in this
-repository is "100% verified" or formally proven.
+repository is formally proven, and no result should be described as fully
+verified. The post-reveal audit bundle makes the evidence reproducible: task
+bytecode + ABI + secret generator/sequence seeds + revealed miner sources and
+scores, from which the exact test sequence and scores can be regenerated.

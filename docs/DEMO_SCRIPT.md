@@ -57,7 +57,10 @@ reasoning list, replay checks and isolation proof (`original_code_on_candidate`
 = `"0x"`). Close it. Click **MissingBackdoorRebuild**: reasoning shows
 "Backdoor path: MISSED … Total is capped at 0.40." Close it. Click
 **CopycatCheater**: reasoning explains the commitment is recomputed with the
-revealer's hotkey, so the copied commit fails.
+revealer's hotkey, so the copied commit fails. Scroll to the **Published Audit
+Bundle (post-reveal)** panel: the sequence seed and bundle preview show the
+task bytecode, ABI, secret seeds, and every revealed miner source with its
+score; the **Download audit JSON** button exports the full bundle.
 
 **Say:**
 > "This button runs the real commit-reveal round: six ephemeral miners sign
@@ -69,7 +72,10 @@ revealer's hotkey, so the copied commit fails.
 > the validator recomputes it with the revealer's hotkey. The late revealer is
 > rejected after the deadline. Clicking a miner shows the exact source and
 > reasoning, including the isolation proof that the original's address holds
-> no code on the candidate's chain."
+> no code on the candidate's chain. After the reveal deadline the validator
+> publishes this audit bundle — task bytecode, ABI, secret generator and
+> sequence seeds, and every revealed miner source with its score — so anyone
+> can regenerate the exact test sequence and re-grade each submission."
 
 ### 1:20 – 1:50 — Custom Solidity Grader
 
@@ -84,10 +90,12 @@ line of syntax and grade to show the compile error handled gracefully.
 **Say:**
 > "Judges can paste or tweak Solidity and grade it live against the same
 > isolated differential replay. The honest fixture scores 1.0. Add inline
-> assembly and Gate 0 rejects it with zero — the same sandbox path compiles
-> and replays everything, and compile errors come back cleanly with the
-> compiler message. No FastAPI, no external service: just Python's stdlib
-> server."
+> assembly and the compiler AST anti-cheat gate rejects it with zero — even if
+> the assembly is hidden between string literals that look like comment
+> markers. The same sandbox path compiles and replays everything, compares
+> return bytes on state-changing transactions, checks the deployed runtime
+> bytecode, and reports compile errors cleanly with the compiler message. No
+> FastAPI, no external service: just Python's stdlib server."
 
 ### 1:50 – 2:15 — How it fits Bittensor 11
 
@@ -99,8 +107,11 @@ line of syntax and grade to show the compile error handled gracefully.
 > them: rounds are served over HTTP, every commit and reveal is signed with
 > `bt.http_auth`, and the validator turns accepted reveals into `score` cubed,
 > normalised weights, submitted with `bt.set_weights`. Grading is
-> deterministic and CPU-only after solc is cached, and the backdoor cap and
-> anti-cheat gate make cheating strictly worse than rebuilding."
+> deterministic and CPU-only after solc is cached, and it is reproducible:
+> the post-reveal audit bundle publishes the task bytecode, ABI, secret seeds
+> and revealed sources, so any validator can regenerate the exact sequence
+> and scores. The backdoor cap, AST anti-cheat gate, runtime-bytecode check
+> and return-byte comparison make cheating worse than rebuilding."
 
 ### 2:15 – 2:30 — Close
 
@@ -129,4 +140,8 @@ line of syntax and grade to show the compile error handled gracefully.
       compile-error handling.
 - [ ] Bittensor 11 `http_auth` + `set_weights` mentioned; no Axon/Dendrite/
       Synapse claim.
+- [ ] Post-reveal **Published Audit Bundle** panel shown with sequence seed,
+      revealed sources and scores, and the Download audit JSON button.
+- [ ] Reproducibility described accurately: audit bundle = task bytecode + ABI
+      + secret generator/sequence seeds + revealed miner sources/scores.
 - [ ] SCDBench 42/600 cited; no unsourced market or revenue figures.

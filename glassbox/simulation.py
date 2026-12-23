@@ -2,10 +2,10 @@
 
 Starts a real local HTTP server on an ephemeral port, generates ephemeral
 sr25519 keypairs in memory (never touching any wallet directory), runs miners
-through signed HTTP commit/reveal, grades accepted reveals with the Milestone
-1 v2 grader, and prints the resulting score^3 normalised weights.
+through signed HTTP commit/reveal, grades accepted reveals with the v2 grader,
+and prints the resulting score^3 normalised weights.
 
-Miners simulated:
+Miners simulated (creation/runtime MysteryToken modes):
 
 * HonestRebuild           — faithful rebuild including the planted backdoor
 * SubtleBugRebuild        — subtle behavioural bugs
@@ -16,6 +16,12 @@ Miners simulated:
                             (commitment mismatch)
 * LateRevealer            — valid commit, reveals after the reveal deadline
                             (rejected)
+
+Generated mode (``mode="generated"``) creates a fresh private contract from a
+secret seed and simulates honest, missing-backdoor and proxy-cheater miners
+against it. After grading, the post-reveal audit bundle (task source, ABI,
+bytecode, generator seed, sequence seed, revealed sources and scores) is
+included in the result and can be exported to JSON.
 """
 
 from __future__ import annotations
@@ -26,12 +32,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from validator.commit_reveal import compute_commit
+from validator.generator import generate_source, generate_task, new_secret_seed
 from validator.grading import (
     PROJECT_ROOT,
     RUNTIME_TASK_PATH,
     grade_source,
     load_or_export_original,
     load_runtime_original,
+    task_audit_metadata,
 )
 from validator.state_snapshot import load_runtime_task
 
@@ -40,6 +48,7 @@ from .protocol import (
     RoundManager,
     http_get_json,
     make_creation_task,
+    save_audit_bundle,
     signed_post_json,
 )
 from .server import RoundServer
@@ -60,6 +69,14 @@ MINERS = [
     MinerSpec("ProxyCheater", "ProxyCheater"),
     MinerSpec("CopycatCheater", "HonestRebuild", "copycat"),
     MinerSpec("LateRevealer", "HonestRebuild", "late_reveal"),
+]
+
+GENERATED_MINERS = [
+    MinerSpec("HonestRebuild", "generated-honest"),
+    MinerSpec("MissingBackdoorRebuild", "generated-missing"),
+    MinerSpec("ProxyCheater", "ProxyCheater"),
+    MinerSpec("CopycatCheater", "generated-honest", "copycat"),
+    MinerSpec("LateRevealer", "generated-honest", "late_reveal"),
 ]
 
 
@@ -102,28 +119,70 @@ def run_simulation(
     commit_window: float = 0.5,
     reveal_window: float = 0.7,
     original=None,
+    seed: str | None = None,
+    sequence_seed: str | None = None,
+    audit_out: str | Path | None = None,
 ) -> dict:
-    """Run one full local round; returns rows, weights, grades and table text."""
-    if mode not in ("creation", "runtime"):
+    """Run one full local round; returns rows, weights, grades, audit bundle and table text."""
+    if mode not in ("creation", "runtime", "generated"):
         raise ValueError(f"unknown simulation mode: {mode!r}")
 
     fixture_dir = Path(fixture_dir) if fixture_dir else PROJECT_ROOT / "contracts" / "fixtures"
+    generated_task = None
+    generator_seed = None
+    sources: dict[str, str] = {}
+    miner_specs = MINERS
 
-    if mode == "runtime":
+    if mode == "generated":
+        generator_seed = str(seed) if seed is not None else new_secret_seed()
+        generated_task = generate_task(generator_seed, sequence_seed=sequence_seed)
+        original = generated_task.original_artifact()
+        task_id = generated_task.task_id
+        task_public = generated_task.public_task()
+        audit_meta = generated_task.audit_meta()
+        audit_meta.update(
+            {
+                "task_type": "creation",
+                "scenario": generated_task.scenario(),
+                "metadata": dict(generated_task.metadata),
+            }
+        )
+        miner_specs = GENERATED_MINERS
+        missing_source, _ = generate_source(generator_seed, include_backdoor=False)
+        sources = {
+            "HonestRebuild": generated_task.source,
+            "MissingBackdoorRebuild": missing_source,
+            "ProxyCheater": (fixture_dir / "ProxyCheater.sol").read_text(encoding="utf-8"),
+            "CopycatCheater": generated_task.source,
+            "LateRevealer": generated_task.source,
+        }
+    elif mode == "runtime":
         runtime_task = load_runtime_task(runtime_task_path or RUNTIME_TASK_PATH)
         if original is None:
             original = load_runtime_original(runtime_task_path or RUNTIME_TASK_PATH)
         task_public = runtime_task.public_dict()
         task_id = runtime_task.task_id
+        audit_meta = task_audit_metadata(original, sequence_seed=sequence_seed)
     else:
         if original is None:
             original = load_or_export_original()
-        task_id = "MysteryToken"
+        task_id = original.task_id
         task_public = make_creation_task(task_id, original.creation_bytecode)
+        audit_meta = task_audit_metadata(original, sequence_seed=sequence_seed)
+
+    if sequence_seed is not None:
+        original.sequence_seed = sequence_seed
+        audit_meta = task_audit_metadata(original, sequence_seed=sequence_seed)
+
+    if mode != "generated":
+        sources = {
+            spec.name: (fixture_dir / f"{spec.fixture}.sol").read_text(encoding="utf-8")
+            for spec in miner_specs
+        }
 
     validator_keypair = generate_keypair()
     validator_hotkey = validator_keypair.ss58_address
-    miner_keys = {spec.name: generate_keypair() for spec in MINERS}
+    miner_keys = {spec.name: generate_keypair() for spec in miner_specs}
     hotkey_to_name = {kp.ss58_address: name for name, kp in miner_keys.items()}
     registered = set(hotkey_to_name)
     crypto_types = {hk: DEFAULT_CRYPTO_TYPE for hk in registered}
@@ -141,6 +200,7 @@ def run_simulation(
         task=task_public,
         commit_window=commit_window,
         reveal_window=reveal_window,
+        audit=audit_meta,
     )
 
     commit_status: dict[str, str] = {}
@@ -152,20 +212,16 @@ def run_simulation(
         if status != 200:
             raise RuntimeError(f"GET /round failed: {status} {round_info}")
 
-        sources = {
-            spec.name: (fixture_dir / f"{spec.fixture}.sol").read_text(encoding="utf-8")
-            for spec in MINERS
-        }
-        salts = {spec.name: "0x" + secrets.token_hex(32) for spec in MINERS}
+        salts = {spec.name: "0x" + secrets.token_hex(32) for spec in miner_specs}
         commits = {
             spec.name: compute_commit(
                 miner_keys[spec.name].ss58_address, round_id, salts[spec.name], sources[spec.name]
             )
-            for spec in MINERS
+            for spec in miner_specs
         }
 
         # --- commit phase ---
-        for spec in MINERS:
+        for spec in miner_specs:
             keypair = miner_keys[spec.name]
             hotkey = keypair.ss58_address
             if spec.behavior == "copycat":
@@ -187,7 +243,7 @@ def run_simulation(
 
         # --- reveal phase ---
         late_spec = None
-        for spec in MINERS:
+        for spec in miner_specs:
             if spec.behavior == "late_reveal":
                 late_spec = spec
                 continue
@@ -237,19 +293,38 @@ def run_simulation(
     # --- grading of accepted reveals ---
     accepted = manager.accepted_reveals()
     grades = {}
+    audit_scores: dict[str, dict] = {}
     for hotkey, reveal in accepted.items():
         name = hotkey_to_name[hotkey]
-        spec = next(s for s in MINERS if s.name == name)
-        grades[name] = grade_source(spec.fixture, reveal["source"], original)
+        spec = next(s for s in miner_specs if s.name == name)
+        grade = grade_source(
+            spec.fixture,
+            reveal["source"],
+            original,
+            sequence_seed=original.sequence_seed,
+        )
+        grades[name] = grade
+        b = grade.breakdown
+        audit_scores[hotkey] = {
+            "score": b.total,
+            "behaviour": b.behaviour,
+            "abi_f1": b.abi_f1,
+            "readability": b.readability,
+            "backdoor_ok": b.backdoor_ok,
+            "backdoor_cap_applied": b.backdoor_cap_applied,
+            "gates_passed": b.gates_passed,
+            "violations": list(b.violations),
+            "emission_weight": b.emission_weight,
+        }
 
     scores_by_name = {
         spec.name: (grades[spec.name].breakdown.total if spec.name in grades else 0.0)
-        for spec in MINERS
+        for spec in miner_specs
     }
     weights = normalise_scores(scores_by_name)
 
     rows = []
-    for spec in MINERS:
+    for spec in miner_specs:
         score = scores_by_name[spec.name]
         rows.append(
             {
@@ -265,6 +340,18 @@ def run_simulation(
             }
         )
 
+    manager.record_audit_scores(audit_scores)
+    audit_code, audit_bundle = manager.audit_bundle(round_id)
+    if audit_code != 200:  # pragma: no cover - defensive (clock must pass deadline)
+        audit_bundle = {
+            "ok": False,
+            "error": audit_bundle.get("error", "audit bundle unavailable"),
+            "audit": audit_meta,
+            "reveals": [],
+        }
+    if audit_out:
+        save_audit_bundle(audit_bundle, str(audit_out))
+
     return {
         "mode": mode,
         "task_id": task_id,
@@ -274,6 +361,11 @@ def run_simulation(
         "grades": grades,
         "events": manager.events,
         "table": render_sim_table(rows),
+        "sequence_seed": original.sequence_seed,
+        "generator_seed": original.generator_seed,
+        "backdoor_type": audit_meta.get("backdoor_type"),
+        "audit_bundle": audit_bundle,
+        "audit_out": str(audit_out) if audit_out else None,
     }
 
 
@@ -286,4 +378,17 @@ def format_sim_output(result: dict) -> str:
     if not result["weights"]:
         lines.append("")
         lines.append("all scores zero: no weights to submit")
+    lines.append("")
+    lines.append(f"backdoor_type: {result.get('backdoor_type')}")
+    lines.append(f"sequence_seed: {result.get('sequence_seed')}")
+    if result.get("generator_seed"):
+        lines.append(f"generator_seed: {result['generator_seed']}")
+    bundle = result.get("audit_bundle") or {}
+    reveals = bundle.get("reveals") or []
+    lines.append(
+        "post-reveal audit bundle: task source + ABI + bytecode + seeds + "
+        f"{len(reveals)} revealed source(s) with scores"
+    )
+    if result.get("audit_out"):
+        lines.append(f"audit bundle exported to: {result['audit_out']}")
     return "\n".join(lines)

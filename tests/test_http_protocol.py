@@ -301,3 +301,25 @@ def test_no_active_round_returns_404(harness):
     harness["manager"].round = None
     status, _ = http_get_json(harness["server"].url, "/round")
     assert status == 404
+
+
+def test_cli_live_commit_window_default_is_360_and_sim_stays_short():
+    from glassbox.cli import _build_parser
+
+    parser = _build_parser()
+    live = parser.parse_args(["validator", "serve"])
+    assert live.commit_window == 360.0
+    assert live.reveal_window == 60.0
+    assert live.task == "creation"
+    sim = parser.parse_args(["sim"])
+    assert sim.commit_window == 0.5
+    assert sim.reveal_window == 0.7
+    # Short live windows remain configurable via CLI flags for local tests.
+    short = parser.parse_args(["validator", "run", "--commit-window", "2", "--reveal-window", "3"])
+    assert short.commit_window == 2.0 and short.reveal_window == 3.0
+    gen = parser.parse_args(
+        ["validator", "serve", "--task", "generated", "--seed-file", "/tmp/seed", "--audit-out", "/tmp/audit.json"]
+    )
+    assert gen.task == "generated"
+    assert gen.seed_file == "/tmp/seed"
+    assert gen.audit_out == "/tmp/audit.json"

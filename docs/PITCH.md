@@ -36,14 +36,21 @@ worth less than actually reconstructing the contract.
 
 **Gates first.** A submission must pass two gates before it earns anything:
 
-- **Gate 0 — anti-cheat:** a static scan rejects inline assembly,
-  `delegatecall` / `callcode` / `selfdestruct`, raw hex bytecode blobs,
-  Foundry cheatcodes, and obvious hardcoded-address forwarding. Comments are
-  stripped before scanning so documentation cannot trigger false positives.
+- **Gate 0 — anti-cheat:** compiler AST inspection rejects inline assembly
+  (Yul), low-level `call` / `delegatecall` / `staticcall` / `callcode`
+  (including `.call{value: ...}` options), `selfdestruct`, Foundry cheatcodes
+  (`vm.*`), and long hex literals; regex checks remain as defence in depth.
+  Because solc produces the AST, string literals containing `/*` and `*/`
+  cannot hide assembly from it. A regression fixture that hides assembly
+  between string-literal comment markers is rejected with score 0.0.
 - **Gate 1 — compile:** the source must compile with solc 0.8.20 through
   Foundry in a throwaway project with `offline = true`.
+- **Gate 2 — runtime integrity:** the candidate's deployed runtime bytecode on
+  its isolated Anvil (`eth_getCode`) must match the compiled artifact's
+  `deployedBytecode`, with `immutableReferences` offsets masked. A constructor
+  that installs foreign/original bytecode at deploy time is rejected.
 
-Failing either gate gives `total = 0.0` and `emission_weight = 0.0`.
+Failing any gate gives `total = 0.0` and `emission_weight = 0.0`.
 
 **Weighted score (v2).** After the gates:
 
@@ -56,9 +63,12 @@ total          = min(base_total, 0.40) if the planted admin/backdoor path is mis
 emission_weight = total ** 3
 ```
 
-- **Behaviour (80%)** is multi-step differential replay, grouped by
-  function/path so each path is weighted equally. It compares revert status,
-  return bytes for views, and event topics + data for transactions.
+- **Behaviour (80%)** is multi-step differential replay driven by an
+  ABI-based seeded sequence generator (per-round secret sequence seed,
+  published after the reveal deadline), grouped by function/path so each path
+  is weighted equally. It compares revert status, return bytes for views,
+  pre-flight `eth_call` return bytes and success/revert status for
+  state-changing transactions, and event topics + data for transactions.
 - **ABI F1 (10%)** is set F1 over 4-byte external function selectors.
 - **Readability (10%)** is a deterministic lexical cleanliness metric that
   penalises leftover hex blobs, magic constants and meaningless identifiers.
@@ -67,12 +77,13 @@ emission_weight = total ** 3
 - **Revert-only baseline subtraction** removes the floor a contract gets for
   simply reverting on every call. A candidate at or below that baseline earns
   nothing from ABI or readability.
-- **Backdoor cap (0.40):** the original MysteryToken has an owner-only
-  `freezeAccount` path. The validator detects that path from behaviour (owner
-  can freeze, non-owner cannot, frozen transfers and `transferFrom` revert,
-  unfreezing restores transfers). Missing any part of it caps the total at
-  0.40. A clean standard ERC-20 that omits the hidden path cannot out-earn a
-  faithful rebuild.
+- **Backdoor cap (0.40):** tasks carry a planted admin/backdoor path — for
+  the demo MysteryToken it is owner-only `freezeAccount`; procedural generated
+  tasks vary among freeze/unfreeze, hidden fee skim to the fee recipient,
+  owner-only secret mint, and pause/blacklist. The validator detects the path
+  from behaviour. Missing any part of it caps the total at 0.40. A clean
+  standard ERC-20 that omits the hidden path cannot out-earn a faithful
+  rebuild.
 - **Emission:** the validator cubes each miner's score and normalises the
   cubes to sum to 1, then submits weights via Bittensor 11 `set_weights`. If
   every score is zero, it submits nothing. Cubing concentrates emission on
@@ -113,7 +124,19 @@ I built the whole path and run it locally:
   chain (and vice versa). Each result records
   `original_code_on_candidate == "0x"`. A proxy has nothing to forward to even
   if the static gate were bypassed. Both Anvil processes are torn down after
-  every run.
+  every run. State-changing transactions also compare pre-flight `eth_call`
+  return bytes, catching a rebuild that mutates state identically but returns
+  the wrong value.
+- **Procedural tasks and seeded sequences** (`validator/generator.py`,
+  `validator/sequence_generator.py`): a validator can generate a fresh private
+  contract per round from a secret seed (varying name/symbol, supply, caps,
+  immutable launch tag and one of four backdoor patterns) and build the
+  multi-step test sequence from the task ABI plus a secret sequence seed.
+- **Post-reveal audit bundle**: after the reveal deadline the validator
+  publishes task source, ABI, bytecode, generator seed, sequence seed, the
+  derived call sequence, and every revealed miner source with its score
+  (`GET /round/{round_id}/audit`, or `--audit-out` JSON export). Anyone can
+  regenerate the exact sequence and re-grade each submission.
 - **Runtime bytecode + initial storage tasks**
   (`validator/state_snapshot.py`): the original can be supplied as deployed
   runtime bytecode plus a storage snapshot, materialised with `anvil_setCode`
@@ -129,9 +152,12 @@ I built the whole path and run it locally:
   `--dry-run` path). No wallet directory is touched by tests or simulation;
   the simulation generates ephemeral sr25519 keypairs in memory.
 - **Miners and simulation**: a miner runner with deterministic fixture and
-  env-configured OpenAI-compatible LLM solvers, plus `glassbox sim`, which
-  runs six miners through real signed HTTP commit/reveal against a live local
-  round server and then grades accepted reveals.
+  env-configured OpenAI-compatible LLM solvers; the LLM solver iteratively
+  compiles each draft with the pinned solc and runs the AST anti-cheat gate,
+  feeding exact compile errors or anti-cheat failures back for repair for up
+  to 4 attempts before committing. `glassbox sim` runs six miners through real
+  signed HTTP commit/reveal against a live local round server and then grades
+  accepted reveals (plus a generated-task mode).
 - **Interactive web demo** (`glassbox/web/`, `glassbox demo`): a stdlib
   `http.server` dashboard with a Challenge Panel (self-deployed MysteryToken
   bytecode, selectors hidden as "unknown" with a presenter toggle, creation /
@@ -177,10 +203,13 @@ artifact.
   so I do not pretend to use them. Miners and validators talk over HTTP with
   `bt.http_auth` request signatures, and validators submit `score^3`
   normalised weights with `bt.set_weights(netuid, {uid: weight}, ...)`.
-- **Deterministic, replayable grading.** Given a candidate source and the task
-  bytecode, the score is computed by compiling with a pinned solc and
-  replaying a fixed scenario on fresh Anvil instances. Validators can
-  reproduce each other's scores.
+- **Deterministic, replayable grading.** Given a candidate source, the task
+  bytecode/ABI and the published sequence seed, the score is computed by
+  compiling with a pinned solc and replaying the deterministic generated
+  sequence on fresh Anvil instances. After the reveal deadline the audit
+  bundle publishes the task bytecode + ABI + secret generator/sequence seeds +
+  revealed miner sources and scores, so any validator can reproduce the exact
+  sequence and scores.
 - **Miner competition maps cleanly to emission.** Miners commit before seeing
   others' work, reveal after the commit window, and are paid by score cubed.
   Copying, late reveals and forwarding cheats are rejected or scored zero, so
@@ -216,24 +245,50 @@ artifact.
 
 ## 6. Go-To-Market (10%)
 
-My plan is deliberately staged around the hackathon and verifiable milestones,
-not speculative adoption claims:
+GlassBox sells **decompilation and backdoor screening of deployed EVM
+bytecode** to two concrete paying buyer groups, on a per-contract pricing
+model:
 
-1. **Now (Milestone 3):** open-source repo with a working local grader, Bittensor
-   11 HTTP commit-reveal + weights path, local six-miner simulation, and the
-   `glassbox demo` web dashboard so judges and miners can see real isolated
-   grading immediately. MysteryToken is clearly labelled a **self-deployed
-   demonstration contract**.
+1. **Crypto wallets (transaction-simulation / pre-sign security warning
+   layers).** Wallets and wallet-adjacent signing tools need to explain what a
+   contract call will do before a user signs it, and to flag hidden admin
+   powers (freeze, fee skim, owner mint, pause/blacklist). GlassBox's output —
+   readable Solidity plus behavioural evidence from differential replay — feeds
+   those pre-sign warning layers and contract-risk labels. Pricing is
+   **per contract** through an on-demand API (submit an address or bytecode,
+   receive the reconstruction, replay evidence and backdoor screening report)
+   or a batch screening contract for a set of deployed addresses.
+2. **Smart-contract security and audit firms.** Audit shops reconstruct
+   unverified or partially verified deployed contracts during due diligence,
+   incident response and pre-audit scoping. GlassBox offers **per-contract
+   batch decompilation and backdoor screening** as an on-demand API or batch
+   job: the same artifact miners produce (compilable, readable Solidity with
+   behavioural replay evidence and an audit bundle) is the deliverable an
+   analyst can review. Pricing is per contract or per batch of contracts.
+
+I am not quoting invented TAM, revenue, or price figures; the commercial model
+is per-contract on-demand API usage and per-contract batch screening for these
+two buyer groups. The subnet is the supply side that makes per-contract
+throughput cheap: miners compete to produce verified reconstructions, and
+validators pay them by score cubed. The local demo and generated-task rounds
+are the evidence that the unit of work — one contract in, one behaviourally
+checked reconstruction out — runs today.
+
+Staged plan around that model:
+
+1. **Now (v0.5.0):** open-source repo with a working local grader, Bittensor
+   11 HTTP commit-reveal + weights path, procedural generated tasks, seeded
+   reproducible sequences, post-reveal audit bundles, the `glassbox demo` web
+   dashboard, and a local multi-miner simulation so judges and miners can see
+   real isolated grading immediately. MysteryToken is clearly labelled a
+   **self-deployed demonstration contract**.
 2. **Next:** register a testnet NetUID, run a live validator with a small
-   cohort of miners, and publish measured round results from the testnet.
-3. **Then:** grow the contract corpus beyond MysteryToken (proxies,
-   assembly-heavy originals, multi-contract systems), add automated replay
-   sequence generation, and invest in miner tooling (compile-repair loops and
-   richer LLM prompting) so more miners can produce genuinely good rebuilds.
-4. **Distribution:** the artifact miners produce (compilable Solidity with
-   behavioural evidence) is useful to audit shops and security researchers, so
-   I can partner with those communities for task sourcing and evaluation rather
-   than inventing demand.
+   cohort of miners, and publish measured round results and audit bundles from
+   the testnet.
+3. **Then:** grow the contract corpus beyond the ERC-20-style fixtures
+   (proxies, assembly-heavy originals, multi-contract systems) and offer the
+   per-contract screening API/batch path to wallet teams and audit firms for
+   task sourcing and evaluation, with their feedback shaping the corpus.
 
 ## What I want a judge to take away
 
@@ -241,7 +296,9 @@ GlassBox is not a wrapper around a model score. It is a complete, local,
 inspectable incentive loop: opaque bytecode in, committed-and-revealed
 Solidity out, isolated-EVM differential replay in the middle, and
 `score^3` Bittensor weights at the end. The mechanism punishes proxies,
-copycats, late reveals, revert stubs and missing backdoors; it pays a faithful
-rebuild the most. Differential replay is strong, bounded behavioural evidence,
-not a formal proof — and I have built the scoring so that distinction is
-visible at every step.
+copycats, late reveals, revert stubs, wrong return values, AST-hidden
+assembly, foreign constructor bytecode and missing backdoors; it pays a
+faithful rebuild the most. Differential replay is strong, bounded behavioural
+evidence, not a formal proof — and the post-reveal audit bundle (task
+bytecode + ABI + secret seeds + revealed miner sources and scores) lets anyone
+reproduce the exact sequence and scores rather than taking them on trust.

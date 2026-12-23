@@ -8,7 +8,11 @@ Pluggable solver backends:
 * ``llm`` — OpenAI-compatible chat completions via ``urllib``, configured by
   environment variables ``GLASSBOX_LLM_API_KEY`` (required),
   ``GLASSBOX_LLM_BASE_URL`` (default ``https://api.openai.com/v1``) and
-  ``GLASSBOX_LLM_MODEL``. The API key is never logged or included in errors.
+  ``GLASSBOX_LLM_MODEL``. The solver compiles each draft with the pinned
+  solc 0.8.20 and runs the AST anti-cheat gate, feeding exact compile errors
+  or anti-cheat failures back to the model for repair for up to
+  ``max_attempts`` (default 4) attempts before committing. The API key is
+  never logged or included in errors.
 """
 
 from __future__ import annotations
@@ -66,7 +70,9 @@ class FixtureSolver:
 
 
 class LLMSolver:
-    """OpenAI-compatible chat-completions solver configured via env vars."""
+    """OpenAI-compatible chat-completions solver with a compile/repair loop."""
+
+    DEFAULT_MAX_ATTEMPTS = 4
 
     def __init__(
         self,
@@ -74,6 +80,7 @@ class LLMSolver:
         base_url: str | None = None,
         model: str | None = None,
         timeout: float = 120.0,
+        max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     ):
         key = api_key if api_key is not None else os.environ.get("GLASSBOX_LLM_API_KEY", "")
         if not key.strip():
@@ -84,9 +91,16 @@ class LLMSolver:
         self.base_url = (base_url or os.environ.get("GLASSBOX_LLM_BASE_URL") or DEFAULT_LLM_BASE_URL).rstrip("/")
         self.model = model or os.environ.get("GLASSBOX_LLM_MODEL") or DEFAULT_LLM_MODEL
         self.timeout = timeout
+        self.max_attempts = max(1, int(max_attempts))
+        self.last_repair_feedback: str = ""
 
     def __repr__(self) -> str:  # never include the key
         return f"LLMSolver(base_url={self.base_url!r}, model={self.model!r})"
+
+    def _scrub(self, text: str) -> str:
+        if self._api_key and self._api_key in text:
+            return text.replace(self._api_key, "[redacted]")
+        return text
 
     def _prompt(self, task: dict) -> str:
         task_type = task.get("type", "creation")
@@ -122,19 +136,12 @@ class LLMSolver:
             return fenced.group(1).strip() + "\n"
         return content.strip() + "\n"
 
-    def solve(self, task: dict) -> str:
+    def _complete(self, messages: list[dict]) -> str:
+        """Call the chat-completions backend and return the assistant content."""
         payload = {
             "model": self.model,
             "temperature": 0.2,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are an expert Solidity decompiler. Output compilable Solidity only."
-                    ),
-                },
-                {"role": "user", "content": self._prompt(task)},
-            ],
+            "messages": messages,
         }
         request = urllib.request.Request(
             f"{self.base_url}/chat/completions",
@@ -150,18 +157,69 @@ class LLMSolver:
                 data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:500]
-            raise SolverError(f"LLM request failed: HTTP {exc.code}: {detail}") from None
+            raise SolverError(self._scrub(f"LLM request failed: HTTP {exc.code}: {detail}")) from None
         except (urllib.error.URLError, OSError, ValueError) as exc:
-            raise SolverError(f"LLM request failed: {exc}") from None
+            raise SolverError(self._scrub(f"LLM request failed: {exc}")) from None
 
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
             raise SolverError("LLM response did not contain choices[0].message.content") from None
-        source = self._extract_source(content)
+        if not isinstance(content, str):
+            raise SolverError("LLM returned non-string content")
+        return content
+
+    def _validate(self, source: str) -> str | None:
+        """Return an error string if ``source`` fails compile or anti-cheat."""
         if not source.strip():
-            raise SolverError("LLM returned empty source")
-        return source
+            return "LLM returned empty source"
+        from validator import anti_cheat, compiler
+
+        comp = compiler.compile_source(source, file_stem="Candidate")
+        if not comp.ok:
+            return f"forge build / solc 0.8.20 failed:\n{comp.error}"
+        anti = anti_cheat.scan_source(source, ast=comp.ast)
+        if not anti.passed:
+            return "anti-cheat gate failed: " + ", ".join(anti.violations)
+        return None
+
+    def solve(self, task: dict) -> str:
+        messages: list[dict] = [
+            {
+                "role": "system",
+                "content": "You are an expert Solidity decompiler. Output compilable Solidity only.",
+            },
+            {"role": "user", "content": self._prompt(task)},
+        ]
+        last_error = "no attempts made"
+        for attempt in range(1, self.max_attempts + 1):
+            content = self._complete(messages)
+            source = self._extract_source(content)
+            error = self._validate(source)
+            if error is None:
+                self.last_repair_feedback = ""
+                return source
+            last_error = self._scrub(error)
+            self.last_repair_feedback = last_error
+            if attempt >= self.max_attempts:
+                break
+            messages.append({"role": "assistant", "content": content})
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        f"Your previous draft failed validation on attempt {attempt}.\n"
+                        f"{last_error}\n\n"
+                        "Fix the exact error above and return ONLY the complete corrected "
+                        "Solidity source in one code block. It must compile with solc 0.8.20 "
+                        "and must not use inline assembly, delegatecall, callcode, selfdestruct, "
+                        "or raw hex bytecode blobs."
+                    ),
+                }
+            )
+        raise SolverError(
+            f"LLM failed to produce a valid rebuild after {self.max_attempts} attempt(s): {last_error}"
+        )
 
 
 class MinerRunner:

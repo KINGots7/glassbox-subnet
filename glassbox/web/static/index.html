@@ -21,7 +21,10 @@
   <div class="notice" id="disclaimer">
     Differential replay gives <strong>strong, bounded behavioural evidence of equivalence</strong>,
     not a formal mathematical proof. Passing the replay sequence does not prove source equivalence
-    or absence of bugs on unexercised paths.
+    or absence of bugs on unexercised paths. After the reveal deadline the validator publishes an
+    <strong>audit bundle</strong> (task bytecode, ABI, secret generator and sequence seeds, and every
+    revealed miner source with its score) so anyone can regenerate the exact test sequence and
+    re-grade each submission.
   </div>
 
   <nav class="tabs" role="tablist">
@@ -98,6 +101,20 @@
             </table>
           </div>
           <p class="muted small">Click any miner row to inspect the submitted Solidity and the exact gate, replay, anti-cheat and cap reasoning.</p>
+        </div>
+        <div class="panel" id="audit-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Published Audit Bundle (post-reveal)</h2>
+              <p class="muted small" id="audit-meta"></p>
+            </div>
+            <button id="download-audit" class="ghost-btn">Download audit JSON</button>
+          </div>
+          <p class="muted small" id="audit-reproducibility"></p>
+          <div class="code-label"><span>Sequence seed</span></div>
+          <pre id="audit-seed" class="code-block"></pre>
+          <div class="code-label"><span>Published bundle (task bytecode, ABI, seeds, revealed sources &amp; scores)</span></div>
+          <pre id="audit-json" class="code-block storage-block"></pre>
         </div>
       </div>
     </section>

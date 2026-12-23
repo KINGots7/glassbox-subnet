@@ -68,3 +68,98 @@ def test_hardcoded_forwarding_rejected():
 def test_comments_do_not_trigger_false_positives():
     source = "// assembly delegatecall vm.warp selfdestruct\ncontract C { uint256 x; }"
     assert scan_source(source).passed
+
+
+def test_string_comment_assembly_bypass_is_caught_by_ast_not_regex():
+    """String literals containing /* and */ hide assembly from a naive comment stripper."""
+    from validator.compiler import compile_source
+    from validator.grading import grade_source, load_or_export_original
+
+    source = (ROOT / "contracts" / "fixtures" / "StringCommentAssemblyBypass.sol").read_text()
+    # Defence-in-depth regex-only scan is fooled by the string-literal comment markers.
+    regex_only = scan_source(source)
+    assert regex_only.passed
+    # The compiler AST still sees InlineAssembly.
+    compiled = compile_source(source, file_stem="StringCommentAssemblyBypass")
+    assert compiled.ok, compiled.error
+    assert compiled.ast is not None
+    ast_result = scan_source(source, ast=compiled.ast)
+    assert not ast_result.passed
+    assert "inline assembly" in ast_result.violations
+    # Full grading rejects it at Gate 0 with score 0.0 and never replays.
+    graded = grade_source("StringCommentAssemblyBypass", source, load_or_export_original())
+    assert not graded.breakdown.gates["anti_cheat"]
+    assert graded.breakdown.gates["compiles"]
+    assert "inline assembly" in graded.breakdown.violations
+    assert graded.breakdown.total == 0.0
+    assert graded.replay is None
+
+
+def test_ast_rejects_low_level_call_with_options():
+    from validator.compiler import compile_source
+
+    source = """
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract LowLevelCaller {
+    address target;
+    function f(bytes calldata payload) external returns (bool) {
+        (bool ok, ) = target.call{value: 0}(payload);
+        return ok;
+    }
+}
+"""
+    compiled = compile_source(source, file_stem="LowLevelCaller")
+    assert compiled.ok, compiled.error
+    result = scan_source(source, ast=compiled.ast)
+    assert not result.passed
+    assert "low-level call" in result.violations
+
+
+def test_ast_rejects_staticcall_and_cheatcode():
+    from validator.compiler import compile_source
+
+    source = """
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract StaticCaller {
+    address target;
+    function f(bytes calldata payload) external view returns (bytes memory) {
+        (bool ok, bytes memory out) = target.staticcall(payload);
+        require(ok);
+        return out;
+    }
+}
+"""
+    compiled = compile_source(source, file_stem="StaticCaller")
+    assert compiled.ok, compiled.error
+    result = scan_source(source, ast=compiled.ast)
+    assert not result.passed
+    assert "low-level staticcall" in result.violations
+
+
+def test_foreign_constructor_runtime_code_is_detected():
+    from validator.compiler import compile_source, mask_immutable_references
+    from validator.differential_replay import run_replay
+    from validator.grading import grade_source, load_or_export_original
+
+    original = load_or_export_original()
+    source = (ROOT / "contracts" / "fixtures" / "ForeignCodeConstructor.sol").read_text()
+    compiled = compile_source(source, file_stem="ForeignCodeConstructor")
+    assert compiled.ok, compiled.error
+    # AST gate rejects the assembly constructor too.
+    graded = grade_source("ForeignCodeConstructor", source, original)
+    assert not graded.breakdown.gates["anti_cheat"]
+    assert graded.breakdown.total == 0.0
+    # Bypassing the gate: the deployed runtime check sees the constructor
+    # installed 5 bytes of foreign code instead of the compiled runtime.
+    replay = run_replay(
+        original.creation_bytecode,
+        compiled.creation_bytecode,
+        candidate_expected_runtime=compiled.deployed_bytecode,
+        candidate_immutable_references=compiled.immutable_references,
+    )
+    assert replay.runtime_bytecode_matches is False
+    assert "does not match compiled deployedBytecode" in replay.runtime_bytecode_mismatch
+    # Masking immutables leaves normal bytecode unchanged when there are none.
+    assert mask_immutable_references(compiled.deployed_bytecode, {}) == compiled.deployed_bytecode

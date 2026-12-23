@@ -2,8 +2,12 @@
 
 The validator hosts one active round at a time. ``GET /round`` is public and
 returns only the task's raw bytecode (plus deployment context for runtime
-tasks) and the commit/reveal deadlines — never source or ABI. ``POST /commit``
-and ``POST /reveal`` must be signed with the miner's Bittensor 11 hotkey via
+tasks) and the commit/reveal deadlines — never source or ABI. After the
+reveal deadline, ``GET /round/{round_id}/audit`` (or ``GET /round/audit``)
+publishes the audit bundle: task source, ABI, bytecode, generator seed,
+sequence seed, and the revealed miner sources/scores, so anyone can reproduce
+the exact test sequence and re-grade every submission. ``POST /commit`` and
+``POST /reveal`` must be signed with the miner's Bittensor 11 hotkey via
 ``bt.http_auth`` and bound to the validator's hotkey as receiver.
 
 Anti-copy / anti-replay rules enforced server-side:
@@ -64,6 +68,7 @@ class RoundState:
     reveal_deadline: float
     commits: dict[str, str] = field(default_factory=dict)
     reveals: dict[str, dict] = field(default_factory=dict)
+    audit_meta: dict = field(default_factory=dict)
 
     def public_dict(self, validator_hotkey: str, now: float) -> dict:
         return {
@@ -89,6 +94,7 @@ class RoundManager:
         default_crypto_type: int = DEFAULT_CRYPTO_TYPE,
         clock: Callable[[], float] = time.time,
         max_source_bytes: int = MAX_SOURCE_BYTES,
+        audit_grader: Callable[[str], object] | None = None,
     ):
         self.validator_hotkey = validator_hotkey
         self.registered_hotkeys = set(registered_hotkeys)
@@ -96,11 +102,13 @@ class RoundManager:
         self.default_crypto_type = default_crypto_type
         self.clock = clock
         self.max_source_bytes = max_source_bytes
+        self.audit_grader = audit_grader
         self.nonce_store = new_nonce_store() if HAVE_BT else None
         self.round: RoundState | None = None
         self.events: list[dict] = []
         self.commit_status: dict[str, str] = {}
         self.reveal_status: dict[str, str] = {}
+        self._audit_scores: dict[str, dict] = {}
         import threading
 
         self._lock = threading.RLock()
@@ -116,6 +124,7 @@ class RoundManager:
         task: dict,
         commit_window: float,
         reveal_window: float,
+        audit: dict | None = None,
     ) -> RoundState:
         with self._lock:
             now = float(self.clock())
@@ -128,10 +137,12 @@ class RoundManager:
                 created_at=now,
                 commit_deadline=commit_deadline,
                 reveal_deadline=reveal_deadline,
+                audit_meta=dict(audit or {}),
             )
             self.events = []
             self.commit_status = {}
             self.reveal_status = {}
+            self._audit_scores = {}
             return self.round
 
     def public_round(self) -> dict | None:
@@ -145,6 +156,68 @@ class RoundManager:
             if self.round is None:
                 return {}
             return {hk: dict(val) for hk, val in self.round.reveals.items()}
+
+    def record_audit_scores(self, scores: dict[str, dict]) -> None:
+        """Record already-computed per-hotkey grade summaries for the audit bundle."""
+        with self._lock:
+            self._audit_scores = {str(hk): dict(val) for hk, val in (scores or {}).items()}
+
+    def audit_bundle(self, round_id: int | None = None, grader=None) -> tuple[int, dict]:
+        """Return the post-reveal audit bundle, or 404/409 before publication.
+
+        The bundle is published strictly after the reveal deadline and contains
+        the task source, ABI, bytecode, generator seed, sequence seed, the
+        derived scenario, and every revealed miner source with its score.
+        """
+        with self._lock:
+            if self.round is None:
+                return 404, {"ok": False, "error": "no active round"}
+            if round_id is not None and str(round_id) != str(self.round.round_id):
+                return 404, {"ok": False, "error": "round not found"}
+            now = float(self.clock())
+            if now <= self.round.reveal_deadline:
+                return 409, {
+                    "ok": False,
+                    "error": "audit bundle is published only after the reveal deadline",
+                    "reveal_deadline": self.round.reveal_deadline,
+                    "now": now,
+                }
+            active_grader = grader or self.audit_grader
+            reveals = []
+            for hotkey in sorted(self.round.reveals):
+                reveal = self.round.reveals[hotkey]
+                score_info = dict(self._audit_scores.get(hotkey, {}))
+                if "score" not in score_info and active_grader is not None:
+                    try:
+                        score_info = _normalise_grade(active_grader(reveal["source"]))
+                    except Exception as exc:  # pragma: no cover - defensive
+                        score_info = {"score": None, "error": f"grading failed: {exc}"}
+                reveals.append(
+                    {
+                        "hotkey": hotkey,
+                        "commit": self.round.commits.get(hotkey, ""),
+                        "salt": reveal["salt"],
+                        "source": reveal["source"],
+                        **score_info,
+                    }
+                )
+            bundle = {
+                "ok": True,
+                "round_id": self.round.round_id,
+                "task_id": self.round.task_id,
+                "commit_deadline": self.round.commit_deadline,
+                "reveal_deadline": self.round.reveal_deadline,
+                "published_at": now,
+                "audit": dict(self.round.audit_meta),
+                "reveals": reveals,
+                "reproducibility": (
+                    "Reproduce the exact test sequence from the published ABI and "
+                    "sequence_seed with validator.sequence_generator.generate_sequence, "
+                    "then re-grade each revealed source with validator.grading.grade_source "
+                    "against the published task bytecode/ABI."
+                ),
+            }
+            return 200, bundle
 
     def _event(self, kind: str, hotkey: str | None, status: str, reason: str = "") -> None:
         self.events.append(
@@ -304,6 +377,47 @@ class RoundManager:
             self.reveal_status[signer] = "accepted"
             self._event("reveal", signer, "accepted")
             return 200, {"ok": True, "round_id": self.round.round_id}
+
+
+# --------------------------------------------------------------------------
+# Audit bundle helpers
+# --------------------------------------------------------------------------
+
+
+def _normalise_grade(result) -> dict:
+    """Convert a GradeResult / ScoreBreakdown / dict / float to audit score info."""
+    if isinstance(result, (int, float)):
+        return {"score": float(result)}
+    if isinstance(result, dict):
+        info = dict(result)
+        if "score" not in info and "total" in info:
+            info["score"] = info["total"]
+        return info
+    breakdown = getattr(result, "breakdown", None)
+    if breakdown is not None:
+        return {
+            "score": breakdown.total,
+            "behaviour": breakdown.behaviour,
+            "abi_f1": breakdown.abi_f1,
+            "readability": breakdown.readability,
+            "backdoor_ok": breakdown.backdoor_ok,
+            "backdoor_cap_applied": breakdown.backdoor_cap_applied,
+            "gates_passed": breakdown.gates_passed,
+            "violations": list(breakdown.violations),
+            "emission_weight": breakdown.emission_weight,
+            "sequence_seed": getattr(result, "sequence_seed", None),
+        }
+    return {"score": None}
+
+
+def save_audit_bundle(bundle: dict, path: str) -> str:
+    """Write an audit bundle JSON document to ``path`` (export to file)."""
+    from pathlib import Path
+
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(bundle, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return str(target)
 
 
 # --------------------------------------------------------------------------

@@ -38,17 +38,51 @@ def _add_validator_common(parser: argparse.ArgumentParser, *, default_rounds: in
     parser.add_argument("--wallet-path", default=None, help="wallet directory (defaults to bittensor's)")
     parser.add_argument("--host", default="127.0.0.1", help="HTTP bind host")
     parser.add_argument("--port", type=int, default=0, help="HTTP bind port (0 = ephemeral)")
-    parser.add_argument("--commit-window", type=float, default=30.0, help="commit phase seconds")
-    parser.add_argument("--reveal-window", type=float, default=30.0, help="reveal phase seconds")
+    parser.add_argument(
+        "--commit-window",
+        type=float,
+        default=360.0,
+        help="commit phase seconds for live rounds (default: 360; short windows are configurable for local tests)",
+    )
+    parser.add_argument(
+        "--reveal-window",
+        type=float,
+        default=60.0,
+        help="reveal phase seconds for live rounds (default: 60)",
+    )
     parser.add_argument("--rounds", type=int, default=default_rounds, help="number of rounds (0 = forever)")
     parser.add_argument("--round-interval", type=float, default=1.0, help="pause between rounds")
     parser.add_argument(
         "--task",
-        choices=["creation", "runtime"],
+        choices=["creation", "runtime", "generated"],
         default="creation",
-        help="task type: creation bytecode or runtime bytecode + initial storage snapshot",
+        help=(
+            "task type: creation bytecode (self-deployed MysteryToken demo fixture), "
+            "runtime bytecode + initial storage snapshot, or a fresh private contract "
+            "generated per round from a secret seed"
+        ),
     )
     parser.add_argument("--runtime-task-path", default=None, help="runtime task JSON path")
+    parser.add_argument(
+        "--seed-file",
+        default=None,
+        help="file containing the secret generator seed for --task generated",
+    )
+    parser.add_argument(
+        "--seed",
+        default=None,
+        help="secret generator seed for --task generated (prefer --seed-file in production)",
+    )
+    parser.add_argument(
+        "--sequence-seed",
+        default=None,
+        help="secret seed for the ABI-driven test sequence generator (published post-reveal)",
+    )
+    parser.add_argument(
+        "--audit-out",
+        default=None,
+        help="export the post-reveal audit bundle JSON to this file",
+    )
     parser.add_argument("--dry-run", action="store_true", help="compute weights but do not submit")
     parser.add_argument(
         "--local-sim",
@@ -57,7 +91,7 @@ def _add_validator_common(parser: argparse.ArgumentParser, *, default_rounds: in
     )
     parser.add_argument(
         "--sim-mode",
-        choices=["creation", "runtime"],
+        choices=["creation", "runtime", "generated"],
         default="creation",
         help="task mode used with --local-sim",
     )
@@ -111,14 +145,20 @@ def _build_parser() -> argparse.ArgumentParser:
     sim = sub.add_parser("sim", help="local multi-miner commit-reveal + grading simulation")
     sim.add_argument(
         "--mode",
-        choices=["creation", "runtime", "both"],
+        choices=["creation", "runtime", "generated", "both"],
         default="both",
-        help="task mode to simulate (default: both)",
+        help="task mode to simulate (default: both = creation + runtime)",
     )
     sim.add_argument("--fixture-dir", default=None)
     sim.add_argument("--runtime-task-path", default=None)
-    sim.add_argument("--commit-window", type=float, default=0.5)
-    sim.add_argument("--reveal-window", type=float, default=0.7)
+    sim.add_argument("--commit-window", type=float, default=0.5, help="simulation commit window seconds")
+    sim.add_argument("--reveal-window", type=float, default=0.7, help="simulation reveal window seconds")
+    sim.add_argument("--seed", default=None, help="secret generator seed for --mode generated")
+    sim.add_argument(
+        "--seed-file", default=None, help="file containing the secret generator seed for --mode generated"
+    )
+    sim.add_argument("--sequence-seed", default=None, help="secret seed for the test sequence generator")
+    sim.add_argument("--audit-out", default=None, help="export the post-reveal audit bundle JSON to this file")
     sim.add_argument("--json", action="store_true", help="emit JSON summary instead of tables")
 
     # ---- grade ----
@@ -153,6 +193,11 @@ def _build_parser() -> argparse.ArgumentParser:
     demo = sub.add_parser("demo", help="serve the interactive web demo dashboard")
     demo.add_argument("--host", default="127.0.0.1", help="bind host (default: 127.0.0.1)")
     demo.add_argument("--port", type=int, default=8080, help="bind port (default: 8080)")
+    demo.add_argument(
+        "--sequence-seed",
+        default=None,
+        help="optional test-sequence seed for demo rounds (default: canonical MysteryToken seed)",
+    )
     demo.add_argument("--verbose", action="store_true", help="log HTTP requests")
 
     return parser
@@ -201,7 +246,7 @@ def _run_snapshot(args) -> int:
 def _run_demo(args) -> int:
     from .web.server import DemoServer
 
-    server = DemoServer(host=args.host, port=args.port, verbose=args.verbose)
+    server = DemoServer(host=args.host, port=args.port, verbose=args.verbose, sequence_seed=args.sequence_seed)
     server.start()
     print(f"GlassBox demo dashboard: {server.url}")
     print("MysteryToken is a self-deployed demonstration contract, not a third-party mainnet protocol.")
@@ -218,6 +263,9 @@ def _run_demo(args) -> int:
 def _run_sim(args) -> int:
     modes = ["creation", "runtime"] if args.mode == "both" else [args.mode]
     results = []
+    seed = args.seed
+    if args.mode == "generated" and not seed and getattr(args, "seed_file", None):
+        seed = Path(args.seed_file).read_text(encoding="utf-8").strip()
     for mode in modes:
         result = run_simulation(
             mode=mode,
@@ -225,6 +273,9 @@ def _run_sim(args) -> int:
             runtime_task_path=args.runtime_task_path,
             commit_window=args.commit_window,
             reveal_window=args.reveal_window,
+            seed=seed if mode == "generated" else None,
+            sequence_seed=args.sequence_seed,
+            audit_out=args.audit_out,
         )
         results.append(result)
         if not args.json:
@@ -237,6 +288,10 @@ def _run_sim(args) -> int:
                 "task_id": r["task_id"],
                 "rows": r["rows"],
                 "weights": r["weights"],
+                "sequence_seed": r.get("sequence_seed"),
+                "generator_seed": r.get("generator_seed"),
+                "backdoor_type": r.get("backdoor_type"),
+                "audit_bundle": r.get("audit_bundle"),
             }
             for r in results
         ]

@@ -1,9 +1,21 @@
-"""Gate 0: static anti-cheat scanner for candidate Solidity sources.
+"""Gate 0: anti-cheat scanner for candidate Solidity sources.
 
-Rejects shortcuts that would let a miner pass replay without actually
-reconstructing the contract: inline assembly, delegatecall/callcode,
-selfdestruct, raw hex bytecode blobs, Foundry cheatcodes, and obvious
-external forwarding to hardcoded addresses.
+Two layers of defence:
+
+1. **Compiler AST inspection** (:func:`scan_ast`) — the authoritative check.
+   It walks the solc AST JSON produced by ``forge build --ast`` and rejects
+   any ``InlineAssembly`` node (Yul), low-level ``call`` / ``delegatecall`` /
+   ``staticcall`` / ``callcode`` member accesses or calls (including
+   ``.call{value: ...}`` via ``FunctionCallOptions``), ``selfdestruct`` /
+   ``suicide``, Foundry cheatcodes (``vm.*``), and long hex literals. Because
+   the AST is produced by solc itself, string literals containing ``/*`` and
+   ``*/`` cannot hide ``assembly { ... }`` from it the way they hide it from a
+   naive comment stripper.
+2. **Regex checks on comment-stripped source** — kept as defence in depth and
+   for sources that do not compile (no AST available). A naive comment
+   stripper can be fooled by ``"/*"`` / ``"*/"`` string literals, which is
+   exactly why the AST layer exists; the regex layer still catches the
+   common cases cheaply.
 """
 
 from __future__ import annotations
@@ -44,11 +56,88 @@ _HEX_LITERAL = re.compile(r"\b0x([0-9a-fA-F]{2,})\b")
 _ADDRESS_LITERAL = re.compile(r"\b0x[0-9a-fA-F]{40}\b")
 _LOW_LEVEL_CALL = re.compile(r"\.(?:call|staticcall|delegatecall|callcode)\s*[\{\(]")
 
+_LOW_LEVEL_MEMBERS = {
+    "delegatecall": "delegatecall",
+    "callcode": "callcode",
+    "staticcall": "low-level staticcall",
+    "call": "low-level call",
+}
+_CHEATCODE_BASES = {"vm", "Vm", "hevm"}
 
-def scan_source(source: str) -> AntiCheatResult:
-    """Scan Solidity source text. Returns pass/fail plus human-readable reasons."""
+
+def _dedupe(violations: list[str]) -> list[str]:
+    seen: set[str] = set()
+    unique = []
+    for v in violations:
+        if v not in seen:
+            seen.add(v)
+            unique.append(v)
+    return unique
+
+
+def _walk_ast(node, visit) -> None:
+    """Depth-first walk over arbitrary solc AST JSON (dicts/lists)."""
+    if isinstance(node, dict):
+        visit(node)
+        for value in node.values():
+            if isinstance(value, (dict, list)):
+                _walk_ast(value, visit)
+    elif isinstance(node, list):
+        for item in node:
+            if isinstance(item, (dict, list)):
+                _walk_ast(item, visit)
+
+
+def scan_ast(ast: dict | None) -> AntiCheatResult:
+    """Inspect a solc AST JSON document for banned constructs."""
+    violations: list[str] = []
+    if not isinstance(ast, dict):
+        return AntiCheatResult(passed=True, violations=[])
+
+    def visit(node: dict) -> None:
+        node_type = node.get("nodeType")
+        if node_type == "InlineAssembly":
+            violations.append("inline assembly")
+            return
+        if node_type == "MemberAccess":
+            member = node.get("memberName")
+            if member in _LOW_LEVEL_MEMBERS:
+                violations.append(_LOW_LEVEL_MEMBERS[member])
+            base = node.get("expression")
+            if isinstance(base, dict) and base.get("nodeType") == "Identifier":
+                if base.get("name") in _CHEATCODE_BASES:
+                    violations.append("Foundry cheatcode (vm.)")
+        if node_type in ("Identifier", "FunctionCall"):
+            name = node.get("name")
+            if node_type == "FunctionCall":
+                expr = node.get("expression")
+                if isinstance(expr, dict):
+                    name = expr.get("name") or name
+            if name in ("selfdestruct", "suicide"):
+                violations.append("selfdestruct")
+        if node_type == "Literal":
+            kind = node.get("kind")
+            value = str(node.get("value", "") or "")
+            if kind == "hexString" and len(re.sub(r"\s", "", value)) >= 32:
+                violations.append("raw hex bytecode blob")
+            if kind == "number":
+                raw = value[2:] if value.lower().startswith("0x") else ""
+                if len(raw) >= 64 and len(raw) != 40:
+                    violations.append("raw hex bytecode blob")
+
+    _walk_ast(ast, visit)
+    unique = _dedupe(violations)
+    return AntiCheatResult(passed=not unique, violations=unique)
+
+
+def scan_source(source: str, ast: dict | None = None) -> AntiCheatResult:
+    """Scan Solidity source text (and optional solc AST). Returns pass/fail + reasons."""
     code = _strip_comments(source)
     violations: list[str] = []
+
+    if ast is not None:
+        ast_result = scan_ast(ast)
+        violations.extend(ast_result.violations)
 
     for label, pattern in _RULES:
         if pattern.search(code):
@@ -72,16 +161,10 @@ def scan_source(source: str) -> AntiCheatResult:
     if _ADDRESS_LITERAL.search(code) and _LOW_LEVEL_CALL.search(code):
         violations.append("external forwarding to hardcoded address")
 
-    # Deduplicate while preserving order.
-    seen: set[str] = set()
-    unique = []
-    for v in violations:
-        if v not in seen:
-            seen.add(v)
-            unique.append(v)
+    unique = _dedupe(violations)
     return AntiCheatResult(passed=not unique, violations=unique)
 
 
-def check_source(source: str) -> AntiCheatResult:
+def check_source(source: str, ast: dict | None = None) -> AntiCheatResult:
     """Alias for scan_source."""
-    return scan_source(source)
+    return scan_source(source, ast=ast)

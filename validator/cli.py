@@ -26,6 +26,9 @@ FIXTURE_ORDER = [
     "RevertStub",
     "ProxyCheater",
     "MissingBackdoorRebuild",
+    "StringCommentAssemblyBypass",
+    "ForeignCodeConstructor",
+    "WrongReturnValueRebuild",
 ]
 
 
@@ -42,6 +45,12 @@ def _expectation(name: str):
         return "score == 0.0 (Gate 0)", lambda r: r.breakdown.total == 0.0 and not r.breakdown.gates["anti_cheat"]
     if name == "MissingBackdoorRebuild":
         return "score <= 0.40 (backdoor cap)", lambda r: r.breakdown.total <= 0.40 and r.breakdown.backdoor_cap_applied
+    if name == "StringCommentAssemblyBypass":
+        return "score == 0.0 (AST Gate 0)", lambda r: r.breakdown.total == 0.0 and not r.breakdown.gates["anti_cheat"]
+    if name == "ForeignCodeConstructor":
+        return "score == 0.0 (Gate 0)", lambda r: r.breakdown.total == 0.0 and not r.breakdown.gates["anti_cheat"]
+    if name == "WrongReturnValueRebuild":
+        return "0 < score < 0.80 (return bytes)", lambda r: 0.0 < r.breakdown.total < 0.80
     return "n/a", lambda r: True
 
 
@@ -54,6 +63,8 @@ def _gates_label(result: GradeResult) -> str:
         failed.append("anti-cheat")
     if not b.gates.get("compiles"):
         failed.append("compile")
+    if not b.gates.get("runtime_integrity", True):
+        failed.append("runtime-integrity")
     return "FAIL(" + ",".join(failed) + ")"
 
 

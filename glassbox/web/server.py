@@ -53,6 +53,12 @@ DISCLAIMER = (
     "Differential replay gives strong, bounded behavioural evidence of equivalence, "
     "not a formal mathematical proof."
 )
+REPRODUCIBILITY = (
+    "After the reveal deadline the validator publishes an audit bundle: task bytecode, "
+    "ABI, secret generator and sequence seeds, and every revealed miner source with its "
+    "score. Anyone can regenerate the exact test sequence from the published ABI + "
+    "sequence seed and re-grade each revealed source."
+)
 
 MAX_BODY_BYTES = 1024 * 1024
 MAX_CUSTOM_SOURCE_BYTES = MAX_SOURCE_BYTES
@@ -64,6 +70,9 @@ FIXTURE_NAMES = [
     "ProxyCheater",
     "AssemblyCheater",
     "RevertStub",
+    "StringCommentAssemblyBypass",
+    "ForeignCodeConstructor",
+    "WrongReturnValueRebuild",
 ]
 
 SCORING_INFO = {
@@ -103,6 +112,7 @@ def build_challenge() -> dict:
         "label": DEMO_LABEL,
         "disclosure": DISCLOSURE,
         "disclaimer": DISCLAIMER,
+        "reproducibility": REPRODUCIBILITY,
         "creation_bytecode": original.creation_bytecode,
         "runtime_bytecode": runtime_task.runtime_bytecode,
         "runtime_storage": dict(runtime_task.storage),
@@ -261,14 +271,26 @@ def _rejected_reasoning(row: dict) -> list[str]:
     return lines
 
 
-def run_round(mode: str = "creation", *, commit_window: float = 0.5, reveal_window: float = 0.7) -> dict:
-    """Run the real Milestone 2 simulation and enrich it for the dashboard."""
+def run_round(
+    mode: str = "creation",
+    *,
+    commit_window: float = 0.5,
+    reveal_window: float = 0.7,
+    sequence_seed: str | None = None,
+) -> dict:
+    """Run the real Milestone 2 simulation and enrich it for the dashboard.
+
+    ``sequence_seed`` defaults to ``None`` (the canonical MysteryToken
+    scenario seed) so demo scores stay stable; a caller may pass an explicit
+    seed to vary the test sequence for a demo round.
+    """
     if mode not in ("creation", "runtime"):
         raise ValueError(f"unknown task mode: {mode!r}")
     result = run_simulation(
         mode=mode,
         commit_window=commit_window,
         reveal_window=reveal_window,
+        sequence_seed=sequence_seed,
     )
     miners = []
     for row in result["rows"]:
@@ -324,12 +346,17 @@ def run_round(mode: str = "creation", *, commit_window: float = 0.5, reveal_wind
         "label": DEMO_LABEL,
         "disclosure": DISCLOSURE,
         "disclaimer": DISCLAIMER,
+        "reproducibility": REPRODUCIBILITY,
         "validator_hotkey": result["validator_hotkey"],
         "scoring": SCORING_INFO,
         "weights": result["weights"],
         "events": result["events"],
         "miners": miners,
         "table": result["table"],
+        "sequence_seed": result.get("sequence_seed"),
+        "generator_seed": result.get("generator_seed"),
+        "backdoor_type": result.get("backdoor_type"),
+        "audit_bundle": result.get("audit_bundle"),
     }
 
 
@@ -492,7 +519,15 @@ class _DemoHandler(BaseHTTPRequestHandler):
                 if mode not in ("creation", "runtime"):
                     self._send_json(400, {"ok": False, "error": f"unknown task mode: {mode!r}"})
                     return
-                result = run_round(mode=mode)
+                # Optional explicit sequence seed; defaults to the server's
+                # --sequence-seed (None = canonical MysteryToken scenario).
+                sequence_seed = payload.get("sequence_seed")
+                if sequence_seed is None:
+                    sequence_seed = getattr(self.server, "sequence_seed", None)
+                if sequence_seed is not None and not isinstance(sequence_seed, str):
+                    self._send_json(400, {"ok": False, "error": "sequence_seed must be a string"})
+                    return
+                result = run_round(mode=mode, sequence_seed=sequence_seed)
                 self._send_json(200, result)
             else:
                 mode = payload.get("mode", "creation")
@@ -508,19 +543,28 @@ class _DemoHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, addr, handler, *, verbose: bool = False):
+    def __init__(self, addr, handler, *, verbose: bool = False, sequence_seed: str | None = None):
         super().__init__(addr, handler)
         self.run_lock = threading.Lock()
         self.verbose = verbose
+        self.sequence_seed = sequence_seed
 
 
 class DemoServer:
     """Start/stop the dashboard server (usable in tests and the CLI)."""
 
-    def __init__(self, host: str = "127.0.0.1", port: int = 8080, *, verbose: bool = False):
+    def __init__(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 8080,
+        *,
+        verbose: bool = False,
+        sequence_seed: str | None = None,
+    ):
         self.host = host
         self.requested_port = port
         self.verbose = verbose
+        self.sequence_seed = sequence_seed
         self._httpd: _DemoHTTPServer | None = None
         self._thread: threading.Thread | None = None
         self.port: int | None = None
@@ -532,7 +576,12 @@ class DemoServer:
         return f"http://{self.host}:{self.port}"
 
     def start(self) -> "DemoServer":
-        httpd = _DemoHTTPServer((self.host, self.requested_port), _DemoHandler, verbose=self.verbose)
+        httpd = _DemoHTTPServer(
+            (self.host, self.requested_port),
+            _DemoHandler,
+            verbose=self.verbose,
+            sequence_seed=self.sequence_seed,
+        )
         self._httpd = httpd
         self.port = httpd.server_address[1]
         return self

@@ -161,6 +161,47 @@
       "mode=" + data.mode + " · task=" + data.task_id +
       " · validator hotkey " + shortHash(data.validator_hotkey) +
       " · " + data.label;
+    const bundle = data.audit_bundle || null;
+    const seedEl = $("audit-seed");
+    if (seedEl) seedEl.textContent = (data.sequence_seed || (bundle && bundle.audit && bundle.audit.sequence_seed) || "—");
+    const metaEl = $("audit-meta");
+    if (metaEl) {
+      const reveals = (bundle && bundle.reveals) || [];
+      metaEl.textContent =
+        "published after reveal deadline · " + reveals.length +
+        " revealed source(s) with scores" +
+        (data.generator_seed ? " · generator seed " + data.generator_seed : "");
+    }
+    const reproEl = $("audit-reproducibility");
+    if (reproEl) reproEl.textContent = data.reproducibility || "";
+    const jsonEl = $("audit-json");
+    if (jsonEl) {
+      const shown = bundle
+        ? {
+            round_id: bundle.round_id,
+            task_id: bundle.task_id,
+            audit: {
+              task_type: bundle.audit && bundle.audit.task_type,
+              source: bundle.audit && bundle.audit.source,
+              abi: bundle.audit && bundle.audit.abi,
+              creation_bytecode: bundle.audit && bundle.audit.creation_bytecode,
+              deployed_bytecode: bundle.audit && bundle.audit.deployed_bytecode,
+              generator_seed: bundle.audit && bundle.audit.generator_seed,
+              sequence_seed: bundle.audit && bundle.audit.sequence_seed,
+              backdoor_type: bundle.audit && bundle.audit.backdoor_type,
+              scenario_steps: ((bundle.audit && bundle.audit.scenario) || []).length,
+            },
+            reveals: ((bundle.reveals) || []).map((r) => ({
+              hotkey: r.hotkey,
+              score: r.score,
+              source_bytes: (r.source || "").length,
+              source_preview: (r.source || "").slice(0, 120),
+            })),
+            reproducibility: bundle.reproducibility,
+          }
+        : { ok: false, error: "no audit bundle" };
+      jsonEl.textContent = JSON.stringify(shown, null, 2);
+    }
 
     const body = $("results-body");
     body.innerHTML = "";
@@ -209,6 +250,24 @@
       btn.disabled = false;
     }
   });
+
+  const downloadBtn = $("download-audit");
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", () => {
+      if (!state.round || !state.round.audit_bundle) return;
+      const blob = new Blob([JSON.stringify(state.round.audit_bundle, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "glassbox-audit-round-" + state.round.audit_bundle.round_id + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+  }
 
   /* --------------------------------------------------------------- drawer */
   function stat(k, v, cls) {

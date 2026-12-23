@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from .protocol import MAX_BODY_BYTES, RoundManager
 
@@ -42,6 +43,13 @@ class _GlassBoxHandler(BaseHTTPRequestHandler):
                 self._send_json(404, {"ok": False, "error": "no active round"})
             else:
                 self._send_json(200, public)
+            return
+        if path == "/round/audit" or re.fullmatch(r"/round/[^/]+/audit", path):
+            round_id = None
+            if path != "/round/audit":
+                round_id = path.split("/")[2]
+            code, payload = self.manager.audit_bundle(round_id)
+            self._send_json(code, payload)
             return
         self._send_json(404, {"ok": False, "error": "not found"})
 

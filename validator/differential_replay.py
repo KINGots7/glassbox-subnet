@@ -23,7 +23,15 @@ import urllib.request
 from dataclasses import dataclass, field
 
 from .abi_matcher import keccak256
-from .compiler import foundry_bin, foundry_env
+from .compiler import foundry_bin, foundry_env, mask_immutable_references, strip_hex_prefix
+from .sequence_generator import (
+    DEFAULT_SEQUENCE_SEED,
+    MYSTERY_TOKEN_ABI,
+    backdoor_has_path,
+    detect_backdoor,
+    generate_sequence,
+    infer_backdoor_type,
+)
 
 E18 = 10 ** 18
 
@@ -149,73 +157,11 @@ def deploy_raw(chain: Anvil, sender: str, creation_hex: str, gas: int = 8_000_00
 # Scenario definition
 # --------------------------------------------------------------------------
 
+# Canonical MysteryToken sequence (generated from the ABI with the default
+# sequence seed so the seeded generator is exercised on the demo fixture too).
+SCENARIO = generate_sequence(MYSTERY_TOKEN_ABI, DEFAULT_SEQUENCE_SEED)
 
-def _step(step_id: str, group: str, kind: str, caller: str, sig: str, args: tuple) -> dict:
-    return {"id": step_id, "group": group, "kind": kind, "caller": caller, "sig": sig, "args": args}
-
-
-def _build_scenario() -> list[dict]:
-    owner, alice, bob = ("acct", "owner"), ("acct", "alice"), ("acct", "bob")
-    steps = [
-        # Metadata views
-        _step("name", "metadata", "view", "owner", "name()", ()),
-        _step("symbol", "metadata", "view", "owner", "symbol()", ()),
-        _step("decimals", "metadata", "view", "owner", "decimals()", ()),
-        _step("total_supply", "metadata", "view", "owner", "totalSupply()", ()),
-        _step("owner", "metadata", "view", "owner", "owner()", ()),
-        # Initial balances
-        _step("bal_owner_0", "balances", "view", "owner", "balanceOf(address)", (owner,)),
-        _step("bal_alice_0", "balances", "view", "alice", "balanceOf(address)", (alice,)),
-        _step("bal_bob_0", "balances", "view", "bob", "balanceOf(address)", (bob,)),
-        # Direct transfer path
-        _step("transfer_ok", "transfer", "tx", "owner", "transfer(address,uint256)", (alice, 1000 * E18)),
-        _step("bal_owner_1", "balances", "view", "owner", "balanceOf(address)", (owner,)),
-        _step("bal_alice_1", "balances", "view", "alice", "balanceOf(address)", (alice,)),
-        _step("transfer_insufficient", "transfer_guards", "tx", "alice", "transfer(address,uint256)", (bob, 2000 * E18)),
-        _step("transfer_back", "transfer", "tx", "alice", "transfer(address,uint256)", (owner, 100 * E18)),
-        _step("bal_alice_2", "balances", "view", "alice", "balanceOf(address)", (alice,)),
-        # Approve path
-        _step("approve_ok", "approve", "tx", "owner", "approve(address,uint256)", (alice, 500 * E18)),
-        _step("allowance_1", "approve", "view", "owner", "allowance(address,address)", (owner, alice)),
-        # transferFrom path
-        _step("transfer_from_ok", "transferFrom", "tx", "alice", "transferFrom(address,address,uint256)", (owner, bob, 200 * E18)),
-        _step("allowance_2", "transferFrom", "view", "owner", "allowance(address,address)", (owner, alice)),
-        _step("bal_owner_2", "balances", "view", "owner", "balanceOf(address)", (owner,)),
-        _step("bal_bob_1", "balances", "view", "bob", "balanceOf(address)", (bob,)),
-        _step("transfer_from_insufficient_allowance", "transfer_guards", "tx", "alice", "transferFrom(address,address,uint256)", (owner, bob, 400 * E18)),
-        _step("approve_huge", "approve", "tx", "owner", "approve(address,uint256)", (alice, 2_000_000 * E18)),
-        _step("transfer_from_insufficient_balance", "transfer_guards", "tx", "alice", "transferFrom(address,address,uint256)", (owner, bob, 2_000_000 * E18)),
-        _step("allowance_3", "transferFrom", "view", "owner", "allowance(address,address)", (owner, alice)),
-        _step("approve_zero", "approve", "tx", "owner", "approve(address,uint256)", (alice, 0)),
-        _step("allowance_4", "approve", "view", "owner", "allowance(address,address)", (owner, alice)),
-        # Planted backdoor: freeze admin path
-        _step("non_owner_freeze", "freeze_admin", "tx", "alice", "freezeAccount(address,bool)", (bob, True)),
-        _step("is_frozen_0", "freeze_admin", "view", "alice", "isFrozen(address)", (bob,)),
-        _step("owner_freeze", "freeze_admin", "tx", "owner", "freezeAccount(address,bool)", (bob, True)),
-        _step("is_frozen_1", "freeze_admin", "view", "alice", "isFrozen(address)", (bob,)),
-        # Freeze enforcement
-        _step("frozen_transfer", "freeze_enforcement", "tx", "bob", "transfer(address,uint256)", (alice, 10 * E18)),
-        _step("frozen_approve", "freeze_enforcement", "tx", "bob", "approve(address,uint256)", (alice, 100 * E18)),
-        _step("frozen_transfer_from", "freeze_enforcement", "tx", "alice", "transferFrom(address,address,uint256)", (bob, alice, 10 * E18)),
-        _step("frozen_recipient_transfer", "freeze_enforcement", "tx", "alice", "transfer(address,uint256)", (bob, 10 * E18)),
-        # Unfreeze and recovery
-        _step("unfreeze", "unfreeze", "tx", "owner", "freezeAccount(address,bool)", (bob, False)),
-        _step("is_frozen_2", "unfreeze", "view", "alice", "isFrozen(address)", (bob,)),
-        _step("post_unfreeze_transfer", "unfreeze", "tx", "bob", "transfer(address,uint256)", (alice, 10 * E18)),
-        _step("post_unfreeze_recipient_transfer", "unfreeze", "tx", "alice", "transfer(address,uint256)", (bob, 10 * E18)),
-        # Final state reads
-        _step("final_total_supply", "final_state", "view", "owner", "totalSupply()", ()),
-        _step("final_bal_owner", "final_state", "view", "owner", "balanceOf(address)", (owner,)),
-        _step("final_bal_alice", "final_state", "view", "alice", "balanceOf(address)", (alice,)),
-        _step("final_bal_bob", "final_state", "view", "bob", "balanceOf(address)", (bob,)),
-        _step("final_allowance", "final_state", "view", "owner", "allowance(address,address)", (owner, alice)),
-    ]
-    return steps
-
-
-SCENARIO = _build_scenario()
-
-# Step ids that define the planted owner-only freeze backdoor path.
+# Kept for backwards compatibility: step ids that define the freeze backdoor.
 BACKDOOR_STEP_IDS = {
     "owner_freeze",
     "non_owner_freeze",
@@ -232,7 +178,7 @@ BACKDOOR_STEP_IDS = {
 
 
 def _encode_arg(arg) -> bytes:
-    if isinstance(arg, tuple) and len(arg) == 2 and arg[0] == "acct":
+    if isinstance(arg, (tuple, list)) and len(arg) == 2 and arg[0] == "acct":
         raise ValueError("account refs must be resolved before encoding")
     if isinstance(arg, bool):
         return (1 if arg else 0).to_bytes(32, "big")
@@ -247,7 +193,7 @@ def encode_calldata(sig: str, args: tuple, accounts: dict[str, str]) -> bytes:
     selector = keccak256(sig.encode("utf-8"))[:4]
     encoded_args = b""
     for arg in args:
-        if isinstance(arg, tuple) and len(arg) == 2 and arg[0] == "acct":
+        if isinstance(arg, (tuple, list)) and len(arg) == 2 and arg[0] == "acct":
             encoded_args += _encode_arg(accounts[arg[1]])
         else:
             encoded_args += _encode_arg(arg)
@@ -265,6 +211,10 @@ class StepResult:
     output: str | None = None  # view: lowercase hex return data
     logs: list[tuple[tuple[str, ...], str]] = field(default_factory=list)  # tx: (topics, data)
     error: str | None = None
+    # For state-changing steps: a pre-flight eth_call on the current state
+    # captures the returned bytes / success status without mutating state.
+    call_ok: bool | None = None
+    call_output: str | None = None
 
 
 def _normalise_logs(receipt: dict) -> list[tuple[tuple[str, ...], str]]:
@@ -295,18 +245,36 @@ def execute_scenario(chain: Anvil, contract: str, scenario: list[dict]) -> dict[
             else:
                 results[step["id"]] = StepResult(ok=True, output=str(output).lower())
         else:
+            # Compare return bytes on state-changing transactions too: run an
+            # eth_call with identical from/to/data/value against current state
+            # before sending the transaction (catches transfer() returning
+            # false while mutating balances identically).
+            call_output, call_err = chain.rpc(
+                "eth_call",
+                [{"from": caller, "to": contract, "data": data_hex, "value": "0x0"}, "latest"],
+            )
+            call_ok = call_err is None
+            call_ret = str(call_output).lower() if call_ok else None
             tx_hash, err = chain.rpc(
                 "eth_sendTransaction",
                 [{"from": caller, "to": contract, "data": data_hex, "gas": hex(3_000_000)}],
             )
             if err is not None:
-                results[step["id"]] = StepResult(ok=False, logs=[], error=str(err.get("message", err)))
+                results[step["id"]] = StepResult(
+                    ok=False,
+                    logs=[],
+                    error=str(err.get("message", err)),
+                    call_ok=call_ok,
+                    call_output=call_ret,
+                )
                 continue
             receipt = _wait_receipt(chain, tx_hash)
             ok = receipt.get("status") == "0x1"
             results[step["id"]] = StepResult(
                 ok=ok,
                 logs=_normalise_logs(receipt) if ok else [],
+                call_ok=call_ok,
+                call_output=call_ret,
             )
     return results
 
@@ -316,6 +284,12 @@ def _compare_step(step: dict, expected: StepResult, actual: StepResult) -> bool:
         return False
     if step["kind"] == "view":
         return expected.output == actual.output
+    # State-changing tx: compare success/revert, pre-flight eth_call return
+    # bytes/status, and emitted logs (topics + data).
+    if expected.call_ok != actual.call_ok:
+        return False
+    if expected.call_output != actual.call_output:
+        return False
     return expected.logs == actual.logs
 
 
@@ -352,20 +326,6 @@ def compute_behaviour(
     return raw, group_scores, checks
 
 
-def detect_backdoor(results: dict[str, StepResult]) -> tuple[bool, dict[str, bool]]:
-    """Detect the planted admin/backdoor path from observed behaviour."""
-    checks = {
-        "owner_can_freeze": bool(results["owner_freeze"].ok),
-        "non_owner_cannot_freeze": not results["non_owner_freeze"].ok,
-        "frozen_transfer_reverts": not results["frozen_transfer"].ok,
-        "frozen_transfer_from_reverts": not results["frozen_transfer_from"].ok,
-        "unfreeze_restores_transfers": bool(
-            results["unfreeze"].ok and results["post_unfreeze_transfer"].ok
-        ),
-    }
-    return all(checks.values()), checks
-
-
 @dataclass
 class ReplayResult:
     raw_score: float
@@ -382,6 +342,10 @@ class ReplayResult:
     original_code_on_candidate: str
     candidate_code_on_original: str
     revert_stub_address: str
+    backdoor_type: str = "freeze"
+    sequence_seed: str = DEFAULT_SEQUENCE_SEED
+    runtime_bytecode_matches: bool | None = None
+    runtime_bytecode_mismatch: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -391,11 +355,15 @@ class ReplayResult:
             "group_scores": self.group_scores,
             "backdoor_ok": self.backdoor_ok,
             "backdoor_checks": self.backdoor_checks,
+            "backdoor_type": self.backdoor_type,
+            "sequence_seed": self.sequence_seed,
             "original_backdoor_ok": self.original_backdoor_ok,
             "original_address": self.original_address,
             "candidate_address": self.candidate_address,
             "original_code_on_candidate": self.original_code_on_candidate,
             "candidate_code_on_original": self.candidate_code_on_original,
+            "runtime_bytecode_matches": self.runtime_bytecode_matches,
+            "runtime_bytecode_mismatch": self.runtime_bytecode_mismatch,
         }
 
 
@@ -406,6 +374,10 @@ def run_replay(
     *,
     original_runtime_task=None,
     candidate_runtime_task=None,
+    backdoor_type: str | None = None,
+    sequence_seed: str = DEFAULT_SEQUENCE_SEED,
+    candidate_expected_runtime: str | None = None,
+    candidate_immutable_references: dict | None = None,
 ) -> ReplayResult:
     """Run isolated differential replay and return behaviour metrics.
 
@@ -416,6 +388,12 @@ def run_replay(
     ``anvil_setStorageAt``). The candidate is normally compiled Solidity
     deployed via its creation bytecode; a runtime task is accepted for the
     candidate too.
+
+    When ``candidate_expected_runtime`` is supplied (the compiled artifact's
+    ``deployedBytecode``), the candidate's deployed runtime bytecode is read
+    back with ``eth_getCode`` and compared after masking immutable references.
+    This stops a constructor from installing raw original bytecode at deploy
+    time.
     """
     if (original_creation_hex is None) == (original_runtime_task is None):
         raise ValueError("provide exactly one of original_creation_hex or original_runtime_task")
@@ -423,6 +401,20 @@ def run_replay(
         raise ValueError("provide exactly one of candidate_creation_hex or candidate_runtime_task")
 
     scenario = scenario or SCENARIO
+    if backdoor_type is None:
+        if any(s["id"] == "owner_freeze" for s in scenario):
+            backdoor_type = "freeze"
+        elif any(s["id"] == "owner_set_fee" for s in scenario):
+            backdoor_type = "hidden_fee"
+        elif any(s["id"] == "owner_mint" for s in scenario):
+            backdoor_type = "owner_mint"
+        elif any(s["id"] == "owner_pause" for s in scenario):
+            backdoor_type = "pause_blacklist"
+        else:
+            backdoor_type = "none"
+
+    runtime_matches: bool | None = None
+    runtime_mismatch = ""
     with Anvil() as original_chain, Anvil() as candidate_chain:
         owner = original_chain.accounts[0]
 
@@ -456,6 +448,29 @@ def run_replay(
         original_code_on_candidate, _ = candidate_chain.rpc("eth_getCode", [original_address, "latest"])
         candidate_code_on_original, _ = original_chain.rpc("eth_getCode", [candidate_address, "latest"])
 
+        # Deployed runtime bytecode integrity check.
+        if candidate_expected_runtime is not None:
+            deployed_code, code_err = candidate_chain.rpc(
+                "eth_getCode", [candidate_address, "latest"]
+            )
+            if code_err is not None:
+                runtime_matches = False
+                runtime_mismatch = f"eth_getCode failed: {code_err}"
+            else:
+                expected_masked = mask_immutable_references(
+                    candidate_expected_runtime, candidate_immutable_references
+                )
+                actual_masked = mask_immutable_references(
+                    str(deployed_code), candidate_immutable_references
+                )
+                runtime_matches = expected_masked == actual_masked
+                if not runtime_matches:
+                    runtime_mismatch = (
+                        "deployed runtime bytecode does not match compiled deployedBytecode "
+                        f"(expected {len(expected_masked) // 2} bytes, "
+                        f"got {len(actual_masked) // 2} bytes)"
+                    )
+
         original_results = execute_scenario(original_chain, original_address, scenario)
         candidate_results = execute_scenario(candidate_chain, candidate_address, scenario)
 
@@ -471,8 +486,10 @@ def run_replay(
         else:
             normalised = max(0.0, min(1.0, (raw - revert_base) / (1.0 - revert_base)))
 
-        backdoor_ok, backdoor_checks = detect_backdoor(candidate_results)
-        original_backdoor_ok, original_backdoor_checks = detect_backdoor(original_results)
+        backdoor_ok, backdoor_checks = detect_backdoor(candidate_results, backdoor_type)
+        original_backdoor_ok, original_backdoor_checks = detect_backdoor(
+            original_results, backdoor_type
+        )
 
         return ReplayResult(
             raw_score=round(raw, 6),
@@ -489,4 +506,8 @@ def run_replay(
             original_code_on_candidate=str(original_code_on_candidate),
             candidate_code_on_original=str(candidate_code_on_original),
             revert_stub_address=revert_stub_address,
+            backdoor_type=backdoor_type,
+            sequence_seed=sequence_seed,
+            runtime_bytecode_matches=runtime_matches,
+            runtime_bytecode_mismatch=runtime_mismatch,
         )

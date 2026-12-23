@@ -277,3 +277,66 @@ def test_concurrent_heavy_run_guarded(demo):
         assert "in progress" in data["error"]
     finally:
         lock.release()
+
+
+def test_round_surfaces_published_seed_and_audit_bundle(round_result):
+    from validator.sequence_generator import DEFAULT_SEQUENCE_SEED
+
+    assert round_result["sequence_seed"]
+    # The web demo keeps the canonical MysteryToken sequence seed by default.
+    assert round_result["sequence_seed"] == DEFAULT_SEQUENCE_SEED
+    assert "audit bundle" in round_result["reproducibility"].lower()
+    bundle = round_result["audit_bundle"]
+    assert bundle["ok"] is True
+    audit = bundle["audit"]
+    assert "contract MysteryToken" in audit["source"]
+    assert audit["abi"]
+    assert audit["creation_bytecode"].startswith("0x")
+    assert audit["sequence_seed"] == round_result["sequence_seed"]
+    assert audit["scenario"]
+    assert len(bundle["reveals"]) == 4
+    for reveal in bundle["reveals"]:
+        assert reveal["source"].strip()
+        assert reveal["score"] is not None
+    # Reproduce the exact sequence from the published ABI + sequence seed.
+    from validator.sequence_generator import generate_sequence
+
+    assert (
+        generate_sequence(audit["abi"], audit["sequence_seed"], audit["metadata"])
+        == audit["scenario"]
+    )
+
+
+def test_web_demo_round_accepts_explicit_sequence_seed(demo):
+    import hashlib
+
+    from validator.sequence_generator import DEFAULT_SEQUENCE_SEED
+
+    seed = "0x" + hashlib.sha256(b"web-demo-explicit-sequence").hexdigest()
+    assert seed != DEFAULT_SEQUENCE_SEED
+    code, data = _json(
+        demo.url + "/api/round", method="POST", payload={"mode": "creation", "sequence_seed": seed}
+    )
+    assert code == 200, data
+    assert data["sequence_seed"] == seed
+    assert data["audit_bundle"]["audit"]["sequence_seed"] == seed
+    # The honest rebuild still scores full marks under the varied sequence.
+    honest = next(m for m in data["miners"] if m["miner"] == "HonestRebuild")
+    assert honest["score"] >= 0.95
+
+    # Malformed seeds are rejected without running a round.
+    code, err = _json(
+        demo.url + "/api/round", method="POST", payload={"mode": "creation", "sequence_seed": 42}
+    )
+    assert code == 400
+    assert err["ok"] is False
+
+
+def test_challenge_and_dashboard_describe_post_reveal_audit_bundle(demo):
+    code, data = _json(demo.url + "/api/challenge")
+    assert code == 200
+    assert "audit bundle" in data["reproducibility"].lower()
+    code, body, _ = _request(demo.url + "/")
+    assert code == 200
+    assert "Published Audit Bundle" in body
+    assert "sequence seed" in body.lower()
