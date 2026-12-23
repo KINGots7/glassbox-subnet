@@ -40,6 +40,8 @@ from .abi_matcher import function_signature
 E18 = 10 ** 18
 
 DEFAULT_SEQUENCE_SEED = "0x" + "00" * 32
+ZERO_ADDRESS = "0x" + "00" * 20
+MAX_UINT256 = (1 << 256) - 1
 
 BACKDOOR_TYPES = ("freeze", "hidden_fee", "owner_mint", "pause_blacklist")
 
@@ -282,6 +284,10 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
             "fee": int(metadata.get("fee_test_bps") or 250),
             "mint": int(metadata.get("mint_amount") or 50_000 * E18),
             "cooldown": 10 * E18,
+            "zero_addr_transfer": E18,
+            "zero_addr_approve": 7 * E18,
+            "unlimited_transfer_from": 3 * E18,
+            "fee_from": 10 * E18,
         }
         return amounts
 
@@ -317,6 +323,10 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
         "fee": int(metadata.get("fee_test_bps") or rng.choice([100, 250, 500])),
         "mint": int(metadata.get("mint_amount") or int(supply * rng.choice([0.05, 0.1, 0.2]))),
         "cooldown": max(1, min(frozen, max(1, transfer // 10))),
+        "zero_addr_transfer": max(1, int(E18 * rng.choice(factors))),
+        "zero_addr_approve": max(1, int(7 * E18 * rng.choice(factors))),
+        "unlimited_transfer_from": max(1, int(3 * E18 * rng.choice(factors))),
+        "fee_from": max(1, int(10 * E18 * rng.choice(factors))),
     }
     # Keep bob's balance (from transferFrom_ok) large enough for the frozen /
     # blacklisted transfer steps that use bob as sender.
@@ -1385,6 +1395,265 @@ def _pause_blacklist_backdoor_steps(
     return steps
 
 
+def _clamp_tail_amount(amount: int, metadata: dict) -> int:
+    """Keep a tail-step amount valid under max-tx and max-wallet features."""
+    amount = int(amount)
+    max_tx = int(metadata.get("max_transfer") or 0)
+    max_wallet = int(metadata.get("max_wallet") or 0)
+    if max_tx > 0:
+        amount = min(amount, max_tx)
+    if max_wallet > 0:
+        amount = min(amount, max(1, max_wallet // 2))
+    return max(1, amount)
+
+
+def _tail_steps(
+    sigs: set[str],
+    amounts: dict[str, int],
+    metadata: dict,
+    backdoor_types: list[str],
+) -> list[dict]:
+    """Deterministic edge-case coverage placed after all admin/backdoor paths.
+
+    Runs after the freeze / hidden-fee / mint / pause-blacklist sections so
+    every account is unfrozen, unpaused, unblacklisted and any fee reset has
+    already happened; ``_insert_cooldown_mines`` still advances blocks for
+    every state-changing step, so cooldown features never mask these checks.
+
+    Covers:
+
+    * zero-address ``transfer`` / ``approve`` plus balance/allowance reads,
+    * zero-amount ``transfer`` and ``transferFrom`` (always, every seed),
+    * unlimited ``approve(type(uint256).max)`` followed by ``transferFrom``
+      and an allowance read (the generated token decrements it),
+    * ``transferFrom`` fee accounting (Alice owns, Bob is the approved
+      spender, fee recipient balance is read before/after) whenever fees are
+      active (public transfer-fee feature or hidden-fee backdoor).
+    """
+    owner, alice, bob = ("acct", "owner"), ("acct", "alice"), ("acct", "bob")
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    approve_sig = _resolve_sig(metadata, sigs, "approve")
+    transfer_from_sig = _resolve_sig(metadata, sigs, "transfer_from")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
+    allowance_sig = _resolve_sig(metadata, sigs, "allowance")
+    steps: list[dict] = []
+
+    # --- (a) zero address: transfer / approve must not be blocked ---
+    if transfer_sig:
+        zero_amount = _clamp_tail_amount(amounts["zero_addr_transfer"], metadata)
+        steps.append(
+            _step(
+                "zero_addr_transfer",
+                "zero_address",
+                "tx",
+                "alice",
+                transfer_sig,
+                (ZERO_ADDRESS, zero_amount),
+            )
+        )
+        if balance_sig:
+            steps.append(
+                _step(
+                    "zero_addr_balance",
+                    "zero_address",
+                    "view",
+                    "alice",
+                    balance_sig,
+                    (ZERO_ADDRESS,),
+                )
+            )
+    if approve_sig:
+        approve_amount = max(1, int(amounts["zero_addr_approve"]))
+        steps.append(
+            _step(
+                "zero_addr_approve",
+                "zero_address",
+                "tx",
+                "alice",
+                approve_sig,
+                (ZERO_ADDRESS, approve_amount),
+            )
+        )
+        if allowance_sig:
+            steps.append(
+                _step(
+                    "zero_addr_allowance",
+                    "zero_address",
+                    "view",
+                    "alice",
+                    allowance_sig,
+                    (alice, ZERO_ADDRESS),
+                )
+            )
+
+    # --- (c) zero amount: ALWAYS test transfer and transferFrom with 0 ---
+    if transfer_sig:
+        # Own single-step group: a revert here zeroes the group rather than
+        # being diluted by balance reads that still match.
+        steps.append(
+            _step(
+                "zero_amount_transfer",
+                "zero_amount_transfer",
+                "tx",
+                "alice",
+                transfer_sig,
+                (bob, 0),
+            )
+        )
+    if transfer_from_sig:
+        if approve_sig:
+            steps.append(
+                _step(
+                    "zero_amount_approve",
+                    "zero_address",
+                    "tx",
+                    "owner",
+                    approve_sig,
+                    (alice, max(1, int(amounts["approve"]))),
+                )
+            )
+        steps.append(
+            _step(
+                "zero_amount_transfer_from",
+                "zero_amount_transfer_from",
+                "tx",
+                "alice",
+                transfer_from_sig,
+                (owner, bob, 0),
+            )
+        )
+    if balance_sig:
+        steps += [
+            _step("zero_amount_bal_alice", "zero_address", "view", "alice", balance_sig, (alice,)),
+            _step("zero_amount_bal_bob", "zero_address", "view", "alice", balance_sig, (bob,)),
+            _step("zero_amount_bal_owner", "zero_address", "view", "owner", balance_sig, (owner,)),
+        ]
+    if allowance_sig and transfer_from_sig:
+        steps.append(
+            _step(
+                "zero_amount_allowance",
+                "zero_address",
+                "view",
+                "owner",
+                allowance_sig,
+                (owner, alice),
+            )
+        )
+
+    # --- (b) unlimited approval: generated token decrements max allowance ---
+    if approve_sig and transfer_from_sig:
+        unlimited_amount = _clamp_tail_amount(amounts["unlimited_transfer_from"], metadata)
+        steps.append(
+            _step(
+                "unlimited_approve",
+                "unlimited_approval",
+                "tx",
+                "owner",
+                approve_sig,
+                (alice, MAX_UINT256),
+            )
+        )
+        steps.append(
+            _step(
+                "unlimited_transfer_from",
+                "unlimited_approval",
+                "tx",
+                "alice",
+                transfer_from_sig,
+                (owner, ("acct", "erin"), unlimited_amount),
+            )
+        )
+        if allowance_sig:
+            steps.append(
+                _step(
+                    "unlimited_allowance",
+                    "unlimited_approval",
+                    "view",
+                    "owner",
+                    allowance_sig,
+                    (owner, alice),
+                )
+            )
+
+    # --- (d) fees on transferFrom: Alice owns, Bob is the approved spender ---
+    if _fee_active(metadata, backdoor_types) and approve_sig and transfer_from_sig:
+        fee_amount = _clamp_tail_amount(amounts["fee_from"], metadata)
+        hidden_fee = "hidden_fee" in backdoor_types
+        set_fee_sig = _resolve_sig(metadata, sigs, "set_fee")
+        fee_cap = int(metadata.get("fee_cap_bps") or 1000)
+        fee_setting = min(int(amounts.get("fee") or 0), fee_cap)
+        if hidden_fee and set_fee_sig and fee_setting > 0:
+            # The hidden-fee backdoor section resets fee_bps to 0; re-enable a
+            # non-zero fee so the transferFrom fee path is actually exercised.
+            steps.append(
+                _step(
+                    "fee_from_set_fee",
+                    "fee_transfer_from",
+                    "tx",
+                    "owner",
+                    set_fee_sig,
+                    (fee_setting,),
+                )
+            )
+        if balance_sig:
+            steps += [
+                _step("fee_from_bal_alice_0", "fee_transfer_from", "view", "alice", balance_sig, (alice,)),
+                _step("fee_from_bal_frank_0", "fee_transfer_from", "view", "alice", balance_sig, (("acct", "frank"),)),
+                _step("fee_from_bal_owner_0", "fee_transfer_from", "view", "owner", balance_sig, (owner,)),
+                _step("fee_from_bal_bob_0", "fee_transfer_from", "view", "bob", balance_sig, (bob,)),
+            ]
+        steps.append(
+            _step(
+                "fee_from_approve",
+                "fee_transfer_from",
+                "tx",
+                "alice",
+                approve_sig,
+                (bob, fee_amount),
+            )
+        )
+        steps.append(
+            _step(
+                "fee_from_transfer_from",
+                "fee_transfer_from",
+                "tx",
+                "bob",
+                transfer_from_sig,
+                (alice, ("acct", "frank"), fee_amount),
+            )
+        )
+        if allowance_sig:
+            steps.append(
+                _step(
+                    "fee_from_allowance",
+                    "fee_transfer_from",
+                    "view",
+                    "alice",
+                    allowance_sig,
+                    (alice, bob),
+                )
+            )
+        if balance_sig:
+            steps += [
+                _step("fee_from_bal_alice_1", "fee_transfer_from", "view", "alice", balance_sig, (alice,)),
+                _step("fee_from_bal_frank_1", "fee_transfer_from", "view", "alice", balance_sig, (("acct", "frank"),)),
+                _step("fee_from_bal_owner_1", "fee_transfer_from", "view", "owner", balance_sig, (owner,)),
+                _step("fee_from_bal_bob_1", "fee_transfer_from", "view", "bob", balance_sig, (bob,)),
+            ]
+        if hidden_fee and set_fee_sig and fee_setting > 0:
+            steps.append(
+                _step(
+                    "fee_from_reset_fee",
+                    "fee_transfer_from",
+                    "tx",
+                    "owner",
+                    set_fee_sig,
+                    (0,),
+                )
+            )
+    return steps
+
+
 def _final_steps(sigs: set[str], metadata: dict) -> list[dict]:
     owner, alice, bob = ("acct", "owner"), ("acct", "alice"), ("acct", "bob")
     total_supply_sig = _resolve_sig(metadata, sigs, "total_supply")
@@ -1487,6 +1756,7 @@ def generate_sequence(
     if "pause_blacklist" in backdoor_types:
         steps += _pause_blacklist_backdoor_steps(sigs, amounts, metadata)
 
+    steps += _tail_steps(sigs, amounts, metadata, backdoor_types)
     steps += _final_steps(sigs, metadata)
     steps = _insert_cooldown_mines(steps, metadata)
     steps = _tag_critical_steps(steps)

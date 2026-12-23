@@ -156,9 +156,34 @@ def _build_parser() -> argparse.ArgumentParser:
     miner_run.add_argument("--wallet-path", default=None)
     miner_run.add_argument(
         "--solver",
-        choices=["llm", "fixture"],
+        choices=["llm", "fixture", "claude-cli"],
         default="llm",
-        help="solver backend: OpenAI-compatible LLM (env-configured) or deterministic fixture map",
+        help=(
+            "solver backend: OpenAI-compatible LLM (env-configured), the signed-in "
+            "Claude Code CLI (claude-cli), or deterministic fixture map"
+        ),
+    )
+    miner_run.add_argument(
+        "--claude-bin",
+        default=None,
+        help="claude CLI executable for --solver claude-cli (default: claude / GLASSBOX_CLAUDE_BIN)",
+    )
+    miner_run.add_argument(
+        "--claude-model",
+        default=None,
+        help="optional model alias for --solver claude-cli (default: CLI signed-in default)",
+    )
+    miner_run.add_argument(
+        "--solver-timeout",
+        type=float,
+        default=180.0,
+        help="per-attempt timeout seconds for --solver claude-cli (default: 180)",
+    )
+    miner_run.add_argument(
+        "--max-attempts",
+        type=int,
+        default=4,
+        help="maximum compile/anti-cheat repair attempts (default: 4)",
     )
     miner_run.add_argument(
         "--fixture-map",
@@ -176,6 +201,66 @@ def _build_parser() -> argparse.ArgumentParser:
         type=float,
         default=25.0,
         help="stop the LLM compile-and-repair loop this many seconds before commit_deadline (default: 25)",
+    )
+
+    # ---- benchmark-ai-miner ----
+    bench = sub.add_parser(
+        "benchmark-ai-miner",
+        help=(
+            "run N real commit-reveal rounds locally with the AI miner (Claude CLI), "
+            "isolated Foundry differential replay, and save post-reveal audit bundles"
+        ),
+    )
+    bench.add_argument("--rounds", type=int, default=10, help="number of rounds (default: 10)")
+    bench.add_argument(
+        "--out",
+        default=str(PROJECT_ROOT / "artifacts" / "ai_benchmark"),
+        help="output directory for round_NN.json audit bundles and summary.json",
+    )
+    bench.add_argument(
+        "--commit-window",
+        type=float,
+        default=900.0,
+        help="commit phase seconds per round, long enough for real model calls (default: 900)",
+    )
+    bench.add_argument(
+        "--reveal-window",
+        type=float,
+        default=15.0,
+        help="reveal phase seconds per round (default: 15)",
+    )
+    bench.add_argument(
+        "--solver",
+        choices=["claude-cli", "llm"],
+        default="claude-cli",
+        help="AI solver backend (default: claude-cli)",
+    )
+    bench.add_argument("--model", default=None, help="optional model for the solver")
+    bench.add_argument("--claude-bin", default=None, help="claude CLI executable path")
+    bench.add_argument(
+        "--solver-timeout",
+        type=float,
+        default=300.0,
+        help="per-attempt solver timeout seconds (default: 300)",
+    )
+    bench.add_argument("--max-attempts", type=int, default=4, help="max repair attempts (default: 4)")
+    bench.add_argument(
+        "--deadline-buffer-seconds",
+        type=float,
+        default=25.0,
+        help="stop repairing this many seconds before the commit deadline (default: 25)",
+    )
+    bench.add_argument(
+        "--poll-timeout",
+        type=float,
+        default=120.0,
+        help="seconds the miner waits for /round to appear (default: 120)",
+    )
+    bench.add_argument(
+        "--round-interval",
+        type=float,
+        default=0.0,
+        help="pause seconds between rounds (default: 0)",
     )
 
     # ---- sim ----
@@ -348,6 +433,10 @@ def main(argv: list[str] | None = None) -> int:
         if getattr(args, "miner_command", None) is None:
             parser.parse_args(["miner", "--help"])
         return run_miner_cli(args)
+    if args.command == "benchmark-ai-miner":
+        from .benchmark import run_benchmark_cli
+
+        return run_benchmark_cli(args)
     if args.command == "sim":
         return _run_sim(args)
     if args.command == "grade":

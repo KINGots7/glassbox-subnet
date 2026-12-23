@@ -117,6 +117,31 @@ class RoundManager:
 
         self._lock = threading.RLock()
 
+    def update_registered_hotkeys(
+        self,
+        registered_hotkeys,
+        sender_crypto_types: dict[str, int] | None = None,
+    ) -> None:
+        """Replace the allowed registered hotkey set in place.
+
+        Used by the live validator to refresh the metagraph before every round
+        so miners that register after startup are accepted without restarting
+        the HTTP server. Existing sender crypto types are preserved; newly
+        registered hotkeys get ``default_crypto_type``.
+        """
+        hotkeys = {str(hk) for hk in registered_hotkeys}
+        with self._lock:
+            self.registered_hotkeys = hotkeys
+            for hk in hotkeys:
+                self.sender_crypto_types.setdefault(hk, self.default_crypto_type)
+            if sender_crypto_types:
+                self.sender_crypto_types.update(
+                    {str(hk): int(ct) for hk, ct in sender_crypto_types.items()}
+                )
+            for hk in list(self.sender_crypto_types):
+                if hk not in hotkeys:
+                    del self.sender_crypto_types[hk]
+
     # ------------------------------------------------------------------
     # Round lifecycle
     # ------------------------------------------------------------------

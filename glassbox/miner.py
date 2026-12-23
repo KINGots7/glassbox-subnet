@@ -13,6 +13,12 @@ Pluggable solver backends:
   or anti-cheat failures back to the model for repair for up to
   ``max_attempts`` (default 4) attempts before committing. The API key is
   never logged or included in errors.
+* ``claude-cli`` — calls the signed-in Claude Code CLI (``claude``) in print
+  mode (``-p --tools "" --no-session-persistence --output-format json``) from
+  an empty temporary working directory, passing only the public miner task
+  payload via stdin. Same solc 0.8.20 + AST anti-cheat validation and repair
+  loop as the ``llm`` backend; solver metadata (backend, model, attempts,
+  elapsed seconds, errors) is recorded on the solver.
 """
 
 from __future__ import annotations
@@ -21,6 +27,8 @@ import json
 import os
 import re
 import secrets
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -36,7 +44,83 @@ DEFAULT_DEADLINE_BUFFER_SECONDS = 25.0
 
 
 class SolverError(RuntimeError):
-    pass
+    """Solver failure. ``payload`` holds the parsed CLI JSON when available
+    (e.g. an ``is_error`` result that still reports cost/usage)."""
+
+    def __init__(self, message: str = "", payload: dict | None = None):
+        super().__init__(message)
+        self.payload = payload
+
+
+def build_miner_prompt(task: dict) -> str:
+    """Build the decompilation prompt from the PUBLIC miner task payload only.
+
+    Only whitelisted public fields are read: task id, task type, creation
+    bytecode, or runtime bytecode + storage snapshot + address/deployer.
+    Ground-truth source, ABI, metadata and seeds are never included even if a
+    caller accidentally passes them in ``task``.
+    """
+    task_type = task.get("type", "creation")
+    lines = [
+        "You are reconstructing a Solidity 0.8.20 contract from raw EVM bytecode.",
+        "Return ONLY the complete Solidity source in one code block.",
+        "It must compile with solc 0.8.20, must not use inline assembly,",
+        "delegatecall, callcode, selfdestruct, or raw hex bytecode blobs,",
+        "and must reproduce all observable behaviour including hidden admin paths.",
+        "",
+        f"Task id: {task.get('task_id', 'unknown')}",
+        f"Task type: {task_type}",
+    ]
+    if task_type == "runtime":
+        lines.append(f"Contract address: {task.get('address')}")
+        lines.append(f"Deployer/owner address: {task.get('deployer')}")
+        lines.append(
+            f"Runtime bytecode:\n0x{str(task.get('runtime_bytecode', '')).removeprefix('0x')}"
+        )
+        storage = task.get("storage") or {}
+        if storage:
+            lines.append("Initial storage snapshot (slot -> value):")
+            for slot, value in storage.items():
+                lines.append(f"  {slot}: {value}")
+    else:
+        lines.append(
+            f"Creation bytecode:\n0x{str(task.get('creation_bytecode', '')).removeprefix('0x')}"
+        )
+    return "\n".join(lines)
+
+
+def extract_solidity_source(content: str) -> str:
+    if not isinstance(content, str):
+        return ""
+    fenced = re.search(r"```(?:solidity|sol)?\s*\n(.*?)```", content, flags=re.DOTALL)
+    if fenced:
+        return fenced.group(1).strip() + "\n"
+    return content.strip() + "\n"
+
+
+def validate_candidate_source(source: str) -> str | None:
+    """Return an error string if ``source`` fails compile or anti-cheat."""
+    if not source.strip():
+        return "LLM returned empty source"
+    from validator import anti_cheat, compiler
+
+    comp = compiler.compile_source(source, file_stem="Candidate")
+    if not comp.ok:
+        return f"forge build / solc 0.8.20 failed:\n{comp.error}"
+    anti = anti_cheat.scan_source(source, ast=comp.ast)
+    if not anti.passed:
+        return "anti-cheat gate failed: " + ", ".join(anti.violations)
+    return None
+
+
+def solver_metadata(solver) -> dict:
+    """Return recorded solver metadata when the backend supports it."""
+    if hasattr(solver, "metadata"):
+        try:
+            return dict(solver.metadata())
+        except Exception:  # pragma: no cover - defensive
+            pass
+    return {"backend": type(solver).__name__}
 
 
 def _wait_until(timestamp: float, pad: float = 0.02) -> None:
@@ -111,38 +195,11 @@ class LLMSolver:
         return text
 
     def _prompt(self, task: dict) -> str:
-        task_type = task.get("type", "creation")
-        lines = [
-            "You are reconstructing a Solidity 0.8.20 contract from raw EVM bytecode.",
-            "Return ONLY the complete Solidity source in one code block.",
-            "It must compile with solc 0.8.20, must not use inline assembly,",
-            "delegatecall, callcode, selfdestruct, or raw hex bytecode blobs,",
-            "and must reproduce all observable behaviour including hidden admin paths.",
-            "",
-            f"Task id: {task.get('task_id', 'unknown')}",
-            f"Task type: {task_type}",
-        ]
-        if task_type == "runtime":
-            lines.append(f"Contract address: {task.get('address')}")
-            lines.append(f"Deployer/owner address: {task.get('deployer')}")
-            lines.append(f"Runtime bytecode:\n0x{str(task.get('runtime_bytecode', '')).removeprefix('0x')}")
-            storage = task.get("storage") or {}
-            if storage:
-                lines.append("Initial storage snapshot (slot -> value):")
-                for slot, value in storage.items():
-                    lines.append(f"  {slot}: {value}")
-        else:
-            lines.append(f"Creation bytecode:\n0x{str(task.get('creation_bytecode', '')).removeprefix('0x')}")
-        return "\n".join(lines)
+        return build_miner_prompt(task)
 
     @staticmethod
     def _extract_source(content: str) -> str:
-        if not isinstance(content, str):
-            return ""
-        fenced = re.search(r"```(?:solidity|sol)?\s*\n(.*?)```", content, flags=re.DOTALL)
-        if fenced:
-            return fenced.group(1).strip() + "\n"
-        return content.strip() + "\n"
+        return extract_solidity_source(content)
 
     def _complete(self, messages: list[dict]) -> str:
         """Call the chat-completions backend and return the assistant content."""
@@ -179,17 +236,7 @@ class LLMSolver:
 
     def _validate(self, source: str) -> str | None:
         """Return an error string if ``source`` fails compile or anti-cheat."""
-        if not source.strip():
-            return "LLM returned empty source"
-        from validator import anti_cheat, compiler
-
-        comp = compiler.compile_source(source, file_stem="Candidate")
-        if not comp.ok:
-            return f"forge build / solc 0.8.20 failed:\n{comp.error}"
-        anti = anti_cheat.scan_source(source, ast=comp.ast)
-        if not anti.passed:
-            return "anti-cheat gate failed: " + ", ".join(anti.violations)
-        return None
+        return validate_candidate_source(source)
 
     def _deadline_at(
         self, commit_deadline: float | None, deadline_buffer_seconds: float | None
@@ -277,6 +324,313 @@ class LLMSolver:
         )
 
 
+class ClaudeCLISolver:
+    """Solver backend that calls the signed-in Claude Code CLI in print mode.
+
+    Each attempt runs ``claude -p --tools "" --no-session-persistence
+    --output-format json`` in an empty temporary working directory with the
+    prompt supplied on stdin, so the model only sees the public miner task
+    payload and cannot read repository files. Drafts go through the same
+    solc 0.8.20 + AST anti-cheat validation and repair loop as
+    :class:`LLMSolver`, bounded by the round's commit deadline.
+    """
+
+    DEFAULT_MAX_ATTEMPTS = 4
+    MIN_ATTEMPT_SECONDS = 0.5
+    DEFAULT_CLAUDE_BIN = "claude"
+
+    def __init__(
+        self,
+        claude_bin: str | None = None,
+        model: str | None = None,
+        timeout: float = 180.0,
+        max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+        deadline_buffer_seconds: float = DEFAULT_DEADLINE_BUFFER_SECONDS,
+    ):
+        self.claude_bin = (
+            claude_bin or os.environ.get("GLASSBOX_CLAUDE_BIN") or self.DEFAULT_CLAUDE_BIN
+        )
+        self.model = model or os.environ.get("GLASSBOX_CLAUDE_MODEL") or None
+        self.timeout = float(timeout)
+        self.max_attempts = max(1, int(max_attempts))
+        self.deadline_buffer_seconds = float(deadline_buffer_seconds)
+        self.last_repair_feedback: str = ""
+        self.request_timeouts: list[float] = []
+        self._request_timeout: float = float(timeout)
+        self.last_metadata: dict = self._metadata(0, 0.0, self.model, [])
+
+    def __repr__(self) -> str:
+        return f"ClaudeCLISolver(claude_bin={self.claude_bin!r}, model={self.model!r})"
+
+    def _scrub(self, text: str) -> str:
+        for name in ("ANTHROPIC_API_KEY", "GLASSBOX_LLM_API_KEY"):
+            secret = os.environ.get(name, "")
+            if secret and secret in text:
+                text = text.replace(secret, "[redacted]")
+        return text
+
+    def _command(self) -> list[str]:
+        cmd = [
+            self.claude_bin,
+            "-p",
+            "--tools",
+            "",
+            "--no-session-persistence",
+            "--output-format",
+            "json",
+        ]
+        if self.model:
+            cmd += ["--model", self.model]
+        return cmd
+
+    def _run_cli(self, prompt: str, timeout: float) -> tuple[str, dict]:
+        """Run one Claude CLI print-mode call in an empty temp directory."""
+        with tempfile.TemporaryDirectory(prefix="glassbox-claude-") as workdir:
+            try:
+                proc = subprocess.run(
+                    self._command(),
+                    input=prompt,
+                    text=True,
+                    capture_output=True,
+                    cwd=workdir,
+                    timeout=max(0.1, float(timeout)),
+                    env=os.environ.copy(),
+                )
+            except subprocess.TimeoutExpired:
+                raise SolverError(
+                    f"claude CLI timed out after {float(timeout):.1f}s"
+                ) from None
+            except OSError as exc:
+                raise SolverError(
+                    self._scrub(f"claude CLI failed to start: {exc}")
+                ) from None
+        if proc.returncode != 0:
+            detail = self._scrub((proc.stderr or proc.stdout or "").strip()[:500])
+            raise SolverError(
+                f"claude CLI exited with code {proc.returncode}: {detail}"
+            )
+        raw = (proc.stdout or "").strip()
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            raise SolverError(
+                self._scrub(f"claude CLI returned non-JSON output: {raw[:500]}")
+            ) from None
+        if not isinstance(data, dict):
+            raise SolverError("claude CLI returned unexpected JSON payload")
+        if data.get("is_error"):
+            raise SolverError(
+                self._scrub(
+                    f"claude CLI reported an error: {str(data.get('result', ''))[:500]}"
+                ),
+                payload=data,
+            )
+        result = data.get("result")
+        if not isinstance(result, str):
+            raise SolverError(
+                "claude CLI JSON output did not contain a string result", payload=data
+            )
+        return result, data
+
+    def _model_from_payload(self, data: dict) -> str | None:
+        model = data.get("model")
+        if isinstance(model, str) and model:
+            return model
+        usage = data.get("modelUsage")
+        if isinstance(usage, dict) and usage:
+            first = next(iter(usage))
+            if isinstance(first, str) and first:
+                return first
+        return self.model
+
+    @staticmethod
+    def _attempt_record(attempt: int, data: dict | None, error: str | None) -> dict:
+        """Capture exactly what the CLI JSON reported for one attempt.
+
+        Values are copied as reported; anything the CLI did not report is
+        recorded as ``None`` (never estimated).
+        """
+        data = data if isinstance(data, dict) else {}
+        cost = data.get("total_cost_usd")
+        if isinstance(cost, bool) or not isinstance(cost, (int, float)):
+            cost = None
+        model_usage = data.get("modelUsage")
+        models: list[str] = []
+        if isinstance(model_usage, dict):
+            models = [k for k in model_usage if isinstance(k, str) and k]
+        top_model = data.get("model")
+        if isinstance(top_model, str) and top_model and top_model not in models:
+            models.insert(0, top_model)
+        usage = data.get("usage")
+        duration_ms = data.get("duration_ms")
+        duration_api_ms = data.get("duration_api_ms")
+        return {
+            "attempt": int(attempt),
+            "cli_reported": bool(data),
+            "cost_usd": cost,
+            "models": models,
+            "model_usage": model_usage if isinstance(model_usage, dict) else None,
+            "usage": usage if isinstance(usage, dict) else None,
+            "duration_ms": duration_ms if isinstance(duration_ms, (int, float)) else None,
+            "duration_api_ms": (
+                duration_api_ms if isinstance(duration_api_ms, (int, float)) else None
+            ),
+            "num_turns": data.get("num_turns"),
+            "session_id": data.get("session_id"),
+            "error": error,
+        }
+
+    @staticmethod
+    def _sum_usage(usages: list[dict]) -> dict | None:
+        """Sum numeric token counters across attempts (top level only)."""
+        if not usages:
+            return None
+        total: dict = {}
+        for usage in usages:
+            for key, value in usage.items():
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    continue
+                total[key] = total.get(key, 0) + value
+        return total
+
+    def _metadata(
+        self,
+        attempts: int,
+        elapsed: float,
+        model,
+        errors: list[str],
+        attempt_details: list[dict] | None = None,
+    ) -> dict:
+        details = [dict(d) for d in (attempt_details or [])]
+        for d in details:
+            if d.get("error"):
+                d["error"] = self._scrub(str(d["error"]))
+        per_attempt = [d.get("cost_usd") for d in details]
+        reported = [c for c in per_attempt if c is not None]
+        models: list[str] = []
+        for d in details:
+            for name in d.get("models") or []:
+                if name not in models:
+                    models.append(name)
+        durations = [d["duration_ms"] for d in details if d.get("duration_ms") is not None]
+        return {
+            "backend": "claude-cli",
+            "model": model,
+            "models": models,
+            "attempts": int(attempts),
+            "elapsed_seconds": round(float(elapsed), 3),
+            "errors": [self._scrub(str(e)) for e in errors],
+            # Exact total_cost_usd values reported by the Claude CLI JSON
+            # output, one entry per attempt (None if not reported).
+            "cost_usd_per_attempt": per_attempt,
+            # Sum of the reported values; None if no attempt reported a cost.
+            "cost_usd_total": sum(reported) if reported else None,
+            "cost_reported_attempts": len(reported),
+            "usage": self._sum_usage([d["usage"] for d in details if d.get("usage")]),
+            "cli_duration_ms_total": sum(durations) if durations else None,
+            "attempt_details": details,
+        }
+
+    def metadata(self) -> dict:
+        return dict(self.last_metadata)
+
+    def _deadline_at(
+        self, commit_deadline: float | None, deadline_buffer_seconds: float | None
+    ) -> float | None:
+        if commit_deadline is None:
+            return None
+        buffer = (
+            self.deadline_buffer_seconds
+            if deadline_buffer_seconds is None
+            else float(deadline_buffer_seconds)
+        )
+        return float(commit_deadline) - buffer
+
+    def solve(
+        self,
+        task: dict,
+        *,
+        commit_deadline: float | None = None,
+        deadline_buffer_seconds: float | None = None,
+    ) -> str:
+        started = time.time()
+        base_prompt = build_miner_prompt(task)
+        prompt = base_prompt
+        deadline_at = self._deadline_at(commit_deadline, deadline_buffer_seconds)
+        attempts_made = 0
+        errors: list[str] = []
+        last_error = "no attempts made"
+        reported_model = self.model
+        details: list[dict] = []
+        for attempt in range(1, self.max_attempts + 1):
+            if deadline_at is not None:
+                remaining = deadline_at - time.time()
+                if remaining < self.MIN_ATTEMPT_SECONDS:
+                    last_error = (
+                        f"commit deadline budget exhausted after {attempts_made} attempt(s) "
+                        f"(remaining {max(0.0, remaining):.2f}s)"
+                    )
+                    errors.append(last_error)
+                    break
+                self._request_timeout = max(
+                    self.MIN_ATTEMPT_SECONDS, min(float(self.timeout), remaining)
+                )
+            else:
+                self._request_timeout = float(self.timeout)
+            self.request_timeouts.append(self._request_timeout)
+            attempts_made += 1
+            try:
+                content, data = self._run_cli(prompt, self._request_timeout)
+            except SolverError as exc:
+                last_error = self._scrub(str(exc))
+                errors.append(last_error)
+                payload = getattr(exc, "payload", None)
+                details.append(self._attempt_record(attempt, payload, last_error))
+                if isinstance(payload, dict):
+                    model = self._model_from_payload(payload)
+                    if model:
+                        reported_model = model
+                if deadline_at is not None and (deadline_at - time.time()) < self.MIN_ATTEMPT_SECONDS:
+                    break
+                continue
+            model = self._model_from_payload(data)
+            if model:
+                reported_model = model
+            source = extract_solidity_source(content)
+            error = validate_candidate_source(source)
+            if error is None:
+                details.append(self._attempt_record(attempt, data, None))
+                self.last_repair_feedback = ""
+                self.last_metadata = self._metadata(
+                    attempts_made, time.time() - started, reported_model, errors, details
+                )
+                return source
+            last_error = self._scrub(error)
+            errors.append(last_error)
+            details.append(self._attempt_record(attempt, data, last_error))
+            self.last_repair_feedback = last_error
+            if attempt >= self.max_attempts:
+                break
+            prompt = (
+                base_prompt
+                + f"\n\nYour previous draft (attempt {attempt}) failed validation.\n"
+                + f"{last_error}\n\n"
+                + "Previous draft:\n```solidity\n"
+                + content
+                + "\n```\n\n"
+                + "Fix the exact error above and return ONLY the complete corrected "
+                + "Solidity source in one code block. It must compile with solc 0.8.20 "
+                + "and must not use inline assembly, delegatecall, callcode, selfdestruct, "
+                + "or raw hex bytecode blobs."
+            )
+        self.last_metadata = self._metadata(
+            attempts_made, time.time() - started, reported_model, errors, details
+        )
+        raise SolverError(
+            f"Claude CLI failed to produce a valid rebuild after {attempts_made} attempt(s): {last_error}"
+        )
+
+
 class MinerRunner:
     """Drives one miner identity through the HTTP commit-reveal round."""
 
@@ -316,13 +670,14 @@ class MinerRunner:
         validator_hotkey = round_info["validator_hotkey"]
         # Pass the round's commit deadline and the safety buffer into the
         # solver so its compile-and-repair loop stops before the deadline.
-        if isinstance(self.solver, LLMSolver):
+        if hasattr(self.solver, "deadline_buffer_seconds"):
             self.solver.deadline_buffer_seconds = self.deadline_buffer_seconds
         source = self.solver.solve(
             round_info["task"],
             commit_deadline=round_info.get("commit_deadline"),
             deadline_buffer_seconds=self.deadline_buffer_seconds,
         )
+        meta = solver_metadata(self.solver)
         salt = "0x" + secrets.token_hex(32)
         commit = compute_commit(self.hotkey, round_id, salt, source)
 
@@ -339,6 +694,7 @@ class MinerRunner:
                 "round_id": round_id,
                 "commit_status": f"rejected: {commit_resp.get('error', commit_status)}",
                 "reveal_status": "not attempted",
+                "solver": meta,
             }
 
         _wait_until(round_info["commit_deadline"])
@@ -361,6 +717,7 @@ class MinerRunner:
             "reveal_status": (
                 "accepted" if reveal_status == 200 else f"rejected: {reveal_resp.get('error', reveal_status)}"
             ),
+            "solver": meta,
         }
 
 
@@ -380,6 +737,18 @@ def load_solver_from_args(args):
         return FixtureSolver(fixture_map=fixture_map, fixture_dir=getattr(args, "fixture_dir", None))
     if solver_name == "llm":
         return LLMSolver()
+    if solver_name == "claude-cli":
+        return ClaudeCLISolver(
+            claude_bin=getattr(args, "claude_bin", None),
+            model=getattr(args, "claude_model", None),
+            timeout=float(getattr(args, "solver_timeout", 180.0)),
+            max_attempts=int(
+                getattr(args, "max_attempts", ClaudeCLISolver.DEFAULT_MAX_ATTEMPTS)
+            ),
+            deadline_buffer_seconds=float(
+                getattr(args, "deadline_buffer_seconds", DEFAULT_DEADLINE_BUFFER_SECONDS)
+            ),
+        )
     raise SolverError(f"unknown solver backend: {solver_name!r}")
 
 

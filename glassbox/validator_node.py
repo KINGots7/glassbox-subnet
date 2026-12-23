@@ -310,6 +310,19 @@ class ValidatorSession:
     def url(self) -> str:
         return self.server.url
 
+    def update_registered_hotkeys(
+        self,
+        hotkey_to_uid: dict[str, int] | None = None,
+        registered_hotkeys: set[str] | None = None,
+    ) -> None:
+        """Refresh the allowed hotkeys on the running session in place."""
+        if registered_hotkeys is not None:
+            hotkeys = {str(hk) for hk in registered_hotkeys}
+        else:
+            hotkeys = {str(hk) for hk in (hotkey_to_uid or {})}
+        self.registered_hotkeys = hotkeys
+        self.manager.update_registered_hotkeys(hotkeys)
+
     def start(self) -> "ValidatorSession":
         self.server.start()
         self._started = True
@@ -340,8 +353,15 @@ class ValidatorSession:
         audit_out: str | Path | None = None,
         multi_round: bool = False,
         announce: bool = False,
+        stop_waiting=None,
     ) -> dict:
-        """Serve one round on the persistent server, grade, and retain audit."""
+        """Serve one round on the persistent server, grade, and retain audit.
+
+        ``stop_waiting`` is an optional ``threading.Event``: when set (e.g.
+        the benchmark's miner has already revealed, or failed to produce a
+        reveal) the wait for the reveal deadline ends early and grading runs
+        on whatever reveals were accepted. Defaults to waiting the full window.
+        """
         self.manager.start_round(
             round_id=round_id,
             task_id=task_id,
@@ -355,7 +375,11 @@ class ValidatorSession:
                 f"round {round_id}: serving {task_id} on {self.url} "
                 f"(commit {commit_window}s, reveal {reveal_window}s)"
             )
-        _wait_until(self.manager.round.reveal_deadline + 0.05)
+        wait_deadline = self.manager.round.reveal_deadline + 0.05
+        while time.time() < wait_deadline:
+            if stop_waiting is not None and stop_waiting.is_set():
+                break
+            time.sleep(min(0.05, max(0.0, wait_deadline - time.time())))
 
         grades = {}
         scores_by_hotkey = {}
@@ -489,15 +513,71 @@ def _render_live_table(result: dict, hotkey_to_uid: dict[str, int]) -> str:
     return "\n".join(lines)
 
 
-def connect_metagraph(network: str, netuid: int):
+def hotkey_to_uid_from_metagraph(metagraph) -> dict[str, int]:
+    """Extract ``{hotkey: uid}`` from a metagraph or a plain mapping."""
+    if isinstance(metagraph, dict):
+        return {str(hk): int(uid) for hk, uid in metagraph.items()}
+    mapping: dict[str, int] = {}
+    for neuron in getattr(metagraph, "neurons", []):
+        mapping[str(neuron.hotkey)] = int(neuron.uid)
+    return mapping
+
+
+def refresh_metagraph_hotkeys(
+    fetch,
+    previous: dict[str, int],
+    *,
+    logger=print,
+) -> dict[str, int]:
+    """Fetch the current metagraph mapping, falling back to ``previous``.
+
+    ``fetch`` is an injected zero-argument callable returning either a
+    metagraph object (with ``.neurons``) or a ``{hotkey: uid}`` mapping. Any
+    transient RPC error is logged as a warning and the previous list is kept
+    unchanged rather than crashing the validator.
+    """
+    try:
+        result = fetch()
+    except Exception as exc:
+        logger(
+            "warning: metagraph refresh failed; keeping previous "
+            f"{len(previous)} registered hotkey(s): {exc}"
+        )
+        return dict(previous)
+    try:
+        return hotkey_to_uid_from_metagraph(result)
+    except Exception as exc:  # malformed metagraph payload
+        logger(
+            "warning: metagraph refresh returned malformed data; keeping previous "
+            f"{len(previous)} registered hotkey(s): {exc}"
+        )
+        return dict(previous)
+
+
+def refresh_session_registered_hotkeys(
+    session: ValidatorSession,
+    fetch,
+    hotkey_to_uid: dict[str, int],
+    *,
+    logger=print,
+) -> dict[str, int]:
+    """Refresh the metagraph mapping and update ``session`` in place."""
+    mapping = refresh_metagraph_hotkeys(fetch, hotkey_to_uid, logger=logger)
+    session.update_registered_hotkeys(hotkey_to_uid=mapping)
+    return mapping
+
+
+def connect_metagraph(network: str, netuid: int, *, fetch=None):
+    """Connect to the chain metagraph (or use an injected ``fetch``)."""
     require_bittensor()
     import bittensor as bt
 
     subtensor = bt.Subtensor(network=network)
-    metagraph = subtensor.subnets.metagraph(netuid)
-    hotkey_to_uid: dict[str, int] = {}
-    for neuron in getattr(metagraph, "neurons", []):
-        hotkey_to_uid[neuron.hotkey] = int(neuron.uid)
+    if fetch is not None:
+        metagraph = fetch()
+    else:
+        metagraph = subtensor.subnets.metagraph(netuid)
+    hotkey_to_uid = hotkey_to_uid_from_metagraph(metagraph)
     return subtensor, metagraph, hotkey_to_uid
 
 
@@ -604,7 +684,7 @@ def _sleep_interruptible(seconds: float, stop: dict) -> None:
         time.sleep(min(0.1, max(0.0, deadline - time.time())))
 
 
-def run_validator_cli(args) -> int:
+def run_validator_cli(args, *, metagraph_fetch=None) -> int:
     if getattr(args, "local_sim", False):
         mode = getattr(args, "sim_mode", "creation") or "creation"
         result = run_simulation(
@@ -641,12 +721,20 @@ def run_validator_cli(args) -> int:
     if not getattr(args, "dry_run", False) and args.netuid is None:
         return 2
 
-    subtensor, metagraph, hotkey_to_uid = connect_metagraph(args.network, int(args.netuid))
+    injected_fetch = metagraph_fetch or getattr(args, "metagraph_fetch", None)
+    subtensor, metagraph, hotkey_to_uid = connect_metagraph(
+        args.network, int(args.netuid), fetch=injected_fetch
+    )
     registered = set(hotkey_to_uid)
     print(
         f"connected to {args.network} netuid={args.netuid}: "
         f"{len(registered)} registered hotkeys"
     )
+
+    def _fetch_metagraph():
+        if injected_fetch is not None:
+            return injected_fetch()
+        return subtensor.subnets.metagraph(int(args.netuid))
 
     wallet_kwargs = {"name": args.wallet_name, "hotkey": args.hotkey}
     if getattr(args, "wallet_path", None):
@@ -674,6 +762,20 @@ def run_validator_cli(args) -> int:
         for original, task_public, task_id, audit_meta in live_round_bundles(args, rounds=rounds):
             if stop["flag"]:
                 break
+            # Refresh the metagraph / allowed hotkeys before every round so
+            # miners who registered after startup are accepted without a
+            # restart. A transient RPC failure keeps the previous list.
+            previous_hotkeys = set(hotkey_to_uid)
+            hotkey_to_uid = refresh_session_registered_hotkeys(
+                session, _fetch_metagraph, hotkey_to_uid
+            )
+            added = sorted(set(hotkey_to_uid) - previous_hotkeys)
+            removed = sorted(previous_hotkeys - set(hotkey_to_uid))
+            if added or removed:
+                print(
+                    f"metagraph refreshed: {len(hotkey_to_uid)} registered hotkeys "
+                    f"(+{len(added)} / -{len(removed)})"
+                )
             if getattr(original, "generator_seed", None):
                 print(
                     f"generated private task seed: {original.generator_seed} "
