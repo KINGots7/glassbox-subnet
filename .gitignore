@@ -1,0 +1,21 @@
+# Foundry build output
+out/
+cache/
+broadcast/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets / local wallets — never commit these
+.env
+.env.*
+wallets/
+wallet/
+keystores/
+*.keystore
+*.key
+private_keys/
+mnemonic*
