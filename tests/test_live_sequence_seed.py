@@ -93,24 +93,33 @@ def test_generated_rounds_regenerate_contract_without_pinned_seed():
     assert first.sequence_seed != second.sequence_seed
 
 
-def test_pinned_sequence_seed_is_reused_across_rounds():
+def test_pinned_seeds_are_rejected_for_multi_round_runs():
+    """v0.6.0: reusing a fixed seed across rounds leaks the published answer."""
+    import pytest
+
     pinned = _fixed_seed(b"pinned-live-sequence")
+    for kwargs, rounds in (
+        ({"task": "generated", "seed": "0x1234", "sequence_seed": pinned}, 0),
+        ({"task": "generated", "seed": "0x1234", "sequence_seed": pinned}, 2),
+        ({"sequence_seed": pinned}, 0),
+        ({"task": "generated", "seed_file": "/tmp/seed"}, 2),
+    ):
+        with pytest.raises(ValueError) as exc:
+            list(islice(live_round_bundles(_args(**kwargs), rounds=rounds), 1))
+        message = str(exc.value)
+        assert "cannot be reused across multiple live rounds" in message
+        assert "leaks the answer" in message
+
+
+def test_pinned_seed_is_allowed_for_a_single_round():
+    pinned = _fixed_seed(b"pinned-single-round")
     bundles = list(
-        islice(
-            live_round_bundles(_args(task="generated", seed="0x1234", sequence_seed=pinned, rounds=0), rounds=0),
-            2,
+        live_round_bundles(
+            _args(task="generated", seed="0x1234", sequence_seed=pinned), rounds=1
         )
     )
+    assert len(bundles) == 1
     assert bundles[0][0].sequence_seed == pinned
-    assert bundles[0][2] == bundles[1][2]  # deterministic task reused
-    assert bundles[1][0].sequence_seed == pinned
-
-
-def test_pinned_sequence_seed_only_keeps_canonical_creation_task():
-    pinned = _fixed_seed(b"pinned-creation-sequence")
-    bundles = list(islice(live_round_bundles(_args(sequence_seed=pinned, rounds=0), rounds=0), 2))
-    assert bundles[0][0].sequence_seed == pinned
-    assert bundles[0][2] == bundles[1][2] == "MysteryToken"
 
 
 # --------------------------------------------------------------------------

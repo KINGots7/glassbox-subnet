@@ -47,12 +47,17 @@ def test_simulation_scores_and_weights(creation_sim):
     assert 0.0 < rows["SubtleBugRebuild"]["score"] < 0.60
     assert rows["MissingBackdoorRebuild"]["score"] <= 0.40
     assert rows["MissingBackdoorRebuild"]["score"] == pytest.approx(0.40)
+    # v0.6.0: the generated sequence now pre-approves and tests transferFrom
+    # while the recipient is frozen. SubtleBugRebuild's transferFrom ignores
+    # the recipient-frozen check, so it now misses the backdoor path and is
+    # capped at 0.40 too (previously it scored 0.3633 without the cap).
+    assert rows["SubtleBugRebuild"]["score"] == pytest.approx(0.40)
     assert rows["ProxyCheater"]["score"] == 0.0
     # Honest gets the most weight; proxy/copycat/late get zero.
     assert rows["HonestRebuild"]["weight"] == max(r["weight"] for r in creation_sim["rows"])
     assert rows["ProxyCheater"]["weight"] == 0.0
     assert rows["HonestRebuild"]["weight"] > rows["MissingBackdoorRebuild"]["weight"] > 0
-    assert rows["MissingBackdoorRebuild"]["weight"] > rows["SubtleBugRebuild"]["weight"] > 0
+    assert rows["MissingBackdoorRebuild"]["weight"] >= rows["SubtleBugRebuild"]["weight"] > 0
     total_weight = sum(r["weight"] for r in creation_sim["rows"])
     assert total_weight == pytest.approx(1.0)
     # Missing backdoor was graded with the backdoor cap applied.

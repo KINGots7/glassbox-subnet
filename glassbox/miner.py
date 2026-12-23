@@ -32,6 +32,7 @@ from .protocol import http_get_json, signed_post_json
 
 DEFAULT_LLM_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_LLM_MODEL = "gpt-4o-mini"
+DEFAULT_DEADLINE_BUFFER_SECONDS = 25.0
 
 
 class SolverError(RuntimeError):
@@ -61,7 +62,7 @@ class FixtureSolver:
             "pass --fixture-map task=path or --fixture-dir DIR"
         )
 
-    def solve(self, task: dict) -> str:
+    def solve(self, task: dict, **kwargs) -> str:
         task_id = str(task.get("task_id", ""))
         path = self._path_for(task_id)
         if not path.exists():
@@ -73,6 +74,7 @@ class LLMSolver:
     """OpenAI-compatible chat-completions solver with a compile/repair loop."""
 
     DEFAULT_MAX_ATTEMPTS = 4
+    MIN_ATTEMPT_SECONDS = 0.5
 
     def __init__(
         self,
@@ -81,6 +83,7 @@ class LLMSolver:
         model: str | None = None,
         timeout: float = 120.0,
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+        deadline_buffer_seconds: float = DEFAULT_DEADLINE_BUFFER_SECONDS,
     ):
         key = api_key if api_key is not None else os.environ.get("GLASSBOX_LLM_API_KEY", "")
         if not key.strip():
@@ -92,7 +95,12 @@ class LLMSolver:
         self.model = model or os.environ.get("GLASSBOX_LLM_MODEL") or DEFAULT_LLM_MODEL
         self.timeout = timeout
         self.max_attempts = max(1, int(max_attempts))
+        self.deadline_buffer_seconds = float(deadline_buffer_seconds)
         self.last_repair_feedback: str = ""
+        # Per-attempt HTTP timeouts actually used (shrinks to fit the round's
+        # remaining commit window); also useful for tests.
+        self.request_timeouts: list[float] = []
+        self._request_timeout: float = float(timeout)
 
     def __repr__(self) -> str:  # never include the key
         return f"LLMSolver(base_url={self.base_url!r}, model={self.model!r})"
@@ -153,7 +161,7 @@ class LLMSolver:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with urllib.request.urlopen(request, timeout=self._request_timeout) as response:
                 data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:500]
@@ -183,7 +191,25 @@ class LLMSolver:
             return "anti-cheat gate failed: " + ", ".join(anti.violations)
         return None
 
-    def solve(self, task: dict) -> str:
+    def _deadline_at(
+        self, commit_deadline: float | None, deadline_buffer_seconds: float | None
+    ) -> float | None:
+        if commit_deadline is None:
+            return None
+        buffer = (
+            self.deadline_buffer_seconds
+            if deadline_buffer_seconds is None
+            else float(deadline_buffer_seconds)
+        )
+        return float(commit_deadline) - buffer
+
+    def solve(
+        self,
+        task: dict,
+        *,
+        commit_deadline: float | None = None,
+        deadline_buffer_seconds: float | None = None,
+    ) -> str:
         messages: list[dict] = [
             {
                 "role": "system",
@@ -192,12 +218,39 @@ class LLMSolver:
             {"role": "user", "content": self._prompt(task)},
         ]
         last_error = "no attempts made"
+        deadline_at = self._deadline_at(commit_deadline, deadline_buffer_seconds)
+        best_valid_source: str | None = None
+        attempts_made = 0
         for attempt in range(1, self.max_attempts + 1):
-            content = self._complete(messages)
+            # Check the remaining wall-clock budget before spending another
+            # LLM call; stop repairing rather than miss the commit deadline.
+            if deadline_at is not None:
+                remaining = deadline_at - time.time()
+                if remaining < self.MIN_ATTEMPT_SECONDS:
+                    last_error = (
+                        f"commit deadline budget exhausted after {attempts_made} attempt(s) "
+                        f"(remaining {max(0.0, remaining):.2f}s)"
+                    )
+                    break
+                self._request_timeout = max(
+                    self.MIN_ATTEMPT_SECONDS, min(float(self.timeout), remaining)
+                )
+            else:
+                self._request_timeout = float(self.timeout)
+            self.request_timeouts.append(self._request_timeout)
+            attempts_made += 1
+            try:
+                content = self._complete(messages)
+            except SolverError as exc:
+                last_error = self._scrub(str(exc))
+                if deadline_at is not None and (deadline_at - time.time()) < self.MIN_ATTEMPT_SECONDS:
+                    break
+                continue
             source = self._extract_source(content)
             error = self._validate(source)
             if error is None:
                 self.last_repair_feedback = ""
+                best_valid_source = source
                 return source
             last_error = self._scrub(error)
             self.last_repair_feedback = last_error
@@ -217,19 +270,29 @@ class LLMSolver:
                     ),
                 }
             )
+        if best_valid_source is not None:  # pragma: no cover - defensive fallback
+            return best_valid_source
         raise SolverError(
-            f"LLM failed to produce a valid rebuild after {self.max_attempts} attempt(s): {last_error}"
+            f"LLM failed to produce a valid rebuild after {attempts_made} attempt(s): {last_error}"
         )
 
 
 class MinerRunner:
     """Drives one miner identity through the HTTP commit-reveal round."""
 
-    def __init__(self, validator_url: str, signer, solver, poll_timeout: float = 60.0):
+    def __init__(
+        self,
+        validator_url: str,
+        signer,
+        solver,
+        poll_timeout: float = 60.0,
+        deadline_buffer_seconds: float = DEFAULT_DEADLINE_BUFFER_SECONDS,
+    ):
         self.validator_url = validator_url.rstrip("/")
         self.signer = signer
         self.solver = solver
         self.poll_timeout = poll_timeout
+        self.deadline_buffer_seconds = float(deadline_buffer_seconds)
         self.hotkey = signer.ss58_address
 
     def fetch_round(self) -> dict:
@@ -251,7 +314,15 @@ class MinerRunner:
             round_info = self.fetch_round()
         round_id = round_info["round_id"]
         validator_hotkey = round_info["validator_hotkey"]
-        source = self.solver.solve(round_info["task"])
+        # Pass the round's commit deadline and the safety buffer into the
+        # solver so its compile-and-repair loop stops before the deadline.
+        if isinstance(self.solver, LLMSolver):
+            self.solver.deadline_buffer_seconds = self.deadline_buffer_seconds
+        source = self.solver.solve(
+            round_info["task"],
+            commit_deadline=round_info.get("commit_deadline"),
+            deadline_buffer_seconds=self.deadline_buffer_seconds,
+        )
         salt = "0x" + secrets.token_hex(32)
         commit = compute_commit(self.hotkey, round_id, salt, source)
 
@@ -323,7 +394,14 @@ def run_miner_cli(args) -> int:
     if getattr(args, "wallet_path", None):
         wallet_kwargs["path"] = args.wallet_path
     wallet = bt.Wallet(**wallet_kwargs)
-    runner = MinerRunner(args.validator_url, wallet.hotkey, solver)
+    runner = MinerRunner(
+        args.validator_url,
+        wallet.hotkey,
+        solver,
+        deadline_buffer_seconds=float(
+            getattr(args, "deadline_buffer_seconds", DEFAULT_DEADLINE_BUFFER_SECONDS)
+        ),
+    )
     rounds = int(getattr(args, "rounds", 1) or 0)
     completed = 0
     while rounds == 0 or completed < rounds:

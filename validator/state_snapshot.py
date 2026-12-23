@@ -92,6 +92,8 @@ class RuntimeTask:
     nonce: int = 0
     abi: list = field(default_factory=list)
     type: str = "runtime"
+    metadata: dict = field(default_factory=dict)
+    source: str = ""
 
     def normalized(self) -> "RuntimeTask":
         storage = {
@@ -109,6 +111,8 @@ class RuntimeTask:
             nonce=int(self.nonce),
             abi=list(self.abi or []),
             type=self.type,
+            metadata=dict(self.metadata or {}),
+            source=self.source,
         )
 
     def public_dict(self) -> dict:
@@ -127,6 +131,10 @@ class RuntimeTask:
     def to_dict(self) -> dict:
         payload = self.public_dict()
         payload["abi"] = self.abi
+        if self.metadata:
+            payload["metadata"] = dict(self.metadata)
+        if self.source:
+            payload["source"] = self.source
         return payload
 
     @classmethod
@@ -147,6 +155,8 @@ class RuntimeTask:
             nonce=int(data.get("nonce", 0) or 0),
             abi=list(data.get("abi", []) or []),
             type="runtime",
+            metadata=dict(data.get("metadata", {}) or {}),
+            source=str(data.get("source", "") or ""),
         ).normalized()
 
 

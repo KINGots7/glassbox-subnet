@@ -3,10 +3,24 @@
 Axon/Dendrite/Synapse do not exist in Bittensor 11, so rounds are served over
 plain HTTP authenticated with ``bt.http_auth``. On-chain weights are submitted
 with ``bt.set_weights(netuid, {uid: weight}, wallet=wallet, network=network)``.
+
+Live defaults and freshness rules:
+
+* live ``validator run`` / ``validator serve`` default to ``--task generated``
+  (never the public MysteryToken demo fixture);
+* a fixed seed (``--seed`` / ``--seed-file`` / ``--generator-seed`` /
+  ``--sequence-seed``) is rejected when more than one round is run
+  (``--rounds 0`` or ``> 1``) because reusing a seed after the post-reveal
+  audit bundle is published leaks the answer;
+* the HTTP server is kept alive across rounds and after grading, with
+  completed per-round audit bundles retained in memory keyed by ``round_id``.
 """
 
 from __future__ import annotations
 
+import json
+import secrets
+import signal
 import time
 from pathlib import Path
 
@@ -17,23 +31,129 @@ from validator.grading import (
     grade_source,
     load_or_export_original,
     load_runtime_original,
+    original_from_runtime_task,
     task_audit_metadata,
 )
-from validator.state_snapshot import load_runtime_task
+from validator.state_snapshot import RuntimeTask, load_runtime_task
 
 from .auth import DEFAULT_CRYPTO_TYPE, require_bittensor
-from .protocol import RoundManager, make_creation_task, save_audit_bundle
+from .protocol import (
+    RoundManager,
+    make_creation_task,
+    resolve_audit_out_path,
+    save_audit_bundle,
+)
 from .server import RoundServer
 from .simulation import format_sim_output, run_simulation
 from .weights import emission_cube, normalise_scores, weights_for_uids
 
+FIXED_SEED_FLAGS = ("seed_file", "seed", "generator_seed", "sequence_seed")
+
+
+# --------------------------------------------------------------------------
+# Task pool (real unverified contract bundles)
+# --------------------------------------------------------------------------
+
+
+class TaskPoolError(RuntimeError):
+    pass
+
+
+def _load_pool_bundle(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or "runtime_bytecode" not in data:
+        return None
+    abi = data.get("abi") or []
+    if not abi:
+        for candidate in (
+            path.with_name(path.stem + ".abi.json"),
+            path.with_suffix(".abi.json"),
+        ):
+            if candidate.exists():
+                try:
+                    loaded = json.loads(candidate.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    loaded = []
+                if isinstance(loaded, list):
+                    abi = loaded
+                    break
+    data["abi"] = abi
+    task = RuntimeTask.from_dict(data)
+    # Pool bundles have no generator metadata: by default there is no planted
+    # backdoor, so no backdoor cap is applied unless the bundle explicitly
+    # declares backdoor metadata (e.g. {"backdoor_types": ["freeze"]}).
+    metadata = dict(task.metadata or {})
+    if "backdoor_types" not in metadata and "backdoor_type" not in metadata:
+        metadata["backdoor_types"] = []
+    task.metadata = metadata
+    original = original_from_runtime_task(task, source=task.source)
+    audit_meta = task_audit_metadata(original)
+    return {
+        "original": original,
+        "task_public": task.public_dict(),
+        "task_id": task.task_id,
+        "audit_meta": audit_meta,
+        "origin": "pool",
+        "label": str(data.get("label", "")),
+    }
+
+
+class TaskPool:
+    """Directory of real unverified contract task bundles (runtime+storage)."""
+
+    def __init__(self, entries: list[dict], source_dir: str | Path | None = None):
+        self.entries = list(entries)
+        self.source_dir = str(source_dir) if source_dir else None
+
+    def __len__(self) -> int:
+        return len(self.entries)
+
+    def choose(self) -> dict:
+        return secrets.choice(self.entries)
+
+
+def load_task_pool(pool_dir: str | Path) -> TaskPool:
+    directory = Path(pool_dir)
+    if not directory.is_dir():
+        raise TaskPoolError(f"--task-pool is not a directory: {directory}")
+    entries: list[dict] = []
+    for path in sorted(directory.glob("*.json")):
+        entry = _load_pool_bundle(path)
+        if entry is not None:
+            entries.append(entry)
+    if not entries:
+        raise TaskPoolError(
+            f"--task-pool {directory} contains no runtime task bundles "
+            "(expected JSON with runtime_bytecode + storage)"
+        )
+    return TaskPool(entries, source_dir=directory)
+
+
+def _fresh_pool_bundle(entry: dict, sequence_seed: str) -> tuple:
+    """Return a fresh (original, task_public, task_id, audit_meta) for a pool entry."""
+    original = entry["original"]
+    # Rebuild a per-round original so the per-round sequence seed is isolated.
+    fresh = original_from_runtime_task(original.runtime_task, source=original.source)
+    fresh.sequence_seed = sequence_seed
+    audit_meta = task_audit_metadata(fresh, sequence_seed=sequence_seed)
+    return fresh, dict(entry["task_public"]), entry["task_id"], audit_meta
+
+
+# --------------------------------------------------------------------------
+# Task loading
+# --------------------------------------------------------------------------
+
 
 def load_task_bundle(
-    task_name: str,
+    task_name: str = "generated",
     runtime_task_path: str | Path | None = None,
     *,
     seed: str | None = None,
     seed_file: str | Path | None = None,
+    generator_seed: str | None = None,
     sequence_seed: str | None = None,
 ):
     """Return (original_artifact, public_task_dict, task_id, audit_meta).
@@ -46,7 +166,7 @@ def load_task_bundle(
     local simulation and the web demo keep the canonical default so their
     published scores stay stable.
     """
-    name = (task_name or "creation").lower()
+    name = (task_name or "generated").lower()
     if sequence_seed is None:
         # Live rounds get a fresh secret sequence seed per call; it is held
         # private until the reveal deadline and published only in the
@@ -56,7 +176,7 @@ def load_task_bundle(
         if seed_file:
             seed_value = Path(seed_file).read_text(encoding="utf-8").strip()
         else:
-            seed_value = str(seed) if seed else new_secret_seed()
+            seed_value = str(seed or generator_seed) if (seed or generator_seed) else new_secret_seed()
         task = generate_task(seed_value, sequence_seed=sequence_seed)
         original = task.original_artifact()
         audit_meta = task.audit_meta()
@@ -84,10 +204,187 @@ def load_task_bundle(
     return original, make_creation_task(task_id, original.creation_bytecode), task_id, audit_meta
 
 
+# --------------------------------------------------------------------------
+# Seed-reuse policy
+# --------------------------------------------------------------------------
+
+
+def _fixed_seed_flags(args) -> list[str]:
+    used: list[str] = []
+    for flag in FIXED_SEED_FLAGS:
+        if getattr(args, flag, None):
+            used.append("--" + flag.replace("_", "-"))
+    return used
+
+
+def check_seed_reuse_policy(args, rounds: int) -> str | None:
+    """Reject a fixed seed when running more than one live round.
+
+    ``rounds == 0`` means run forever and ``rounds > 1`` runs multiple rounds;
+    in both cases a reused seed would let anyone replay the published
+    post-reveal audit bundle (task source/ABI + sequence seed) to know the
+    answer for every later round.
+    """
+    if int(rounds) == 1:
+        return None
+    used = _fixed_seed_flags(args)
+    if not used:
+        return None
+    return (
+        "error: fixed seed(s) "
+        + ", ".join(used)
+        + " cannot be reused across multiple live rounds "
+        f"(--rounds {rounds}{' = forever' if int(rounds) == 0 else ''}). "
+        "After the reveal deadline the post-reveal audit bundle publishes the "
+        "task source/ABI and sequence seed, so reusing a seed leaks the answer "
+        "for every later round. Omit the fixed seed (fresh secret seed per "
+        "round) or run a single round with --rounds 1."
+    )
+
+
 def _wait_until(timestamp: float, pad: float = 0.0) -> None:
     remaining = float(timestamp) + pad - time.time()
     if remaining > 0:
         time.sleep(remaining)
+
+
+# --------------------------------------------------------------------------
+# Persistent validator session (server kept alive across rounds)
+# --------------------------------------------------------------------------
+
+
+class ValidatorSession:
+    """One persistent HTTP server + RoundManager serving multiple rounds."""
+
+    def __init__(
+        self,
+        validator_hotkey: str,
+        registered_hotkeys: set[str],
+        *,
+        sender_crypto_types: dict[str, int] | None = None,
+        host: str = "127.0.0.1",
+        port: int = 0,
+        clock=time.time,
+    ):
+        self.validator_hotkey = validator_hotkey
+        self.registered_hotkeys = set(registered_hotkeys)
+        crypto = sender_crypto_types or {
+            hk: DEFAULT_CRYPTO_TYPE for hk in self.registered_hotkeys
+        }
+        self.manager = RoundManager(
+            validator_hotkey,
+            self.registered_hotkeys,
+            sender_crypto_types=crypto,
+            clock=clock,
+        )
+        self.server = RoundServer(self.manager, host=host, port=port)
+        self._started = False
+
+    @property
+    def url(self) -> str:
+        return self.server.url
+
+    def start(self) -> "ValidatorSession":
+        self.server.start()
+        self._started = True
+        return self
+
+    def stop(self) -> None:
+        if self._started:
+            self.server.stop()
+            self._started = False
+
+    def __enter__(self) -> "ValidatorSession":
+        return self.start()
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.stop()
+
+    def serve_round(
+        self,
+        *,
+        original,
+        task_id: str,
+        task_public: dict,
+        round_id: int,
+        commit_window: float,
+        reveal_window: float,
+        audit_meta: dict | None = None,
+        sequence_seed: str | None = None,
+        audit_out: str | Path | None = None,
+        multi_round: bool = False,
+        announce: bool = False,
+    ) -> dict:
+        """Serve one round on the persistent server, grade, and retain audit."""
+        self.manager.start_round(
+            round_id=round_id,
+            task_id=task_id,
+            task=task_public,
+            commit_window=commit_window,
+            reveal_window=reveal_window,
+            audit=audit_meta,
+        )
+        if announce:
+            print(
+                f"round {round_id}: serving {task_id} on {self.url} "
+                f"(commit {commit_window}s, reveal {reveal_window}s)"
+            )
+        _wait_until(self.manager.round.reveal_deadline + 0.05)
+
+        grades = {}
+        scores_by_hotkey = {}
+        audit_scores: dict[str, dict] = {}
+        active_seed = (
+            sequence_seed if sequence_seed is not None else getattr(original, "sequence_seed", None)
+        )
+        for hotkey, reveal in self.manager.accepted_reveals().items():
+            result = grade_source(task_id, reveal["source"], original, sequence_seed=active_seed)
+            grades[hotkey] = result
+            b = result.breakdown
+            scores_by_hotkey[hotkey] = b.total
+            audit_scores[hotkey] = {
+                "score": b.total,
+                "behaviour": b.behaviour,
+                "abi_f1": b.abi_f1,
+                "readability": b.readability,
+                "backdoor_ok": b.backdoor_ok,
+                "backdoor_cap_applied": b.backdoor_cap_applied,
+                "extra_function_cap_applied": b.extra_function_cap_applied,
+                "gates_passed": b.gates_passed,
+                "violations": list(b.violations),
+                "emission_weight": b.emission_weight,
+            }
+        weights = normalise_scores(scores_by_hotkey)
+        self.manager.record_audit_scores(audit_scores)
+        audit_code, audit_bundle = self.manager.audit_bundle(round_id)
+        if audit_code != 200:  # pragma: no cover - defensive
+            audit_bundle = {
+                "ok": False,
+                "error": audit_bundle.get("error", "audit unavailable"),
+                "round_id": round_id,
+                "audit": audit_meta or {},
+                "reveals": [],
+            }
+        # Store the completed graded bundle keyed by round_id so it stays
+        # reachable via /round/{round_id}/audit after later rounds start.
+        self.manager.record_audit_bundle(round_id, audit_bundle)
+        audit_path = None
+        if audit_out:
+            target = resolve_audit_out_path(audit_out, round_id, multi_round)
+            save_audit_bundle(audit_bundle, str(target))
+            audit_path = str(target)
+        return {
+            "round_id": round_id,
+            "manager": self.manager,
+            "url": self.url,
+            "grades": grades,
+            "scores": scores_by_hotkey,
+            "weights": weights,
+            "sequence_seed": active_seed,
+            "generator_seed": getattr(original, "generator_seed", None),
+            "audit_bundle": audit_bundle,
+            "audit_out": audit_path,
+        }
 
 
 def run_validator_round(
@@ -106,65 +403,37 @@ def run_validator_round(
     audit_meta: dict | None = None,
     sequence_seed: str | None = None,
     audit_out: str | Path | None = None,
+    multi_round: bool = False,
+    audit_hold_seconds: float = 0.0,
 ) -> dict:
-    """Serve one HTTP round, wait for deadlines, grade reveals, compute weights."""
-    crypto = sender_crypto_types or {hk: DEFAULT_CRYPTO_TYPE for hk in registered_hotkeys}
-    manager = RoundManager(
+    """Serve one HTTP round on a fresh server, grade, retain audit, then stop."""
+    session = ValidatorSession(
         validator_hotkey,
         registered_hotkeys,
-        sender_crypto_types=crypto,
-        clock=time.time,
+        sender_crypto_types=sender_crypto_types,
+        host=host,
+        port=port,
     )
-    manager.start_round(
-        round_id=round_id,
-        task_id=task_id,
-        task=task_public,
-        commit_window=commit_window,
-        reveal_window=reveal_window,
-        audit=audit_meta,
-    )
-    with RoundServer(manager, host=host, port=port) as server:
-        print(f"round {round_id}: serving {task_id} on {server.url} (commit {commit_window}s, reveal {reveal_window}s)")
-        _wait_until(manager.round.reveal_deadline + 0.05)
-
-    grades = {}
-    scores_by_hotkey = {}
-    audit_scores: dict[str, dict] = {}
-    active_seed = sequence_seed if sequence_seed is not None else getattr(original, "sequence_seed", None)
-    for hotkey, reveal in manager.accepted_reveals().items():
-        result = grade_source(task_id, reveal["source"], original, sequence_seed=active_seed)
-        grades[hotkey] = result
-        b = result.breakdown
-        scores_by_hotkey[hotkey] = b.total
-        audit_scores[hotkey] = {
-            "score": b.total,
-            "behaviour": b.behaviour,
-            "abi_f1": b.abi_f1,
-            "readability": b.readability,
-            "backdoor_ok": b.backdoor_ok,
-            "backdoor_cap_applied": b.backdoor_cap_applied,
-            "gates_passed": b.gates_passed,
-            "violations": list(b.violations),
-            "emission_weight": b.emission_weight,
-        }
-    weights = normalise_scores(scores_by_hotkey)
-    manager.record_audit_scores(audit_scores)
-    audit_code, audit_bundle = manager.audit_bundle(round_id)
-    if audit_code != 200:  # pragma: no cover - defensive
-        audit_bundle = {"ok": False, "error": audit_bundle.get("error", "audit unavailable"), "audit": audit_meta or {}, "reveals": []}
-    if audit_out:
-        save_audit_bundle(audit_bundle, str(audit_out))
-    return {
-        "round_id": round_id,
-        "manager": manager,
-        "grades": grades,
-        "scores": scores_by_hotkey,
-        "weights": weights,
-        "sequence_seed": active_seed,
-        "generator_seed": getattr(original, "generator_seed", None),
-        "audit_bundle": audit_bundle,
-        "audit_out": str(audit_out) if audit_out else None,
-    }
+    session.start()
+    try:
+        result = session.serve_round(
+            original=original,
+            task_id=task_id,
+            task_public=task_public,
+            round_id=round_id,
+            commit_window=commit_window,
+            reveal_window=reveal_window,
+            audit_meta=audit_meta,
+            sequence_seed=sequence_seed,
+            audit_out=audit_out,
+            multi_round=multi_round,
+            announce=True,
+        )
+        if audit_hold_seconds > 0:
+            time.sleep(float(audit_hold_seconds))
+        return result
+    finally:
+        session.stop()
 
 
 def _render_live_table(result: dict, hotkey_to_uid: dict[str, int]) -> str:
@@ -223,44 +492,82 @@ def live_round_bundles(args, *, rounds: int):
 
     Freshness rules for live rounds:
 
-    * when ``--sequence-seed`` is not supplied, every round draws a fresh
-      cryptographically random secret sequence seed;
-    * with ``--task generated`` and no pinned generator seed
-      (``--seed`` / ``--seed-file``), every round also gets a freshly
-      generated contract;
-    * when both seeds are pinned, the (deterministic) bundle is computed once
-      and reused across rounds.
+    * a fixed seed is rejected when ``rounds == 0`` (forever) or ``rounds > 1``;
+    * every round draws a fresh cryptographically random secret sequence seed;
+    * with ``--task generated`` and no pinned generator seed every round also
+      gets a freshly generated contract;
+    * with ``--task-pool DIR`` pool bundles (real runtime+storage tasks) are
+      randomly mixed with procedurally generated contracts during live rounds.
     """
-    task_name = (getattr(args, "task", "creation") or "creation").lower()
+    policy_error = check_seed_reuse_policy(args, rounds)
+    if policy_error:
+        raise ValueError(policy_error)
+
+    task_name = (getattr(args, "task", "generated") or "generated").lower()
     fixed_sequence_seed = getattr(args, "sequence_seed", None)
     fixed_generator_seed = None
     if task_name == "generated":
         seed_file = getattr(args, "seed_file", None)
         if seed_file:
             fixed_generator_seed = Path(seed_file).read_text(encoding="utf-8").strip()
-        elif getattr(args, "seed", None):
-            fixed_generator_seed = str(args.seed)
-    fixed_bundle = fixed_sequence_seed is not None and (
-        task_name != "generated" or fixed_generator_seed is not None
-    )
+        else:
+            fixed_generator_seed = getattr(args, "seed", None) or getattr(
+                args, "generator_seed", None
+            )
+        if fixed_generator_seed is not None:
+            fixed_generator_seed = str(fixed_generator_seed)
 
-    bundle = None
+    pool = None
+    pool_dir = getattr(args, "task_pool", None)
+    if pool_dir and task_name == "generated":
+        pool = load_task_pool(pool_dir)
+
     completed = 0
     while rounds == 0 or completed < rounds:
-        if bundle is None:
-            bundle = load_task_bundle(
+        use_pool = bool(pool) and secrets.randbelow(2) == 0
+        if use_pool:
+            entry = pool.choose()
+            seq_seed = fixed_sequence_seed or new_secret_seed()
+            yield _fresh_pool_bundle(entry, seq_seed)
+        else:
+            yield load_task_bundle(
                 task_name,
                 getattr(args, "runtime_task_path", None),
                 seed=fixed_generator_seed,
                 seed_file=None,
                 sequence_seed=fixed_sequence_seed,
             )
-        yield bundle
         completed += 1
-        if not fixed_bundle:
-            # Force a fresh secret sequence seed (and, for unpinned generated
-            # tasks, a fresh contract) on the next round.
-            bundle = None
+
+
+def _install_stop_handlers() -> tuple[dict, dict]:
+    stop = {"flag": False}
+
+    def _handler(signum, frame):  # pragma: no cover - signal path
+        stop["flag"] = True
+
+    previous = {}
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            previous[sig] = signal.getsignal(sig)
+            signal.signal(sig, _handler)
+        except (ValueError, OSError):  # not main thread
+            pass
+    return stop, previous
+
+
+def _restore_stop_handlers(previous: dict) -> None:
+    for sig, handler in previous.items():
+        try:
+            signal.signal(sig, handler)
+        except (ValueError, OSError):  # pragma: no cover
+            pass
+
+
+def _sleep_interruptible(seconds: float, stop: dict) -> None:
+    deadline = time.time() + float(seconds)
+    while time.time() < deadline and not stop["flag"]:
+        time.sleep(min(0.1, max(0.0, deadline - time.time())))
 
 
 def run_validator_cli(args) -> int:
@@ -276,6 +583,20 @@ def run_validator_cli(args) -> int:
         )
         print(format_sim_output(result))
         return 0
+
+    rounds = int(getattr(args, "rounds", 1) or 0)
+    policy_error = check_seed_reuse_policy(args, rounds)
+    if policy_error:
+        print(policy_error)
+        return 2
+
+    pool_dir = getattr(args, "task_pool", None)
+    if pool_dir:
+        try:
+            load_task_pool(pool_dir)
+        except TaskPoolError as exc:
+            print(f"error: {exc}")
+            return 2
 
     require_bittensor()
     import bittensor as bt
@@ -300,56 +621,90 @@ def run_validator_cli(args) -> int:
     validator_hotkey = wallet.hotkey.ss58_address
     print(f"validator hotkey: {validator_hotkey}")
 
-    rounds = int(getattr(args, "rounds", 1) or 0)
     interval = float(getattr(args, "round_interval", 1.0))
+    multi_round = rounds == 0 or rounds > 1
+    keep_alive = bool(getattr(args, "keep_alive", False))
+    audit_hold_seconds = float(getattr(args, "audit_hold_seconds", 0.0) or 0.0)
+    stop, previous_handlers = _install_stop_handlers()
     completed = 0
-    for original, task_public, task_id, audit_meta in live_round_bundles(args, rounds=rounds):
-        if getattr(original, "generator_seed", None):
-            print(
-                f"generated private task seed: {original.generator_seed} "
-                "(published in the post-reveal audit bundle)"
+    round_id = 0
+    session = ValidatorSession(
+        validator_hotkey,
+        registered,
+        sender_crypto_types={hk: DEFAULT_CRYPTO_TYPE for hk in registered},
+        host=args.host,
+        port=int(args.port),
+    )
+    session.start()
+    try:
+        for original, task_public, task_id, audit_meta in live_round_bundles(args, rounds=rounds):
+            if stop["flag"]:
+                break
+            if getattr(original, "generator_seed", None):
+                print(
+                    f"generated private task seed: {original.generator_seed} "
+                    "(published in the post-reveal audit bundle)"
+                )
+            print(f"sequence seed (secret until the reveal deadline): {original.sequence_seed}")
+            round_id = int(time.time()) if completed == 0 else round_id + 1
+            result = session.serve_round(
+                original=original,
+                task_id=task_id,
+                task_public=task_public,
+                round_id=round_id,
+                commit_window=float(args.commit_window),
+                reveal_window=float(args.reveal_window),
+                audit_meta=audit_meta,
+                sequence_seed=original.sequence_seed,
+                audit_out=getattr(args, "audit_out", None),
+                multi_round=multi_round,
+                announce=True,
             )
-        print(f"sequence seed (secret until the reveal deadline): {original.sequence_seed}")
-        round_id = int(time.time()) if completed == 0 else round_id + 1
-        result = run_validator_round(
-            validator_hotkey=validator_hotkey,
-            registered_hotkeys=registered,
-            original=original,
-            task_id=task_id,
-            task_public=task_public,
-            round_id=round_id,
-            commit_window=float(args.commit_window),
-            reveal_window=float(args.reveal_window),
-            host=args.host,
-            port=int(args.port),
-            sender_crypto_types={hk: DEFAULT_CRYPTO_TYPE for hk in registered},
-            audit_meta=audit_meta,
-            sequence_seed=original.sequence_seed,
-            audit_out=getattr(args, "audit_out", None),
-        )
-        print("")
-        print(_render_live_table(result, hotkey_to_uid))
-        print("")
-        print(f"sequence_seed: {result.get('sequence_seed')}")
-        if result.get("generator_seed"):
-            print(f"generator_seed: {result['generator_seed']}")
-        bundle = result.get("audit_bundle") or {}
-        print(
-            "post-reveal audit bundle: task source + ABI + bytecode + seeds + "
-            f"{len(bundle.get('reveals') or [])} revealed source(s) with scores"
-        )
-        if result.get("audit_out"):
-            print(f"audit bundle exported to: {result['audit_out']}")
-        weights_by_uid = weights_for_uids(result["weights"], hotkey_to_uid)
-        submit_weights(
-            subtensor,
-            int(args.netuid),
-            weights_by_uid,
-            wallet,
-            args.network,
-            bool(getattr(args, "dry_run", False)),
-        )
-        completed += 1
-        if rounds == 0 or completed < rounds:
-            time.sleep(interval)
+            print("")
+            print(_render_live_table(result, hotkey_to_uid))
+            print("")
+            print(f"sequence_seed: {result.get('sequence_seed')}")
+            if result.get("generator_seed"):
+                print(f"generator_seed: {result['generator_seed']}")
+            bundle = result.get("audit_bundle") or {}
+            print(
+                "post-reveal audit bundle: task source + ABI + bytecode + seeds + "
+                f"{len(bundle.get('reveals') or [])} revealed source(s) with scores"
+            )
+            if result.get("audit_out"):
+                print(f"audit bundle exported to: {result['audit_out']}")
+            print(f"audit endpoint: {session.url}/round/{round_id}/audit")
+            weights_by_uid = weights_for_uids(result["weights"], hotkey_to_uid)
+            submit_weights(
+                subtensor,
+                int(args.netuid),
+                weights_by_uid,
+                wallet,
+                args.network,
+                bool(getattr(args, "dry_run", False)),
+            )
+            completed += 1
+            if rounds != 0 and completed >= rounds:
+                break
+            _sleep_interruptible(interval, stop)
+
+        if not stop["flag"] and (keep_alive or (rounds == 1 and audit_hold_seconds > 0)):
+            if rounds == 1 and not keep_alive and audit_hold_seconds > 0:
+                print(
+                    f"keeping validator server alive for {audit_hold_seconds:.1f}s "
+                    "so the graded audit bundle stays reachable..."
+                )
+                _sleep_interruptible(audit_hold_seconds, stop)
+            if keep_alive:
+                print(
+                    f"keep-alive: validator server {session.url} still serving "
+                    "/rounds and /round/{round_id}/audit (Ctrl+C / SIGTERM to stop)"
+                )
+                while not stop["flag"]:
+                    time.sleep(0.1)
+    except KeyboardInterrupt:  # pragma: no cover - interactive path
+        print("\nshutting down validator server...")
+    finally:
+        session.stop()
+        _restore_stop_handlers(previous_handlers)
     return 0

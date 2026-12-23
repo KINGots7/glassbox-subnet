@@ -55,33 +55,61 @@ def _add_validator_common(parser: argparse.ArgumentParser, *, default_rounds: in
     parser.add_argument(
         "--task",
         choices=["creation", "runtime", "generated"],
-        default="creation",
+        default="generated",
         help=(
-            "task type: creation bytecode (self-deployed MysteryToken demo fixture), "
-            "runtime bytecode + initial storage snapshot, or a fresh private contract "
-            "generated per round from a secret seed"
+            "task type: a fresh private contract generated per round from a secret seed "
+            "(default for live rounds), creation bytecode (self-deployed MysteryToken demo "
+            "fixture — local/demo only), or runtime bytecode + initial storage snapshot"
+        ),
+    )
+    parser.add_argument(
+        "--task-pool",
+        default=None,
+        help=(
+            "directory of real unverified contract task bundles (runtime bytecode + storage "
+            "snapshot + optional ABI JSON) to mix randomly with generated contracts in live rounds"
         ),
     )
     parser.add_argument("--runtime-task-path", default=None, help="runtime task JSON path")
     parser.add_argument(
         "--seed-file",
         default=None,
-        help="file containing the secret generator seed for --task generated",
+        help="file containing the secret generator seed for --task generated (single round only)",
     )
     parser.add_argument(
         "--seed",
         default=None,
-        help="secret generator seed for --task generated (prefer --seed-file in production)",
+        help="secret generator seed for --task generated (single round only; prefer --seed-file)",
+    )
+    parser.add_argument(
+        "--generator-seed",
+        default=None,
+        help="alias for --seed (single round only)",
     )
     parser.add_argument(
         "--sequence-seed",
         default=None,
-        help="secret seed for the ABI-driven test sequence generator (published post-reveal)",
+        help="secret seed for the ABI-driven test sequence generator (single round only; published post-reveal)",
     )
     parser.add_argument(
         "--audit-out",
         default=None,
-        help="export the post-reveal audit bundle JSON to this file",
+        help=(
+            "export the post-reveal audit bundle JSON; a directory writes "
+            "<dir>/round_<round_id>.json and a file path in multi-round mode writes "
+            "<stem>_<round_id><suffix> so earlier rounds are never overwritten"
+        ),
+    )
+    parser.add_argument(
+        "--audit-hold-seconds",
+        type=float,
+        default=0.0,
+        help="single-round: keep the HTTP server alive this many seconds after grading so the audit endpoint is reachable",
+    )
+    parser.add_argument(
+        "--keep-alive",
+        action="store_true",
+        help="keep the HTTP server running after the final round until Ctrl+C / SIGTERM",
     )
     parser.add_argument("--dry-run", action="store_true", help="compute weights but do not submit")
     parser.add_argument(
@@ -140,6 +168,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="directory containing <task_id>.sol for the fixture solver",
     )
     miner_run.add_argument("--rounds", type=int, default=1, help="rounds to solve (0 = forever)")
+    miner_run.add_argument(
+        "--deadline-buffer-seconds",
+        type=float,
+        default=25.0,
+        help="stop the LLM compile-and-repair loop this many seconds before commit_deadline (default: 25)",
+    )
 
     # ---- sim ----
     sim = sub.add_parser("sim", help="local multi-miner commit-reveal + grading simulation")

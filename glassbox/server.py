@@ -44,6 +44,9 @@ class _GlassBoxHandler(BaseHTTPRequestHandler):
             else:
                 self._send_json(200, public)
             return
+        if path == "/rounds":
+            self._send_json(200, self.manager.list_rounds())
+            return
         if path == "/round/audit" or re.fullmatch(r"/round/[^/]+/audit", path):
             round_id = None
             if path != "/round/audit":

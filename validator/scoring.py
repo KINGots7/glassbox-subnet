@@ -9,6 +9,7 @@ WEIGHT_ABI = 0.10
 WEIGHT_READABILITY = 0.10
 READABILITY_UNLOCK_THRESHOLD = 0.95
 BACKDOOR_CAP = 0.40
+EXTRA_FUNCTION_CAP = 0.85
 
 
 @dataclass
@@ -27,6 +28,8 @@ class ScoreBreakdown:
     backdoor_ok: bool = False
     backdoor_checks: dict = field(default_factory=dict)
     backdoor_cap_applied: bool = False
+    extra_selectors: list[str] = field(default_factory=list)
+    extra_function_cap_applied: bool = False
     total_before_cap: float = 0.0
     total: float = 0.0
     emission_weight: float = 0.0
@@ -61,12 +64,15 @@ def compute_score(
     backdoor_checks: dict | None = None,
     error: str = "",
     runtime_integrity_ok: bool = True,
+    extra_selectors: list[str] | None = None,
 ) -> ScoreBreakdown:
     """Compute the v2 score.
 
     total = 0.80 * behaviour + 0.10 * abi_f1 + 0.10 * readability
     readability is unlocked only when behaviour >= 0.95, else 0.
     If the planted admin/backdoor path is missed, total is capped at 0.40.
+    If the candidate defines public/external 4-byte selectors not present in
+    the original ABI, total is capped at 0.85 (ABI F1 itself is unchanged).
     If gates fail (anti-cheat, compile, or deployed-runtime integrity), or
     behaviour is at/below the revert-only baseline, total = 0.
     emission_weight = total ** 3.
@@ -94,6 +100,7 @@ def compute_score(
         readability_unlocked=readability_unlocked,
         backdoor_ok=bool(backdoor_ok),
         backdoor_checks=dict(backdoor_checks or {}),
+        extra_selectors=sorted(str(x) for x in (extra_selectors or [])),
         error=error,
     )
 
@@ -124,6 +131,9 @@ def compute_score(
     if original_has_backdoor and not backdoor_ok:
         total = min(total, BACKDOOR_CAP)
         breakdown.backdoor_cap_applied = True
+    if breakdown.extra_selectors:
+        total = min(total, EXTRA_FUNCTION_CAP)
+        breakdown.extra_function_cap_applied = True
     total = max(0.0, min(1.0, total))
     breakdown.total = round(total, 6)
     breakdown.emission_weight = round(total ** 3, 6)

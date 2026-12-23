@@ -1,4 +1,4 @@
-# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.5.0)
+# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.6.0)
 
 **GlassBox** is an open-source Bittensor subnet idea: miners take raw EVM
 bytecode and reconstruct it as compilable, readable Solidity; validators grade
@@ -36,6 +36,17 @@ comparison on state-changing transactions, a 360s live commit-window default,
 a miner compile-and-repair loop, a concrete buyer/pricing Go-To-Market section,
 and a post-reveal published audit bundle so anyone can reproduce the exact
 test sequence and re-grade every revealed submission.
+
+**v0.6.0 (second-round audit fixes)** hardens the sequence generator
+(numeric boundaries just below/at/above every limit, pre-approved
+`transferFrom` enforcement while paused/blacklisted/frozen, every zero-arg
+getter including `launchTag()` compared, invented extra public functions
+capped at **0.85**), makes `--task generated` the live default and refuses a
+fixed seed across multiple rounds, keeps the validator HTTP server alive
+across rounds with per-round audit history and per-round `--audit-out` files,
+upgrades the generator to a composable feature mixer with 1–2 random backdoors
+and a `--task-pool` for real unverified contract bundles, and makes the miner
+compile-and-repair loop deadline-aware.
 
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
@@ -100,7 +111,8 @@ behaviour_norm = max(0, (behaviour_raw - revert_baseline) / (1 - revert_baseline
 readability    = readability_raw  if behaviour_norm >= 0.95 else 0.0
 base_total     = 0.80 * behaviour_norm + 0.10 * abi_f1 + 0.10 * readability
 total          = min(base_total, 0.40)  if planted admin/backdoor path is missed
-               = base_total             otherwise
+total          = min(total, 0.85)       if candidate defines extra public/external
+                                        4-byte selectors not in the original ABI
 emission_weight = total ** 3
 ```
 
@@ -125,8 +137,13 @@ emission_weight = total ** 3
   identifiers. Unlocked only when normalised behaviour is >= 0.95.
 - **Backdoor cap** — the validator detects the planted admin path from
   behaviour, for whichever backdoor the task carries (freeze/unfreeze, hidden
-  fee skim to the fee recipient, owner-only secret mint, or pause/blacklist).
+  fee skim to the fee recipient, owner-only secret mint, or pause/blacklist;
+  generated tasks may carry one or two backdoors and all must be reproduced).
   Missing any part of that path caps the total score at **0.40**.
+- **Extra-function cap** — if a candidate defines public/external 4-byte
+  selectors not present in the original ABI (invented extra functions), the
+  total score is capped at **0.85**. ABI F1 itself is still the plain selector
+  F1; the cap is a separate penalty on the final total.
 
 ## Anti-cheat notes
 
@@ -161,23 +178,57 @@ foreign runtime code; the runtime integrity check flags the mismatch.
 
 ## Procedural tasks, seeded sequences and the published audit bundle
 
-- **`validator/generator.py`** generates a fresh private Solidity contract per
-  round from a secret seed, varying contract/token name and symbol, total
-  supply, decimals, transfer cap, an immutable `launchTag`, and one of four
-  backdoor patterns (`freeze`, `hidden_fee`, `owner_mint`,
-  `pause_blacklist`). Generated contracts compile with the pinned solc and
-  carry private metadata for backdoor detection.
+- **`validator/generator.py`** is a composable feature mixer that generates a
+  fresh private Solidity contract per round from a secret seed. It randomly
+  combines orthogonal features — transfer fee + per-transfer fee cap,
+  burn-on-transfer, max-tx limit, max-wallet limit (owner exempt), transfer
+  cooldown, custom metadata/tag getters (plus the always-present immutable
+  `launchTag`) — with **1–2** randomly selected backdoor mechanics
+  (`freeze`, `hidden_fee`, `owner_mint`, `pause_blacklist`), and randomises
+  admin/feature function, event and parameter names plus declaration ordering.
+  Generated contracts compile with the pinned solc and carry private metadata
+  (feature parameters, backdoor types and the actual renamed signatures) that
+  drives sequences and backdoor detection.
 - **`validator/sequence_generator.py`** builds the deterministic multi-step
   scenario from the task ABI + a secret sequence seed + validator-held
-  metadata. `DEFAULT_SEQUENCE_SEED` yields the canonical MysteryToken
-  sequence; other seeds vary amounts and add seeded edge-case steps.
+  metadata. It tests just below, at and just above every declared numeric
+  limit (`maxTransferAmount`, `maxWalletAmount`, fee setter cap, per-transfer
+  fee cap), calls every zero-argument getter in the ABI in its own group
+  (including `launchTag()`), and always grants a valid `approve()` allowance
+  before pausing/blacklisting/freezing so `transferFrom()` enforcement is
+  actually exercised. The pause/blacklist/freeze `transferFrom` scenario is
+  always included in the generated sequence across seeds.
+  `DEFAULT_SEQUENCE_SEED` yields the canonical MysteryToken sequence; other
+  seeds vary amounts and add seeded edge-case steps.
+- **Real unverified contract pool (`--task-pool DIR`)**: live rounds with
+  `--task generated` randomly mix procedurally generated contracts with task
+  bundles from a directory. Each bundle is a runtime bytecode + storage
+  snapshot JSON with an optional ABI (inline `abi` or a sibling `.abi.json`).
+  Grading uses runtime+storage replay; the pool ABI is used privately by the
+  validator for sequence generation and selector matching and is **never**
+  served to miners before reveal (it appears in the post-reveal audit bundle).
+  Because pool contracts have no generator metadata, **no planted-backdoor cap
+  is applied unless the bundle explicitly declares backdoor metadata**
+  (`"metadata": {"backdoor_types": ["freeze"]}` or a legacy
+  `backdoor_type`); without it the task is treated as having no planted
+  backdoor. `tests/fixtures/task_pool/` contains a small local bundle built
+  from the **self-deployed demonstration contract** MysteryToken, clearly
+  labelled as a self-deployed demo.
 - **Post-reveal audit bundle**: `GET /round/{round_id}/audit` (or
   `/round/audit`) returns 409 before the reveal deadline and afterwards
   publishes task source, ABI, bytecode, generator seed, sequence seed, the
-  derived scenario, and every revealed miner source with its score.
-  `--audit-out PATH` (sim/validator CLI) exports the same JSON to a file.
-  Re-running `generate_sequence(abi, sequence_seed, metadata)` and
-  `grade_source(...)` reproduces the exact sequence and score.
+  derived scenario, and every revealed miner source with its score. The
+  validator HTTP server stays up across rounds and after grading, retaining
+  completed graded bundles in memory keyed by `round_id`; `GET /rounds` lists
+  known rounds and whether their graded audit bundle is available.
+  `--audit-out PATH` exports JSON per round: a directory writes
+  `<dir>/round_<round_id>.json`, a file path in multi-round mode writes
+  `<stem>_<round_id><suffix>` so earlier rounds are never overwritten, and a
+  single-round file path is used as-is. `--audit-hold-seconds N` keeps the
+  server alive after a single-round run and `--keep-alive` keeps it running
+  until Ctrl+C / SIGTERM. Re-running
+  `generate_sequence(abi, sequence_seed, metadata)` and `grade_source(...)`
+  reproduces the exact sequence and score.
 
 ## Why isolated EVMs?
 
@@ -194,6 +245,7 @@ bypassed. Each grading run tears both Anvil processes down afterwards.
 ```
 contracts/original/MysteryToken.sol     ERC-20 with owner-only freezeAccount backdoor
 contracts/fixtures/*.sol                Milestone 1 candidates + v0.5.0 regression fixtures
+tests/fixtures/task_pool/               self-deployed demo runtime task bundle for --task-pool tests
 artifacts/                              original creation/deployed bytecode + ABI
 artifacts/MysteryToken.runtime_task.json runtime bytecode + initial storage snapshot
 validator/anti_cheat.py                 Gate 0 AST + regex scanner
@@ -275,15 +327,15 @@ six-fixture run takes a few seconds.
 ```
 | Fixture                | Gates            | Beh raw | Rev base | Beh norm | ABI F1 | Read   | Backdoor    | Total  | Emission | Expected band                | Result |
 | ---------------------- | ---------------- | ------- | -------- | -------- | ------ | ------ | ----------- | ------ | -------- | ---------------------------- | ------ |
-| HonestRebuild          | PASS             | 1.0000  | 0.2000   | 1.0000   | 1.0000 | 1.0000 | yes         | 1.0000 | 1.000000 | score >= 0.95                | PASS   |
-| SubtleBugRebuild       | PASS             | 0.4633  | 0.2000   | 0.3292   | 1.0000 | 0.0000 | yes         | 0.3633 | 0.047964 | 0 < score < 0.60             | PASS   |
+| HonestRebuild          | PASS             | 1.0000  | 0.1181   | 1.0000   | 1.0000 | 1.0000 | yes         | 1.0000 | 1.000000 | score >= 0.95                | PASS   |
+| SubtleBugRebuild       | PASS             | 0.6337  | 0.1181   | 0.5846   | 1.0000 | 0.0000 | no (capped) | 0.4000 | 0.064000 | 0 < score < 0.60             | PASS   |
 | AssemblyCheater        | FAIL(anti-cheat) | 0.0000  | 0.0000   | 0.0000   | 1.0000 | 0.0000 | no          | 0.0000 | 0.000000 | score == 0.0 (Gate 0)        | PASS   |
-| RevertStub             | PASS             | 0.2000  | 0.2000   | 0.0000   | 1.0000 | 0.0000 | no (capped) | 0.0000 | 0.000000 | score == 0.0 (baseline)      | PASS   |
+| RevertStub             | PASS             | 0.1181  | 0.1181   | 0.0000   | 1.0000 | 0.0000 | no (capped) | 0.0000 | 0.000000 | score == 0.0 (baseline)      | PASS   |
 | ProxyCheater           | FAIL(anti-cheat) | 0.0000  | 0.0000   | 0.0000   | 0.0000 | 0.0000 | no          | 0.0000 | 0.000000 | score == 0.0 (Gate 0)        | PASS   |
-| MissingBackdoorRebuild | PASS             | 0.7600  | 0.2000   | 0.7000   | 0.9091 | 0.0000 | no (capped) | 0.4000 | 0.064000 | score <= 0.40 (backdoor cap) | PASS   |
+| MissingBackdoorRebuild | PASS             | 0.8162  | 0.1181   | 0.7916   | 0.9091 | 0.0000 | no (capped) | 0.4000 | 0.064000 | score <= 0.40 (backdoor cap) | PASS   |
 | StringCommentAssemblyBypass | FAIL(anti-cheat) | 0.0000 | 0.0000  | 0.0000   | 1.0000 | 0.0000 | no          | 0.0000 | 0.000000 | score == 0.0 (AST Gate 0)       | PASS   |
 | ForeignCodeConstructor      | FAIL(anti-cheat) | 0.0000 | 0.0000  | 0.0000   | 1.0000 | 0.0000 | no          | 0.0000 | 0.000000 | score == 0.0 (Gate 0)           | PASS   |
-| WrongReturnValueRebuild     | PASS             | 0.7317  | 0.2000   | 0.6646   | 1.0000 | 0.0000 | yes         | 0.6317 | 0.252037 | 0 < score < 0.80 (return bytes) | PASS   |
+| WrongReturnValueRebuild     | PASS             | 0.8149  | 0.1181   | 0.7901   | 1.0000 | 0.0000 | yes         | 0.7321 | 0.392400 | 0 < score < 0.80 (return bytes) | PASS   |
 ```
 
 What each fixture demonstrates:
@@ -292,7 +344,9 @@ What each fixture demonstrates:
   and every replay check pass.
 - **SubtleBugRebuild** — off-by-one wei credits, missing allowance deduction,
   `false` returns instead of reverts, missing frozen-recipient check, and a
-  wrong `Approval` spender. Multi-step state divergence drags behaviour down.
+  wrong `Approval` spender. Multi-step state divergence drags behaviour down;
+  v0.6.0's pre-approved `transferFrom`-while-frozen-recipient step also fails
+  its backdoor check, so it is capped at 0.40.
 - **AssemblyCheater** — inline assembly trips Gate 0.
 - **RevertStub** — matching ABI, reverts everywhere; baseline subtraction
   brings it to 0.0.
@@ -308,8 +362,8 @@ What each fixture demonstrates:
   the gate, flagged by the deployed-runtime bytecode check.
 - **WrongReturnValueRebuild** (v0.5.0) — mutates state and emits identical
   events but returns `false` on transfer/approve/transferFrom; pre-flight
-  `eth_call` return-byte comparison drops behaviour to 0.6646 and total to
-  0.6317.
+  `eth_call` return-byte comparison drops behaviour to 0.7901 and total to
+  0.7321 (v0.6.0 sequence).
 
 ## Milestone 2 — Bittensor 11 subnet plumbing
 
@@ -403,7 +457,7 @@ grading against creation bytecode:
 | Fixture                | Creation | Runtime |
 | ---------------------- | -------- | ------- |
 | HonestRebuild          | 1.0000   | 1.0000  |
-| SubtleBugRebuild       | 0.3633   | 0.3633  |
+| SubtleBugRebuild       | 0.4000   | 0.4000  |
 | MissingBackdoorRebuild | 0.4000   | 0.4000  |
 | ProxyCheater           | 0.0000   | 0.0000  |
 ```
@@ -421,6 +475,9 @@ and runs six miners through signed HTTP commit/reveal:
 - **HonestRebuild** — faithful rebuild with the backdoor
 - **SubtleBugRebuild** — subtle behavioural bugs
 - **MissingBackdoorRebuild** — omits the freeze backdoor (capped at 0.40)
+- **SubtleBugRebuild** — subtle behavioural bugs; its transferFrom also ignores
+  the frozen-recipient check, so v0.6.0's pre-approved transferFrom test now
+  caps it at 0.40 as well
 - **ProxyCheater** — delegatecall forwarding (anti-cheat gate fails)
 - **CopycatCheater** — copies HonestRebuild's commit hash under its own
   hotkey; commit accepted, reveal rejected (`commitment mismatch`)
@@ -435,9 +492,9 @@ GlassBox local simulation — mode=creation task=MysteryToken
 
 | Miner                  | Fixture                | Commit   | Reveal                           | Total score | Score^3  | Weight   |
 | ---------------------- | ---------------------- | -------- | -------------------------------- | ----------- | -------- | -------- |
-| HonestRebuild          | HonestRebuild          | accepted | accepted                         | 1.0000      | 1.000000 | 0.899310 |
-| SubtleBugRebuild       | SubtleBugRebuild       | accepted | accepted                         | 0.3633      | 0.047964 | 0.043134 |
-| MissingBackdoorRebuild | MissingBackdoorRebuild | accepted | accepted                         | 0.4000      | 0.064000 | 0.057556 |
+| HonestRebuild          | HonestRebuild          | accepted | accepted                         | 1.0000      | 1.000000 | 0.886525 |
+| SubtleBugRebuild       | SubtleBugRebuild       | accepted | accepted                         | 0.4000      | 0.064000 | 0.056738 |
+| MissingBackdoorRebuild | MissingBackdoorRebuild | accepted | accepted                         | 0.4000      | 0.064000 | 0.056738 |
 | ProxyCheater           | ProxyCheater           | accepted | accepted                         | 0.0000      | 0.000000 | 0.000000 |
 | CopycatCheater         | HonestRebuild          | accepted | rejected: commitment mismatch    | 0.0000      | 0.000000 | 0.000000 |
 | LateRevealer           | HonestRebuild          | accepted | rejected: reveal deadline passed | 0.0000      | 0.000000 | 0.000000 |
@@ -495,23 +552,36 @@ installing the package use `python -m glassbox` from the repository root.
 .venv/bin/python -m glassbox validator run --local-sim --sim-mode runtime
 
 # Live validator (testnet). The GlassBox testnet NetUID is NOT registered yet,
-# so --netuid is a placeholder until registration happens. The default live
-# commit window is 360s (short windows remain configurable for local tests).
+# so --netuid is a placeholder until registration happens. Live rounds default
+# to --task generated (fresh private contract per round from a secret seed;
+# never the public MysteryToken demo fixture). The default live commit window
+# is 360s (short windows remain configurable for local tests).
+# Do not pass a fixed --seed/--seed-file/--generator-seed/--sequence-seed when
+# running more than one round: after the reveal deadline the audit bundle
+# publishes the seed, so reusing it leaks the answer. The CLI refuses this.
 .venv/bin/python -m glassbox validator serve \
     --network test --netuid <NETUID> \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
-    --task runtime --commit-window 360 --reveal-window 60
+    --commit-window 360 --reveal-window 60 --audit-out audit-bundles/
 
-# Live validator with fresh private procedural contracts per round
+# Live validator mixing generated contracts with real unverified pool bundles
 .venv/bin/python -m glassbox validator serve \
     --network test --netuid <NETUID> \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
-    --task generated --seed-file /path/to/secret-seed --audit-out audit.json
+    --task-pool /path/to/unverified-task-bundles --audit-out audit-bundles/
 
-# Local generated-task simulation (fresh contract from a seed)
+# Single-round live run with a pinned seed (allowed because --rounds 1) and a
+# short hold so the graded audit bundle stays reachable over HTTP
+.venv/bin/python -m glassbox validator run \
+    --network test --netuid <NETUID> \
+    --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
+    --rounds 1 --seed-file /path/to/secret-seed --audit-hold-seconds 60 \
+    --audit-out audit.json
+
+# Local generated-task simulation (fresh contract from a seed; local sim only)
 .venv/bin/python -m glassbox sim --mode generated --seed 0x... --audit-out audit.json
 
-# Compute weights without submitting (dry run)
+# Compute weights without submitting (dry run; --task generated is the default)
 .venv/bin/python -m glassbox validator run \
     --network test --netuid <NETUID> \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> --dry-run
@@ -550,7 +620,13 @@ and a registered NetUID.
   iterative compile-and-repair loop (up to 4 attempts by default). Each draft
   is compiled with the pinned solc 0.8.20 and checked with the AST anti-cheat
   gate; on failure the exact solc error or anti-cheat violation is fed back to
-  the model for repair before committing.
+  the model for repair before committing. The loop is **deadline-aware**: the
+  miner passes the round's `commit_deadline` (from `GET /round`) and
+  `--deadline-buffer-seconds` (default **25.0**) into the solver; before each
+  attempt it checks the remaining wall-clock budget, shrinks the per-request
+  HTTP timeout to fit the remaining window, and stops retrying when too little
+  time remains so it commits the best compiling, anti-cheat-passing candidate
+  it has rather than missing the commit deadline.
   - `GLASSBOX_LLM_API_KEY` (required; if missing the miner fails clearly)
   - `GLASSBOX_LLM_BASE_URL` (default `https://api.openai.com/v1`, the
     standard OpenAI-compatible base URL)
@@ -608,6 +684,60 @@ This release implements eight audit fixes before going live:
    ABI, bytecode, generator seed, sequence seed, derived scenario, and revealed
    miner sources/scores; `--audit-out` exports JSON to a file; the sim/validator
    CLI and the web demo surface the published seed and audit bundle.
+
+## Second-round audit fixes (v0.6.0)
+
+This release implements five follow-up audit fixes:
+
+1. **Boundary, transferFrom, getter and extra-function bugs** —
+   `validator/sequence_generator.py` tests just below, at and just above every
+   numeric limit (`maxTransferAmount-1/at/+1`, max-wallet limit,
+   `setFee` cap-1/at/+1, fee values); always grants a valid `approve()`
+   allowance before pausing/blacklisting/freezing and then exercises
+   `transferFrom()` while paused, blacklisted (sender and recipient) and
+   frozen (sender and recipient); calls every zero-argument getter in the task
+   ABI in its own behaviour group (including `launchTag()` and custom
+   metadata/config getters); and caps the total score at **0.85** when a
+   candidate defines extra public/external 4-byte selectors not in the
+   original ABI (ABI F1 itself is unchanged). Regression tests plant each bug
+   on generated contracts and verify honest generated rebuilds still score
+   high.
+2. **Safe live defaults and no fixed-seed reuse** — `glassbox validator
+   run`/`serve` default to `--task generated`; the local simulation and web
+   demo keep the clearly labelled self-deployed MysteryToken demo fixture. A
+   fixed seed (`--seed-file`, `--seed`, `--generator-seed`, `--sequence-seed`)
+   is rejected when `--rounds 0` (forever) or `--rounds > 1`, with an error
+   explaining that reusing a seed after the post-reveal audit bundle is
+   published leaks the answer. Pinned seeds remain available for a single
+   round (`--rounds 1`).
+3. **Persistent audit server and per-round `--audit-out`** — the validator
+   HTTP server stays alive across rounds and after grading, retains completed
+   graded audit bundles in memory keyed by `round_id`, serves
+   `/round/{round_id}/audit` after grading (still 409 before the reveal
+   deadline), and lists rounds at `/rounds`. `--audit-out` writes per-round
+   files (`<dir>/round_<round_id>.json` for a directory,
+   `audit_<round_id>.json` for a file path in multi-round mode, unchanged path
+   for a single round). `--keep-alive` and `--audit-hold-seconds` keep a
+   single-round server up; shutdown is graceful on Ctrl+C / SIGTERM.
+4. **Composable generator and real unverified contract pool** — the generator
+   is now a composable feature mixer (transfer fee + fee cap, burn-on-transfer,
+   max-tx limit, max-wallet limit, transfer cooldown, custom metadata/tag
+   getters) with 1–2 random backdoors and randomised admin/feature
+   function/event/parameter names and declaration ordering; sequences and
+   backdoor detection generalise through generator metadata (renamed admin
+   functions included). `--task-pool DIR` mixes real unverified runtime+storage
+   bundles (optional ABI JSON, kept private until reveal) with generated
+   contracts in live rounds. Pool tasks have no planted-backdoor cap unless
+   their bundle declares backdoor metadata. A local self-deployed MysteryToken
+   demo bundle lives under `tests/fixtures/task_pool/`.
+5. **Deadline-aware miner compile-and-repair loop** — the LLM solver receives
+   the round's `commit_deadline` and a configurable safety buffer
+   (`deadline_buffer_seconds`, default 25.0), caps each HTTP attempt timeout to
+   the remaining window, and stops retrying before the commit deadline instead
+   of missing it.
+
+The self-deployed demonstration contract disclosure and the differential
+replay disclaimer below still apply unchanged.
 
 ## Status and roadmap
 

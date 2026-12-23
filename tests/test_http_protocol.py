@@ -310,7 +310,9 @@ def test_cli_live_commit_window_default_is_360_and_sim_stays_short():
     live = parser.parse_args(["validator", "serve"])
     assert live.commit_window == 360.0
     assert live.reveal_window == 60.0
-    assert live.task == "creation"
+    # v0.6.0: live rounds default to freshly generated private contracts, never
+    # the public MysteryToken demo fixture.
+    assert live.task == "generated"
     sim = parser.parse_args(["sim"])
     assert sim.commit_window == 0.5
     assert sim.reveal_window == 0.7

@@ -9,6 +9,7 @@ from pathlib import Path
 from . import abi_matcher, anti_cheat, compiler, differential_replay, readability, scoring
 from .sequence_generator import (
     DEFAULT_SEQUENCE_SEED,
+    backdoor_types_from_metadata,
     generate_sequence,
     infer_backdoor_type,
 )
@@ -98,14 +99,19 @@ def load_or_export_original(force_recompile: bool = False) -> OriginalArtifact:
 
 def original_from_runtime_task(task: RuntimeTask, *, source: str = "") -> OriginalArtifact:
     """Build an OriginalArtifact whose original is a runtime+storage snapshot."""
+    metadata = dict(task.metadata or {})
+    if not metadata.get("backdoor_types") and not metadata.get("backdoor_type"):
+        inferred = infer_backdoor_type(task.abi)
+        if inferred != "none":
+            metadata["backdoor_type"] = inferred
     return OriginalArtifact(
         creation_bytecode="",
         deployed_bytecode=task.runtime_bytecode,
         abi=task.abi,
         selectors=abi_matcher.selectors_from_abi(task.abi),
         runtime_task=task,
-        metadata={"backdoor_type": infer_backdoor_type(task.abi)},
-        source=source,
+        metadata=metadata,
+        source=source or task.source,
         task_id=task.task_id,
     )
 
@@ -126,8 +132,11 @@ def task_audit_metadata(original: OriginalArtifact, *, sequence_seed: str | None
     the secret sequence seed and the exact derived replay scenario.
     """
     seed = sequence_seed if sequence_seed is not None else original.sequence_seed
+    backdoor_types = backdoor_types_from_metadata(original.metadata, original.abi)
     backdoor_type = str(
-        original.metadata.get("backdoor_type") or infer_backdoor_type(original.abi) or "none"
+        original.metadata.get("backdoor_type")
+        or (backdoor_types[0] if backdoor_types else infer_backdoor_type(original.abi))
+        or "none"
     )
     scenario = generate_sequence(original.abi, seed, original.metadata)
     meta = {
@@ -140,6 +149,7 @@ def task_audit_metadata(original: OriginalArtifact, *, sequence_seed: str | None
         "generator_seed": original.generator_seed,
         "sequence_seed": seed,
         "backdoor_type": backdoor_type,
+        "backdoor_types": backdoor_types,
         "metadata": dict(original.metadata),
         "scenario": scenario,
     }
@@ -178,8 +188,11 @@ def grade_source(
         abi_details = abi_matcher.f1_score(original.selectors, cand_selectors)
     abi_f1 = abi_details["f1"]
 
+    backdoor_types = backdoor_types_from_metadata(original.metadata, original.abi)
     backdoor_type = str(
-        original.metadata.get("backdoor_type") or infer_backdoor_type(original.abi) or "none"
+        original.metadata.get("backdoor_type")
+        or (backdoor_types[0] if backdoor_types else infer_backdoor_type(original.abi))
+        or "none"
     )
     active_seed = sequence_seed if sequence_seed is not None else original.sequence_seed
     scenario = generate_sequence(original.abi, active_seed, original.metadata)
@@ -189,7 +202,7 @@ def grade_source(
     revert_base = 0.0
     backdoor_ok = False
     backdoor_checks: dict = {}
-    original_has_backdoor = True
+    original_has_backdoor = bool(backdoor_types)
     runtime_integrity_ok = True
     violations = list(anti.violations)
     error = ""
@@ -201,6 +214,7 @@ def grade_source(
                 common = dict(
                     scenario=scenario,
                     backdoor_type=backdoor_type,
+                    backdoor_types=backdoor_types,
                     sequence_seed=active_seed,
                     candidate_expected_runtime=comp.deployed_bytecode,
                     candidate_immutable_references=comp.immutable_references,
@@ -253,6 +267,7 @@ def grade_source(
         backdoor_checks=backdoor_checks,
         error=error,
         runtime_integrity_ok=runtime_integrity_ok,
+        extra_selectors=list(abi_details.get("extra") or []),
     )
 
     return GradeResult(

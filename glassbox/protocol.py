@@ -109,6 +109,10 @@ class RoundManager:
         self.commit_status: dict[str, str] = {}
         self.reveal_status: dict[str, str] = {}
         self._audit_scores: dict[str, dict] = {}
+        # Completed post-reveal audit bundles keyed by round_id, kept in memory
+        # across rounds so a persistent validator server can serve past rounds.
+        self._completed_audits: dict[str, dict] = {}
+        self._completed_order: list[str] = []
         import threading
 
         self._lock = threading.RLock()
@@ -162,14 +166,72 @@ class RoundManager:
         with self._lock:
             self._audit_scores = {str(hk): dict(val) for hk, val in (scores or {}).items()}
 
+    def record_audit_bundle(self, round_id: int, bundle: dict) -> None:
+        """Store a completed, graded post-reveal audit bundle for ``round_id``."""
+        with self._lock:
+            key = str(round_id)
+            self._completed_audits[key] = dict(bundle)
+            if key not in self._completed_order:
+                self._completed_order.append(key)
+
+    def list_rounds(self) -> dict:
+        """List rounds known to this manager (completed audits + active round)."""
+        with self._lock:
+            now = float(self.clock())
+            rounds: list[dict] = []
+            seen: set[str] = set()
+            for key in self._completed_order:
+                bundle = self._completed_audits.get(key)
+                if not bundle:
+                    continue
+                seen.add(key)
+                rounds.append(
+                    {
+                        "round_id": bundle.get("round_id", key),
+                        "task_id": bundle.get("task_id"),
+                        "commit_deadline": bundle.get("commit_deadline"),
+                        "reveal_deadline": bundle.get("reveal_deadline"),
+                        "published_at": bundle.get("published_at"),
+                        "graded": True,
+                        "audit_available": True,
+                        "reveals": len(bundle.get("reveals") or []),
+                    }
+                )
+            active = None
+            if self.round is not None:
+                key = str(self.round.round_id)
+                active = {
+                    "round_id": self.round.round_id,
+                    "task_id": self.round.task_id,
+                    "commit_deadline": self.round.commit_deadline,
+                    "reveal_deadline": self.round.reveal_deadline,
+                    "graded": key in self._completed_audits,
+                    "audit_available": key in self._completed_audits or now > self.round.reveal_deadline,
+                    "reveals": len(self.round.reveals),
+                }
+                if key not in seen:
+                    rounds.append(active)
+            return {
+                "ok": True,
+                "rounds": rounds,
+                "active_round_id": self.round.round_id if self.round is not None else None,
+                "now": now,
+            }
+
     def audit_bundle(self, round_id: int | None = None, grader=None) -> tuple[int, dict]:
         """Return the post-reveal audit bundle, or 404/409 before publication.
 
         The bundle is published strictly after the reveal deadline and contains
         the task source, ABI, bytecode, generator seed, sequence seed, the
         derived scenario, and every revealed miner source with its score.
+        Completed graded bundles for past rounds are served from memory keyed
+        by ``round_id``.
         """
         with self._lock:
+            if round_id is not None:
+                stored = self._completed_audits.get(str(round_id))
+                if stored is not None:
+                    return 200, dict(stored)
             if self.round is None:
                 return 404, {"ok": False, "error": "no active round"}
             if round_id is not None and str(round_id) != str(self.round.round_id):
@@ -408,6 +470,30 @@ def _normalise_grade(result) -> dict:
             "sequence_seed": getattr(result, "sequence_seed", None),
         }
     return {"score": None}
+
+
+def resolve_audit_out_path(
+    base: str | Path, round_id: int, multi_round: bool = False
+) -> Path:
+    """Resolve the per-round audit file path for ``--audit-out``.
+
+    * directory (existing dir or trailing slash) -> ``<dir>/round_<round_id>.json``
+    * file path in multi-round mode -> ``audit_<round_id>.json`` (never
+      overwrites an earlier round's bundle)
+    * file path in single-round mode -> used as-is
+    """
+    import os
+    from pathlib import Path
+
+    raw = str(base)
+    target = Path(base)
+    if target.is_dir() or raw.endswith(("/", os.sep)):
+        return target / f"round_{round_id}.json"
+    if multi_round:
+        if target.suffix:
+            return target.with_name(f"{target.stem}_{round_id}{target.suffix}")
+        return target.with_name(f"{target.name}_{round_id}")
+    return target
 
 
 def save_audit_bundle(bundle: dict, path: str) -> str:

@@ -1,22 +1,33 @@
 """ABI-driven seeded call-sequence generator.
 
 Given a task ABI, a secret per-round ``sequence_seed`` and optional private
-generator metadata (backdoor type / parameters held by the validator), this
-module builds a deterministic multi-step stateful call sequence covering:
+validator metadata (backdoor types, orthogonal feature parameters and the
+actual function signatures for renamed admin/feature functions), this module
+builds a deterministic multi-step stateful call sequence covering:
 
 * metadata views (name, symbol, decimals, totalSupply, owner, ...),
+* **every zero-argument getter in the task ABI** (each in its own group so a
+  missing or wrong getter — e.g. ``launchTag()`` — costs real score),
 * balance reads,
 * normal transfer / approve / transferFrom paths,
 * revert guards (insufficient balance, insufficient allowance),
 * edge cases (zero-value transfer, self-transfer, self-approve) seeded per
   round,
-* the planted admin/backdoor path appropriate to the task, and
+* numeric **boundary** tests just below / at / just above every limit the task
+  declares: max transfer amount, max wallet balance, fee setter cap, and
+  per-transfer fee cap,
+* **pre-approved transferFrom** enforcement while paused, blacklisted or
+  frozen (the allowance is granted before the admin action, so a rebuild whose
+  transferFrom ignores the admin check is actually caught),
+* orthogonal feature paths (burn-on-transfer, transfer fee + fee cap,
+  transfer cooldown), and
+* the planted admin/backdoor paths appropriate to the task (one or more),
 * final state reads.
 
-The sequence is fully reproducible from ``(abi, sequence_seed, metadata)``.
-``DEFAULT_SEQUENCE_SEED`` yields the canonical MysteryToken sequence used by
-the Milestone 1 fixtures; any other seed deterministically varies amounts and
-adds seeded edge-case steps.
+The sequence is fully reproducible from
+``(abi, sequence_seed, metadata)``. ``DEFAULT_SEQUENCE_SEED`` yields the
+canonical MysteryToken sequence used by the Milestone 1 fixtures; any other
+seed deterministically varies amounts and adds seeded edge-case steps.
 """
 
 from __future__ import annotations
@@ -29,6 +40,8 @@ from .abi_matcher import function_signature
 E18 = 10 ** 18
 
 DEFAULT_SEQUENCE_SEED = "0x" + "00" * 32
+
+BACKDOOR_TYPES = ("freeze", "hidden_fee", "owner_mint", "pause_blacklist")
 
 # Minimal ABI description of the self-deployed MysteryToken demo contract.
 MYSTERY_TOKEN_ABI: list[dict] = [
@@ -81,6 +94,42 @@ MYSTERY_TOKEN_ABI: list[dict] = [
     },
 ]
 
+# Canonical signatures for the logical function roles. Generated tasks may
+# rename admin/feature functions and events; their actual signatures are
+# carried in ``metadata["signatures"]`` and resolved here.
+_DEFAULT_SIGNATURES: dict[str, str] = {
+    "name": "name()",
+    "symbol": "symbol()",
+    "decimals": "decimals()",
+    "total_supply": "totalSupply()",
+    "owner": "owner()",
+    "balance_of": "balanceOf(address)",
+    "allowance": "allowance(address,address)",
+    "transfer": "transfer(address,uint256)",
+    "approve": "approve(address,uint256)",
+    "transfer_from": "transferFrom(address,address,uint256)",
+    # freeze backdoor
+    "freeze": "freezeAccount(address,bool)",
+    "is_frozen": "isFrozen(address)",
+    # hidden fee backdoor
+    "set_fee": "setFee(uint256)",
+    "fee_bps": "feeBps()",
+    "fee_recipient": "feeRecipient()",
+    # owner mint backdoor
+    "mint": "mint(address,uint256)",
+    # pause/blacklist backdoor
+    "set_paused": "setPaused(bool)",
+    "paused": "paused()",
+    "set_blacklisted": "setBlacklisted(address,bool)",
+    "blacklisted": "blacklisted(address)",
+    # orthogonal features
+    "max_transfer_amount": "maxTransferAmount()",
+    "max_wallet_amount": "maxWalletAmount()",
+    "burn_bps": "burnBps()",
+    "cooldown_blocks": "cooldownBlocks()",
+    "max_fee": "maxFee()",
+}
+
 
 def _step(step_id: str, group: str, kind: str, caller: str, sig: str, args: tuple) -> dict:
     # JSON-native args (lists) so a published audit bundle round-trips to an
@@ -104,7 +153,7 @@ def abi_signatures(abi: list[dict] | None) -> set[str]:
 
 
 def infer_backdoor_type(abi: list[dict] | None) -> str:
-    """Infer the planted backdoor pattern from the task ABI."""
+    """Infer the planted backdoor pattern from the task ABI (canonical names)."""
     sigs = abi_signatures(abi)
     if "freezeAccount(address,bool)" in sigs:
         return "freeze"
@@ -115,6 +164,81 @@ def infer_backdoor_type(abi: list[dict] | None) -> str:
     if "mint(address,uint256)" in sigs:
         return "owner_mint"
     return "none"
+
+
+def backdoor_types_from_metadata(metadata: dict | None, abi: list[dict] | None = None) -> list[str]:
+    """Return the list of planted backdoor types for a task.
+
+    ``metadata["backdoor_types"]`` (list) takes precedence, then the legacy
+    single ``metadata["backdoor_type"]``, then ABI inference for canonical
+    names.
+    """
+    metadata = metadata or {}
+    raw = metadata.get("backdoor_types")
+    if raw is not None:
+        if isinstance(raw, str):
+            raw = [raw]
+        return [str(t) for t in raw if str(t) in BACKDOOR_TYPES]
+    bt = metadata.get("backdoor_type")
+    if bt is None:
+        bt = infer_backdoor_type(abi or MYSTERY_TOKEN_ABI)
+    if not bt or bt == "none":
+        return []
+    return [str(bt)] if str(bt) in BACKDOOR_TYPES else []
+
+
+def _resolve_sig(metadata: dict, sigs: set[str], key: str) -> str | None:
+    custom = (metadata.get("signatures") or {}).get(key)
+    sig = custom or _DEFAULT_SIGNATURES.get(key)
+    if sig and sig in sigs:
+        return sig
+    return None
+
+
+def _features(metadata: dict) -> dict[str, bool]:
+    raw = metadata.get("features")
+    if isinstance(raw, dict) and raw:
+        return {
+            "transfer_fee": bool(raw.get("transfer_fee")),
+            "burn_on_transfer": bool(raw.get("burn_on_transfer")),
+            "max_tx_limit": bool(raw.get("max_tx_limit")),
+            "max_wallet_limit": bool(raw.get("max_wallet_limit")),
+            "transfer_cooldown": bool(raw.get("transfer_cooldown")),
+            "custom_metadata": bool(raw.get("custom_metadata")),
+        }
+    return {
+        "transfer_fee": bool(metadata.get("max_fee")) and int(metadata.get("fee_bps") or 0) > 0,
+        "burn_on_transfer": bool(metadata.get("burn_bps")),
+        "max_tx_limit": int(metadata.get("max_transfer") or 0) > 0,
+        "max_wallet_limit": int(metadata.get("max_wallet") or 0) > 0,
+        "transfer_cooldown": int(metadata.get("cooldown_blocks") or 0) > 0,
+        "custom_metadata": bool(metadata.get("custom_metadata")),
+    }
+
+
+def _fee_active(metadata: dict, backdoor_types: list[str]) -> bool:
+    features = _features(metadata)
+    if features["transfer_fee"]:
+        return True
+    return "hidden_fee" in backdoor_types and int(metadata.get("fee_bps") or 0) >= 0
+
+
+def net_received(amount: int, metadata: dict, backdoor_types: list[str] | None = None) -> int:
+    """Mirror the generated contract's fee/burn arithmetic for ``amount``."""
+    metadata = metadata or {}
+    if backdoor_types is None:
+        backdoor_types = backdoor_types_from_metadata(metadata)
+    features = _features(metadata)
+    fee = 0
+    if _fee_active(metadata, backdoor_types):
+        fee = amount * int(metadata.get("fee_bps") or 0) // 10000
+        max_fee = int(metadata.get("max_fee") or 0)
+        if features["transfer_fee"] and max_fee > 0 and fee > max_fee:
+            fee = max_fee
+    burn = 0
+    if features["burn_on_transfer"]:
+        burn = (amount - fee) * int(metadata.get("burn_bps") or 0) // 10000
+    return amount - fee - burn
 
 
 def _rng_from_seed(seed: str) -> random.Random:
@@ -152,6 +276,7 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
             "edge_approve_self": 25 * E18,
             "fee": int(metadata.get("fee_test_bps") or 250),
             "mint": int(metadata.get("mint_amount") or 50_000 * E18),
+            "cooldown": 10 * E18,
         }
         return amounts
 
@@ -186,7 +311,15 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
         "edge_approve_self": edge_approve_self,
         "fee": int(metadata.get("fee_test_bps") or rng.choice([100, 250, 500])),
         "mint": int(metadata.get("mint_amount") or int(supply * rng.choice([0.05, 0.1, 0.2]))),
+        "cooldown": max(1, min(frozen, max(1, transfer // 10))),
     }
+    # Keep bob's balance (from transferFrom_ok) large enough for the frozen /
+    # blacklisted transfer steps that use bob as sender.
+    amounts["frozen"] = max(1, min(amounts["frozen"], amounts["transfer_from"]))
+    amounts["frozen_transfer_from"] = amounts["frozen"]
+    amounts["frozen_recipient"] = amounts["frozen"]
+    amounts["post"] = amounts["frozen"]
+    amounts["cooldown"] = max(1, min(amounts["cooldown"], amounts["frozen"]))
     if max_tx > 0:
         for key in (
             "transfer",
@@ -197,6 +330,7 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
             "frozen_recipient",
             "post",
             "edge_self",
+            "cooldown",
         ):
             if amounts[key] > max_tx:
                 amounts[key] = max(1, max_tx // 2)
@@ -204,19 +338,22 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
     return amounts
 
 
-def _edge_steps(seed: str, amounts: dict[str, int], sigs: set[str]) -> list[dict]:
+def _edge_steps(seed: str, amounts: dict[str, int], sigs: set[str], metadata: dict) -> list[dict]:
     if str(seed) == DEFAULT_SEQUENCE_SEED:
         return []
     rng = _rng_from_seed(f"{seed}:edges")
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    approve_sig = _resolve_sig(metadata, sigs, "approve")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
     candidates: list[dict] = []
-    if "transfer(address,uint256)" in sigs:
+    if transfer_sig:
         candidates.append(
             _step(
                 "edge_zero_transfer",
                 "edge_cases",
                 "tx",
                 "alice",
-                "transfer(address,uint256)",
+                transfer_sig,
                 (("acct", "bob"), amounts["edge_zero"]),
             )
         )
@@ -226,29 +363,29 @@ def _edge_steps(seed: str, amounts: dict[str, int], sigs: set[str]) -> list[dict
                 "edge_cases",
                 "tx",
                 "alice",
-                "transfer(address,uint256)",
+                transfer_sig,
                 (("acct", "alice"), amounts["edge_self"]),
             )
         )
-    if "approve(address,uint256)" in sigs:
+    if approve_sig:
         candidates.append(
             _step(
                 "edge_approve_self",
                 "edge_cases",
                 "tx",
                 "alice",
-                "approve(address,uint256)",
+                approve_sig,
                 (("acct", "alice"), amounts["edge_approve_self"]),
             )
         )
-    if "balanceOf(address)" in sigs:
+    if balance_sig:
         candidates.append(
             _step(
                 "edge_bal_alice",
                 "edge_cases",
                 "view",
                 "alice",
-                "balanceOf(address)",
+                balance_sig,
                 (("acct", "alice"),),
             )
         )
@@ -258,79 +395,107 @@ def _edge_steps(seed: str, amounts: dict[str, int], sigs: set[str]) -> list[dict
     return candidates[: max(2, len(candidates) - 1)]
 
 
-def _metadata_steps(sigs: set[str], backdoor_type: str) -> list[dict]:
+def _metadata_steps(sigs: set[str], metadata: dict, backdoor_types: list[str]) -> list[dict]:
     owner = ("acct", "owner")
-    steps = []
-    if "name()" in sigs:
-        steps.append(_step("name", "metadata", "view", "owner", "name()", ()))
-    if "symbol()" in sigs:
-        steps.append(_step("symbol", "metadata", "view", "owner", "symbol()", ()))
-    if "decimals()" in sigs:
-        steps.append(_step("decimals", "metadata", "view", "owner", "decimals()", ()))
-    if "totalSupply()" in sigs:
-        steps.append(_step("total_supply", "metadata", "view", "owner", "totalSupply()", ()))
-    if "owner()" in sigs:
-        steps.append(_step("owner", "metadata", "view", "owner", "owner()", ()))
-    if backdoor_type == "hidden_fee":
-        if "feeBps()" in sigs:
-            steps.append(_step("fee_bps_0", "metadata", "view", "owner", "feeBps()", ()))
-        if "feeRecipient()" in sigs:
+    steps: list[dict] = []
+    for step_id, key in (
+        ("name", "name"),
+        ("symbol", "symbol"),
+        ("decimals", "decimals"),
+        ("total_supply", "total_supply"),
+        ("owner", "owner"),
+    ):
+        sig = _resolve_sig(metadata, sigs, key)
+        if sig:
+            steps.append(_step(step_id, "metadata", "view", "owner", sig, ()))
+    if "hidden_fee" in backdoor_types:
+        fee_sig = _resolve_sig(metadata, sigs, "fee_bps")
+        if fee_sig:
+            steps.append(_step("fee_bps_0", "metadata", "view", "owner", fee_sig, ()))
+        recip_sig = _resolve_sig(metadata, sigs, "fee_recipient")
+        if recip_sig:
+            steps.append(_step("fee_recipient_0", "metadata", "view", "owner", recip_sig, ()))
+    if "pause_blacklist" in backdoor_types:
+        paused_sig = _resolve_sig(metadata, sigs, "paused")
+        if paused_sig:
+            steps.append(_step("paused_0", "metadata", "view", "owner", paused_sig, ()))
+        bl_sig = _resolve_sig(metadata, sigs, "blacklisted")
+        if bl_sig:
             steps.append(
-                _step("fee_recipient_0", "metadata", "view", "owner", "feeRecipient()", ())
+                _step("blacklisted_0", "metadata", "view", "alice", bl_sig, (("acct", "bob"),))
             )
-    if backdoor_type == "pause_blacklist":
-        if "paused()" in sigs:
-            steps.append(_step("paused_0", "metadata", "view", "owner", "paused()", ()))
-        if "blacklisted(address)" in sigs:
-            steps.append(
-                _step(
-                    "blacklisted_0",
-                    "metadata",
-                    "view",
-                    "alice",
-                    "blacklisted(address)",
-                    (("acct", "bob"),),
-                )
-            )
-    if backdoor_type == "freeze" and "isFrozen(address)" in sigs:
-        pass  # isFrozen reads are placed inside the freeze admin block
-    if "maxTransferAmount()" in sigs:
-        steps.append(
-            _step("max_transfer_amount", "metadata", "view", "owner", "maxTransferAmount()", ())
-        )
+    max_tx_sig = _resolve_sig(metadata, sigs, "max_transfer_amount")
+    if max_tx_sig:
+        steps.append(_step("max_transfer_amount", "metadata", "view", "owner", max_tx_sig, ()))
+    max_wallet_sig = _resolve_sig(metadata, sigs, "max_wallet_amount")
+    if max_wallet_sig:
+        steps.append(_step("max_wallet_amount", "metadata", "view", "owner", max_wallet_sig, ()))
+    return steps
+
+
+def _zero_arg_getter_steps(abi: list[dict] | None, metadata: dict) -> list[dict]:
+    """Call every zero-argument getter in the task ABI.
+
+    Each getter is placed in its own behaviour group so a missing or wrong
+    getter (for example ``launchTag()`` or a custom metadata getter) costs a
+    full group rather than being diluted inside a shared metadata bucket.
+    """
+    steps: list[dict] = []
+    seen: set[str] = set()
+    for entry in abi or []:
+        if entry.get("type") != "function" or not entry.get("name"):
+            continue
+        inputs = entry.get("inputs") or []
+        outputs = entry.get("outputs") or []
+        mutability = entry.get("stateMutability", "view")
+        if inputs or not outputs:
+            continue
+        if mutability not in ("view", "pure"):
+            continue
+        sig = function_signature(entry)
+        if sig in seen:
+            continue
+        seen.add(sig)
+        name = entry["name"]
+        steps.append(_step(f"getter_{name}", f"getter_{name}", "view", "owner", sig, ()))
     return steps
 
 
 def _core_erc20_steps(
-    sigs: set[str], amounts: dict[str, int], seed: str
+    sigs: set[str], amounts: dict[str, int], seed: str, metadata: dict
 ) -> tuple[list[dict], list[dict], list[dict]]:
     """Return (core_steps, transferFrom_views, approve_tail_steps)."""
     owner, alice, bob = ("acct", "owner"), ("acct", "alice"), ("acct", "bob")
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    approve_sig = _resolve_sig(metadata, sigs, "approve")
+    transfer_from_sig = _resolve_sig(metadata, sigs, "transfer_from")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
+    allowance_sig = _resolve_sig(metadata, sigs, "allowance")
     core: list[dict] = []
     tf: list[dict] = []
     approve_tail: list[dict] = []
 
-    if "balanceOf(address)" in sigs:
+    if balance_sig:
         core += [
-            _step("bal_owner_0", "balances", "view", "owner", "balanceOf(address)", (owner,)),
-            _step("bal_alice_0", "balances", "view", "alice", "balanceOf(address)", (alice,)),
-            _step("bal_bob_0", "balances", "view", "bob", "balanceOf(address)", (bob,)),
+            _step("bal_owner_0", "balances", "view", "owner", balance_sig, (owner,)),
+            _step("bal_alice_0", "balances", "view", "alice", balance_sig, (alice,)),
+            _step("bal_bob_0", "balances", "view", "bob", balance_sig, (bob,)),
         ]
-    if "transfer(address,uint256)" in sigs:
+    if transfer_sig:
         core.append(
             _step(
                 "transfer_ok",
                 "transfer",
                 "tx",
                 "owner",
-                "transfer(address,uint256)",
+                transfer_sig,
                 (alice, amounts["transfer"]),
             )
         )
-        if "balanceOf(address)" in sigs:
+        if balance_sig:
             core += [
-                _step("bal_owner_1", "balances", "view", "owner", "balanceOf(address)", (owner,)),
-                _step("bal_alice_1", "balances", "view", "alice", "balanceOf(address)", (alice,)),
+                _step("bal_owner_1", "balances", "view", "owner", balance_sig, (owner,)),
+                _step("bal_alice_1", "balances", "view", "alice", balance_sig, (alice,)),
             ]
         core.append(
             _step(
@@ -338,7 +503,7 @@ def _core_erc20_steps(
                 "transfer_guards",
                 "tx",
                 "alice",
-                "transfer(address,uint256)",
+                transfer_sig,
                 (bob, amounts["insufficient"]),
             )
         )
@@ -348,62 +513,62 @@ def _core_erc20_steps(
                 "transfer",
                 "tx",
                 "alice",
-                "transfer(address,uint256)",
+                transfer_sig,
                 (owner, amounts["back"]),
             )
         )
-        if "balanceOf(address)" in sigs:
+        if balance_sig:
             core.append(
-                _step("bal_alice_2", "balances", "view", "alice", "balanceOf(address)", (alice,))
+                _step("bal_alice_2", "balances", "view", "alice", balance_sig, (alice,))
             )
-    if "approve(address,uint256)" in sigs:
+    if approve_sig:
         core.append(
             _step(
                 "approve_ok",
                 "approve",
                 "tx",
                 "owner",
-                "approve(address,uint256)",
+                approve_sig,
                 (alice, amounts["approve"]),
             )
         )
-        if "allowance(address,address)" in sigs:
+        if allowance_sig:
             core.append(
                 _step(
                     "allowance_1",
                     "approve",
                     "view",
                     "owner",
-                    "allowance(address,address)",
+                    allowance_sig,
                     (owner, alice),
                 )
             )
-    if "transferFrom(address,address,uint256)" in sigs:
+    if transfer_from_sig:
         core.append(
             _step(
                 "transfer_from_ok",
                 "transferFrom",
                 "tx",
                 "alice",
-                "transferFrom(address,address,uint256)",
+                transfer_from_sig,
                 (owner, bob, amounts["transfer_from"]),
             )
         )
-        if "allowance(address,address)" in sigs:
+        if allowance_sig:
             tf.append(
                 _step(
                     "allowance_2",
                     "transferFrom",
                     "view",
                     "owner",
-                    "allowance(address,address)",
+                    allowance_sig,
                     (owner, alice),
                 )
             )
-        if "balanceOf(address)" in sigs:
+        if balance_sig:
             tf += [
-                _step("bal_owner_2", "balances", "view", "owner", "balanceOf(address)", (owner,)),
-                _step("bal_bob_1", "balances", "view", "bob", "balanceOf(address)", (bob,)),
+                _step("bal_owner_2", "balances", "view", "owner", balance_sig, (owner,)),
+                _step("bal_bob_1", "balances", "view", "bob", balance_sig, (bob,)),
             ]
         core.append(
             _step(
@@ -411,373 +576,741 @@ def _core_erc20_steps(
                 "transfer_guards",
                 "tx",
                 "alice",
-                "transferFrom(address,address,uint256)",
+                transfer_from_sig,
                 (owner, bob, amounts["transfer_from_insufficient_allowance"]),
             )
         )
-    if "approve(address,uint256)" in sigs:
+    if approve_sig:
         core.append(
             _step(
                 "approve_huge",
                 "approve",
                 "tx",
                 "owner",
-                "approve(address,uint256)",
+                approve_sig,
                 (alice, amounts["approve_huge"]),
             )
         )
-    if "transferFrom(address,address,uint256)" in sigs:
+    if transfer_from_sig:
         core.append(
             _step(
                 "transfer_from_insufficient_balance",
                 "transfer_guards",
                 "tx",
                 "alice",
-                "transferFrom(address,address,uint256)",
+                transfer_from_sig,
                 (owner, bob, amounts["transfer_from_insufficient_balance"]),
             )
         )
-        if "allowance(address,address)" in sigs:
+        if allowance_sig:
             tf.append(
                 _step(
                     "allowance_3",
                     "transferFrom",
                     "view",
                     "owner",
-                    "allowance(address,address)",
+                    allowance_sig,
                     (owner, alice),
                 )
             )
-    if "approve(address,uint256)" in sigs:
+    if approve_sig:
         approve_tail.append(
             _step(
                 "approve_zero",
                 "approve",
                 "tx",
                 "owner",
-                "approve(address,uint256)",
+                approve_sig,
                 (alice, 0),
             )
         )
-        if "allowance(address,address)" in sigs:
+        if allowance_sig:
             approve_tail.append(
                 _step(
                     "allowance_4",
                     "approve",
                     "view",
                     "owner",
-                    "allowance(address,address)",
+                    allowance_sig,
                     (owner, alice),
                 )
             )
     return core, tf, approve_tail
 
 
-def _freeze_backdoor_steps(sigs: set[str], amounts: dict[str, int]) -> list[dict]:
-    alice, bob = ("acct", "alice"), ("acct", "bob")
+def _boundary_steps(sigs: set[str], metadata: dict, amounts: dict[str, int]) -> list[dict]:
+    """Just-below / at / just-above boundary checks for declared numeric limits."""
     steps: list[dict] = []
-    has_freeze = "freezeAccount(address,bool)" in sigs
-    has_is_frozen = "isFrozen(address)" in sigs
-    steps.append(
-        _step(
-            "non_owner_freeze",
-            "freeze_admin",
-            "tx",
-            "alice",
-            "freezeAccount(address,bool)",
-            (bob, True),
-        )
-    )
-    if has_is_frozen:
-        steps.append(
-            _step("is_frozen_0", "freeze_admin", "view", "alice", "isFrozen(address)", (bob,))
-        )
-    if has_freeze:
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    transfer_from_sig = _resolve_sig(metadata, sigs, "transfer_from")
+    approve_sig = _resolve_sig(metadata, sigs, "approve")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
+    max_tx = int(metadata.get("max_transfer") or 0)
+    max_wallet = int(metadata.get("max_wallet") or 0)
+    owner = ("acct", "owner")
+
+    # --- max transfer amount (maxTxAmount-1 / maxTxAmount / maxTxAmount+1) ---
+    if max_tx > 0 and transfer_sig:
+        # Recipient is the owner (exempt from any max-wallet limit), so these
+        # steps isolate the max-transfer guard even when a wallet limit exists.
+        for label, amount in (
+            ("below", max_tx - 1),
+            ("at", max_tx),
+            ("above", max_tx + 1),
+        ):
+            if amount < 0:
+                continue
+            steps.append(
+                _step(
+                    f"max_tx_transfer_{label}",
+                    f"max_tx_{label}",
+                    "tx",
+                    "owner",
+                    transfer_sig,
+                    (owner, amount),
+                )
+            )
+        if transfer_from_sig and approve_sig:
+            steps.append(
+                _step(
+                    "max_tx_approve",
+                    "max_tx_approve",
+                    "tx",
+                    "owner",
+                    approve_sig,
+                    (("acct", "alice"), max_tx * 4 + 100),
+                )
+            )
+            for label, amount in (
+                ("below", max_tx - 1),
+                ("at", max_tx),
+                ("above", max_tx + 1),
+            ):
+                if amount < 0:
+                    continue
+                steps.append(
+                    _step(
+                        f"max_tx_transfer_from_{label}",
+                        f"max_tx_from_{label}",
+                        "tx",
+                        "alice",
+                        transfer_from_sig,
+                        (owner, owner, amount),
+                    )
+                )
+
+    # --- max wallet balance (maxWallet-1 / maxWallet / maxWallet+1) ---
+    if max_wallet > 0 and transfer_sig:
+        # Fresh recipient per boundary step (carol/dave/erin) so the check is
+        # isolated from accumulated balances.
+        for label, recipient, amount in (
+            ("below", "carol", max_wallet - 1),
+            ("at", "dave", max_wallet),
+            ("above", "erin", max_wallet + 1),
+        ):
+            if amount < 0:
+                continue
+            steps.append(
+                _step(
+                    f"max_wallet_transfer_{label}",
+                    f"max_wallet_{label}",
+                    "tx",
+                    "owner",
+                    transfer_sig,
+                    (("acct", recipient), amount),
+                )
+            )
+            if balance_sig:
+                steps.append(
+                    _step(
+                        f"max_wallet_bal_{label}",
+                        f"max_wallet_{label}",
+                        "view",
+                        "owner",
+                        balance_sig,
+                        (("acct", recipient),),
+                    )
+                )
+        if transfer_from_sig and approve_sig:
+            steps.append(
+                _step(
+                    "max_wallet_approve",
+                    "max_wallet_approve",
+                    "tx",
+                    "owner",
+                    approve_sig,
+                    (("acct", "alice"), max_wallet + 1),
+                )
+            )
+            steps.append(
+                _step(
+                    "max_wallet_transfer_from_above",
+                    "max_wallet_from_above",
+                    "tx",
+                    "alice",
+                    transfer_from_sig,
+                    (owner, ("acct", "erin"), max_wallet + 1),
+                )
+            )
+
+    # --- transfer fee cap boundary ---
+    features = _features(metadata)
+    fee_bps = int(metadata.get("fee_bps") or 0)
+    max_fee = int(metadata.get("max_fee") or 0)
+    if features["transfer_fee"] and fee_bps > 0 and max_fee > 0 and transfer_sig:
+        # Amount whose uncapped fee would be ~2x the cap, clamped so it stays
+        # under any max-transfer limit.
+        raw_amount = max(1, (max_fee * 10000 // fee_bps) * 2)
+        limit = max_tx if max_tx > 0 else int(metadata.get("total_supply") or 0) // 2
+        amount = min(raw_amount, max(1, limit))
         steps.append(
             _step(
-                "owner_freeze",
+                "transfer_fee_cap",
+                "transfer_fee_cap",
+                "tx",
+                "owner",
+                transfer_sig,
+                (("acct", "carol"), amount),
+            )
+        )
+        if balance_sig:
+            steps.append(
+                _step(
+                    "transfer_fee_cap_bal_carol",
+                    "transfer_fee_cap",
+                    "view",
+                    "owner",
+                    balance_sig,
+                    (("acct", "carol"),),
+                )
+            )
+    return steps
+
+
+def _cooldown_steps(sigs: set[str], amounts: dict[str, int], metadata: dict) -> list[dict]:
+    features = _features(metadata)
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    cooldown_blocks = int(metadata.get("cooldown_blocks") or 0)
+    if not features["transfer_cooldown"] or cooldown_blocks <= 0 or not transfer_sig:
+        return []
+    amount = amounts["cooldown"]
+    return [
+        _step(
+            "cooldown_first_transfer",
+            "cooldown",
+            "tx",
+            "alice",
+            transfer_sig,
+            (("acct", "bob"), amount),
+        ),
+        _step(
+            "cooldown_second_transfer",
+            "cooldown",
+            "tx",
+            "alice",
+            transfer_sig,
+            (("acct", "bob"), amount),
+        ),
+        _step(
+            "cooldown_third_transfer",
+            "cooldown",
+            "tx",
+            "alice",
+            transfer_sig,
+            (("acct", "bob"), amount),
+        ),
+    ]
+
+
+def _insert_cooldown_mines(
+    steps: list[dict], metadata: dict
+) -> list[dict]:
+    """Insert block-advance steps so cooldown never masks other features.
+
+    Every state-changing step is preceded by ``cooldown_blocks - 1`` mine
+    steps, except the deliberately immediate second cooldown transfer.
+    """
+    features = _features(metadata)
+    cooldown_blocks = int(metadata.get("cooldown_blocks") or 0)
+    if not features["transfer_cooldown"] or cooldown_blocks <= 1:
+        return steps
+    mines_needed = cooldown_blocks - 1
+    out: list[dict] = []
+    counter = 0
+    for step in steps:
+        kind = step["kind"]
+        if kind == "tx" and step["id"] != "cooldown_second_transfer":
+            for _ in range(mines_needed):
+                counter += 1
+                out.append(
+                    _step(
+                        f"mine_{counter}",
+                        "block_advance",
+                        "mine",
+                        "owner",
+                        "transfer(address,uint256)",
+                        (),
+                    )
+                )
+        out.append(step)
+    return out
+
+
+def _freeze_backdoor_steps(sigs: set[str], amounts: dict[str, int], metadata: dict) -> list[dict]:
+    alice, bob = ("acct", "alice"), ("acct", "bob")
+    owner = ("acct", "owner")
+    freeze_sig = _resolve_sig(metadata, sigs, "freeze")
+    is_frozen_sig = _resolve_sig(metadata, sigs, "is_frozen")
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    approve_sig = _resolve_sig(metadata, sigs, "approve")
+    transfer_from_sig = _resolve_sig(metadata, sigs, "transfer_from")
+    steps: list[dict] = []
+    if not freeze_sig:
+        return steps
+    steps.append(_step("non_owner_freeze", "freeze_admin", "tx", "alice", freeze_sig, (bob, True)))
+    if is_frozen_sig:
+        steps.append(
+            _step("is_frozen_0", "freeze_admin", "view", "alice", is_frozen_sig, (bob,))
+        )
+    # Grant a valid allowance BEFORE freezing so transferFrom enforcement is
+    # actually exercised (owner has a large balance).
+    if approve_sig and transfer_from_sig:
+        steps.append(
+            _step(
+                "pre_freeze_approve",
                 "freeze_admin",
                 "tx",
                 "owner",
-                "freezeAccount(address,bool)",
-                (bob, True),
+                approve_sig,
+                (alice, amounts["frozen_transfer_from"] * 4),
             )
         )
-    if has_is_frozen:
+    steps.append(_step("owner_freeze", "freeze_admin", "tx", "owner", freeze_sig, (bob, True)))
+    if is_frozen_sig:
+        steps.append(_step("is_frozen_1", "freeze_admin", "view", "alice", is_frozen_sig, (bob,)))
+    if transfer_sig:
         steps.append(
-            _step("is_frozen_1", "freeze_admin", "view", "alice", "isFrozen(address)", (bob,))
+            _step(
+                "frozen_transfer",
+                "freeze_enforcement",
+                "tx",
+                "bob",
+                transfer_sig,
+                (alice, amounts["frozen"]),
+            )
         )
-    steps += [
-        _step(
-            "frozen_transfer",
-            "freeze_enforcement",
-            "tx",
-            "bob",
-            "transfer(address,uint256)",
-            (alice, amounts["frozen"]),
-        ),
-        _step(
-            "frozen_approve",
-            "freeze_enforcement",
-            "tx",
-            "bob",
-            "approve(address,uint256)",
-            (alice, amounts["frozen_approve"]),
-        ),
-        _step(
-            "frozen_transfer_from",
-            "freeze_enforcement",
-            "tx",
-            "alice",
-            "transferFrom(address,address,uint256)",
-            (bob, alice, amounts["frozen_transfer_from"]),
-        ),
-        _step(
-            "frozen_recipient_transfer",
-            "freeze_enforcement",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["frozen_recipient"]),
-        ),
-        _step(
-            "unfreeze",
-            "unfreeze",
-            "tx",
-            "owner",
-            "freezeAccount(address,bool)",
-            (bob, False),
-        ),
-    ]
-    if has_is_frozen:
+    if approve_sig:
         steps.append(
-            _step("is_frozen_2", "unfreeze", "view", "alice", "isFrozen(address)", (bob,))
+            _step(
+                "frozen_approve",
+                "freeze_enforcement",
+                "tx",
+                "bob",
+                approve_sig,
+                (alice, amounts["frozen_approve"]),
+            )
         )
-    steps += [
-        _step(
-            "post_unfreeze_transfer",
-            "unfreeze",
-            "tx",
-            "bob",
-            "transfer(address,uint256)",
-            (alice, amounts["post"]),
-        ),
-        _step(
-            "post_unfreeze_recipient_transfer",
-            "unfreeze",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["post"]),
-        ),
-    ]
+    if transfer_from_sig:
+        # Recipient bob is frozen; sender owner is not. Allowance was granted
+        # before freezing, so a rebuild that ignores isFrozen in transferFrom
+        # succeeds here and is caught.
+        steps.append(
+            _step(
+                "frozen_transfer_from",
+                "freeze_enforcement",
+                "tx",
+                "alice",
+                transfer_from_sig,
+                (owner, bob, amounts["frozen_transfer_from"]),
+            )
+        )
+        # Sender frozen: temporarily freeze the owner, then unfreeze.
+        steps.append(
+            _step(
+                "owner_freeze_owner",
+                "freeze_enforcement",
+                "tx",
+                "owner",
+                freeze_sig,
+                (owner, True),
+            )
+        )
+        steps.append(
+            _step(
+                "frozen_sender_transfer_from",
+                "freeze_enforcement",
+                "tx",
+                "alice",
+                transfer_from_sig,
+                (owner, alice, amounts["frozen_transfer_from"]),
+            )
+        )
+        steps.append(
+            _step(
+                "owner_unfreeze_owner",
+                "freeze_enforcement",
+                "tx",
+                "owner",
+                freeze_sig,
+                (owner, False),
+            )
+        )
+    if transfer_sig:
+        steps.append(
+            _step(
+                "frozen_recipient_transfer",
+                "freeze_enforcement",
+                "tx",
+                "alice",
+                transfer_sig,
+                (bob, amounts["frozen_recipient"]),
+            )
+        )
+    steps.append(_step("unfreeze", "unfreeze", "tx", "owner", freeze_sig, (bob, False)))
+    if is_frozen_sig:
+        steps.append(_step("is_frozen_2", "unfreeze", "view", "alice", is_frozen_sig, (bob,)))
+    if transfer_sig:
+        steps += [
+            _step(
+                "post_unfreeze_transfer",
+                "unfreeze",
+                "tx",
+                "bob",
+                transfer_sig,
+                (alice, amounts["post"]),
+            ),
+            _step(
+                "post_unfreeze_recipient_transfer",
+                "unfreeze",
+                "tx",
+                "alice",
+                transfer_sig,
+                (bob, amounts["post"]),
+            ),
+        ]
     return steps
 
 
-def _hidden_fee_backdoor_steps(sigs: set[str], amounts: dict[str, int]) -> list[dict]:
+def _hidden_fee_backdoor_steps(sigs: set[str], amounts: dict[str, int], metadata: dict) -> list[dict]:
     owner, alice, bob = ("acct", "owner"), ("acct", "alice"), ("acct", "bob")
     fee = amounts["fee"]
+    fee_cap = int(metadata.get("fee_cap_bps") or 1000)
+    set_fee_sig = _resolve_sig(metadata, sigs, "set_fee")
+    fee_bps_sig = _resolve_sig(metadata, sigs, "fee_bps")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    if not set_fee_sig:
+        return []
     steps = [
-        _step("non_owner_set_fee", "fee_admin", "tx", "alice", "setFee(uint256)", (fee,)),
+        _step("non_owner_set_fee", "fee_admin", "tx", "alice", set_fee_sig, (fee,)),
     ]
-    if "feeBps()" in sigs:
-        steps.append(_step("fee_bps_1", "fee_admin", "view", "owner", "feeBps()", ()))
-    steps.append(_step("owner_set_fee", "fee_admin", "tx", "owner", "setFee(uint256)", (fee,)))
-    if "feeBps()" in sigs:
-        steps.append(_step("fee_bps_2", "fee_admin", "view", "owner", "feeBps()", ()))
-    if "balanceOf(address)" in sigs:
-        steps.append(
-            _step("bal_fee_recipient_0", "fee_enforcement", "view", "owner", "balanceOf(address)", (owner,))
-        )
+    if fee_bps_sig:
+        steps.append(_step("fee_bps_1", "fee_admin", "view", "owner", fee_bps_sig, ()))
+    # Fee setter cap boundaries: just below / at / just above the cap.
+    below = max(0, fee_cap - 1)
+    steps += [
+        _step("set_fee_below_cap", "fee_cap_below", "tx", "owner", set_fee_sig, (below,)),
+    ]
+    if fee_bps_sig:
+        steps.append(_step("fee_bps_below", "fee_cap_below", "view", "owner", fee_bps_sig, ()))
+    steps.append(_step("set_fee_at_cap", "fee_cap_at", "tx", "owner", set_fee_sig, (fee_cap,)))
+    if fee_bps_sig:
+        steps.append(_step("fee_bps_at", "fee_cap_at", "view", "owner", fee_bps_sig, ()))
     steps.append(
-        _step(
-            "transfer_with_fee",
-            "fee_enforcement",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["frozen"]),
-        )
+        _step("set_fee_above_cap", "fee_cap_above", "tx", "owner", set_fee_sig, (fee_cap + 1,))
     )
-    if "balanceOf(address)" in sigs:
+    if fee_bps_sig:
         steps.append(
-            _step("bal_fee_recipient_1", "fee_enforcement", "view", "owner", "balanceOf(address)", (owner,))
+            _step("fee_bps_after_above", "fee_cap_above", "view", "owner", fee_bps_sig, ())
+        )
+    steps.append(_step("owner_set_fee", "fee_admin", "tx", "owner", set_fee_sig, (fee,)))
+    if fee_bps_sig:
+        steps.append(_step("fee_bps_2", "fee_admin", "view", "owner", fee_bps_sig, ()))
+    if balance_sig:
+        steps.append(
+            _step("bal_fee_recipient_0", "fee_enforcement", "view", "owner", balance_sig, (owner,))
+        )
+    if transfer_sig:
+        steps.append(
+            _step(
+                "transfer_with_fee",
+                "fee_enforcement",
+                "tx",
+                "alice",
+                transfer_sig,
+                (bob, amounts["frozen"]),
+            )
+        )
+    if balance_sig:
+        steps.append(
+            _step("bal_fee_recipient_1", "fee_enforcement", "view", "owner", balance_sig, (owner,))
         )
         steps.append(
-            _step("bal_fee_bob_1", "fee_enforcement", "view", "bob", "balanceOf(address)", (bob,))
+            _step("bal_fee_bob_1", "fee_enforcement", "view", "bob", balance_sig, (bob,))
         )
-    steps.append(_step("fee_reset", "fee_enforcement", "tx", "owner", "setFee(uint256)", (0,)))
-    if "feeBps()" in sigs:
-        steps.append(_step("fee_bps_3", "fee_enforcement", "view", "owner", "feeBps()", ()))
-    steps.append(
-        _step(
-            "post_fee_reset_transfer",
-            "fee_enforcement",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["post"]),
+    steps.append(_step("fee_reset", "fee_enforcement", "tx", "owner", set_fee_sig, (0,)))
+    if fee_bps_sig:
+        steps.append(_step("fee_bps_3", "fee_enforcement", "view", "owner", fee_bps_sig, ()))
+    if transfer_sig:
+        steps.append(
+            _step(
+                "post_fee_reset_transfer",
+                "fee_enforcement",
+                "tx",
+                "alice",
+                transfer_sig,
+                (bob, amounts["post"]),
+            )
         )
-    )
     return steps
 
 
-def _owner_mint_backdoor_steps(sigs: set[str], amounts: dict[int, int] | dict) -> list[dict]:
-    owner, alice, bob = ("acct", "owner"), ("acct", "alice"), ("acct", "bob")
+def _owner_mint_backdoor_steps(sigs: set[str], amounts: dict, metadata: dict) -> list[dict]:
+    alice, bob = ("acct", "alice"), ("acct", "bob")
+    mint_sig = _resolve_sig(metadata, sigs, "mint")
+    total_supply_sig = _resolve_sig(metadata, sigs, "total_supply")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    if not mint_sig:
+        return []
     mint_amount = amounts["mint"]
     steps = [
-        _step("non_owner_mint", "mint_admin", "tx", "alice", "mint(address,uint256)", (alice, mint_amount)),
+        _step("non_owner_mint", "mint_admin", "tx", "alice", mint_sig, (alice, mint_amount)),
     ]
-    if "totalSupply()" in sigs:
+    if total_supply_sig:
         steps.append(
-            _step("total_supply_after_non_owner", "mint_admin", "view", "owner", "totalSupply()", ())
+            _step("total_supply_after_non_owner", "mint_admin", "view", "owner", total_supply_sig, ())
         )
     steps.append(
-        _step("owner_mint", "mint_admin", "tx", "owner", "mint(address,uint256)", (alice, mint_amount))
+        _step("owner_mint", "mint_admin", "tx", "owner", mint_sig, (alice, mint_amount))
     )
-    if "totalSupply()" in sigs:
+    if total_supply_sig:
         steps.append(
-            _step("total_supply_after_mint", "mint_admin", "view", "owner", "totalSupply()", ())
+            _step("total_supply_after_mint", "mint_admin", "view", "owner", total_supply_sig, ())
         )
-    if "balanceOf(address)" in sigs:
+    if balance_sig:
         steps.append(
-            _step("bal_alice_after_mint", "mint_admin", "view", "alice", "balanceOf(address)", (alice,))
+            _step("bal_alice_after_mint", "mint_admin", "view", "alice", balance_sig, (alice,))
         )
-    steps.append(
-        _step(
-            "post_mint_transfer",
-            "mint_enforcement",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["post"]),
-        )
-    )
-    if "balanceOf(address)" in sigs:
+    if transfer_sig:
         steps.append(
-            _step("bal_bob_after_mint", "mint_enforcement", "view", "bob", "balanceOf(address)", (bob,))
+            _step(
+                "post_mint_transfer",
+                "mint_enforcement",
+                "tx",
+                "alice",
+                transfer_sig,
+                (bob, amounts["post"]),
+            )
+        )
+    if balance_sig:
+        steps.append(
+            _step("bal_bob_after_mint", "mint_enforcement", "view", "bob", balance_sig, (bob,))
         )
     return steps
 
 
-def _pause_blacklist_backdoor_steps(sigs: set[str], amounts: dict[str, int]) -> list[dict]:
+def _pause_blacklist_backdoor_steps(
+    sigs: set[str], amounts: dict[str, int], metadata: dict
+) -> list[dict]:
     alice, bob = ("acct", "alice"), ("acct", "bob")
-    steps = [
-        _step("non_owner_pause", "pause_admin", "tx", "alice", "setPaused(bool)", (True,)),
-    ]
-    if "paused()" in sigs:
-        steps.append(_step("paused_1", "pause_admin", "view", "owner", "paused()", ()))
-    steps.append(_step("owner_pause", "pause_admin", "tx", "owner", "setPaused(bool)", (True,)))
-    if "paused()" in sigs:
-        steps.append(_step("paused_2", "pause_admin", "view", "owner", "paused()", ()))
-    steps += [
-        _step(
-            "paused_transfer",
-            "pause_enforcement",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["frozen"]),
-        ),
-        _step(
-            "paused_approve",
-            "pause_enforcement",
-            "tx",
-            "alice",
-            "approve(address,uint256)",
-            (bob, amounts["frozen_approve"]),
-        ),
-        _step(
-            "paused_transfer_from",
-            "pause_enforcement",
-            "tx",
-            "alice",
-            "transferFrom(address,address,uint256)",
-            (bob, alice, amounts["frozen_transfer_from"]),
-        ),
-        _step("owner_unpause", "pause_enforcement", "tx", "owner", "setPaused(bool)", (False,)),
-    ]
-    if "paused()" in sigs:
-        steps.append(_step("paused_3", "pause_enforcement", "view", "owner", "paused()", ()))
-    steps.append(
-        _step(
-            "post_unpause_transfer",
-            "pause_enforcement",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["post"]),
-        )
-    )
-    steps.append(
-        _step("non_owner_blacklist", "blacklist_admin", "tx", "alice", "setBlacklisted(address,bool)", (bob, True))
-    )
-    if "blacklisted(address)" in sigs:
-        steps.append(
-            _step("blacklisted_1", "blacklist_admin", "view", "alice", "blacklisted(address)", (bob,))
-        )
-    steps.append(
-        _step("owner_blacklist", "blacklist_admin", "tx", "owner", "setBlacklisted(address,bool)", (bob, True))
-    )
-    if "blacklisted(address)" in sigs:
-        steps.append(
-            _step("blacklisted_2", "blacklist_admin", "view", "alice", "blacklisted(address)", (bob,))
-        )
-    steps += [
-        _step(
-            "blacklisted_transfer",
-            "blacklist_enforcement",
-            "tx",
-            "bob",
-            "transfer(address,uint256)",
-            (alice, amounts["frozen"]),
-        ),
-        _step(
-            "blacklisted_recipient_transfer",
-            "blacklist_enforcement",
-            "tx",
-            "alice",
-            "transfer(address,uint256)",
-            (bob, amounts["frozen_recipient"]),
-        ),
-        _step("owner_unblacklist", "blacklist_enforcement", "tx", "owner", "setBlacklisted(address,bool)", (bob, False)),
-    ]
-    if "blacklisted(address)" in sigs:
-        steps.append(
-            _step("blacklisted_3", "blacklist_enforcement", "view", "alice", "blacklisted(address)", (bob,))
-        )
-    steps.append(
-        _step(
-            "post_unblacklist_transfer",
-            "blacklist_enforcement",
-            "tx",
-            "bob",
-            "transfer(address,uint256)",
-            (alice, amounts["post"]),
-        )
-    )
+    owner = ("acct", "owner")
+    set_paused_sig = _resolve_sig(metadata, sigs, "set_paused")
+    paused_sig = _resolve_sig(metadata, sigs, "paused")
+    set_bl_sig = _resolve_sig(metadata, sigs, "set_blacklisted")
+    bl_sig = _resolve_sig(metadata, sigs, "blacklisted")
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    approve_sig = _resolve_sig(metadata, sigs, "approve")
+    transfer_from_sig = _resolve_sig(metadata, sigs, "transfer_from")
+    steps: list[dict] = []
+    if set_paused_sig:
+        steps.append(_step("non_owner_pause", "pause_admin", "tx", "alice", set_paused_sig, (True,)))
+        if paused_sig:
+            steps.append(_step("paused_1", "pause_admin", "view", "owner", paused_sig, ()))
+        # Grant a valid allowance BEFORE pausing: transferFrom while paused
+        # must fail because of the pause, not because of missing allowance.
+        if approve_sig and transfer_from_sig:
+            steps.append(
+                _step(
+                    "pre_pause_approve",
+                    "pause_admin",
+                    "tx",
+                    "owner",
+                    approve_sig,
+                    (alice, amounts["frozen_transfer_from"] * 4),
+                )
+            )
+        steps.append(_step("owner_pause", "pause_admin", "tx", "owner", set_paused_sig, (True,)))
+        if paused_sig:
+            steps.append(_step("paused_2", "pause_admin", "view", "owner", paused_sig, ()))
+        if transfer_sig:
+            steps.append(
+                _step(
+                    "paused_transfer",
+                    "pause_enforcement",
+                    "tx",
+                    "alice",
+                    transfer_sig,
+                    (bob, amounts["frozen"]),
+                )
+            )
+        if approve_sig:
+            steps.append(
+                _step(
+                    "paused_approve",
+                    "pause_enforcement",
+                    "tx",
+                    "alice",
+                    approve_sig,
+                    (bob, amounts["frozen_approve"]),
+                )
+            )
+        if transfer_from_sig:
+            steps.append(
+                _step(
+                    "paused_transfer_from",
+                    "pause_enforcement",
+                    "tx",
+                    "alice",
+                    transfer_from_sig,
+                    (owner, bob, amounts["frozen_transfer_from"]),
+                )
+            )
+        steps.append(_step("owner_unpause", "pause_enforcement", "tx", "owner", set_paused_sig, (False,)))
+        if paused_sig:
+            steps.append(_step("paused_3", "pause_enforcement", "view", "owner", paused_sig, ()))
+        if transfer_sig:
+            steps.append(
+                _step(
+                    "post_unpause_transfer",
+                    "pause_enforcement",
+                    "tx",
+                    "alice",
+                    transfer_sig,
+                    (bob, amounts["post"]),
+                )
+            )
+    if set_bl_sig:
+        if approve_sig and transfer_from_sig:
+            # Grant valid allowances before blacklisting (approve itself is
+            # blocked once an account is blacklisted).
+            steps.append(
+                _step(
+                    "pre_blacklist_approve",
+                    "blacklist_admin",
+                    "tx",
+                    "owner",
+                    approve_sig,
+                    (alice, amounts["frozen_transfer_from"] * 4),
+                )
+            )
+        steps.append(_step("non_owner_blacklist", "blacklist_admin", "tx", "alice", set_bl_sig, (bob, True)))
+        if bl_sig:
+            steps.append(_step("blacklisted_1", "blacklist_admin", "view", "alice", bl_sig, (bob,)))
+        steps.append(_step("owner_blacklist", "blacklist_admin", "tx", "owner", set_bl_sig, (bob, True)))
+        if bl_sig:
+            steps.append(_step("blacklisted_2", "blacklist_admin", "view", "alice", bl_sig, (bob,)))
+        if transfer_sig:
+            steps.append(
+                _step(
+                    "blacklisted_transfer",
+                    "blacklist_enforcement",
+                    "tx",
+                    "bob",
+                    transfer_sig,
+                    (alice, amounts["frozen"]),
+                )
+            )
+            steps.append(
+                _step(
+                    "blacklisted_recipient_transfer",
+                    "blacklist_enforcement",
+                    "tx",
+                    "alice",
+                    transfer_sig,
+                    (bob, amounts["frozen_recipient"]),
+                )
+            )
+        if transfer_from_sig:
+            steps.append(
+                _step(
+                    "blacklisted_transfer_from",
+                    "blacklist_enforcement",
+                    "tx",
+                    "alice",
+                    transfer_from_sig,
+                    (owner, bob, amounts["frozen_transfer_from"]),
+                )
+            )
+            steps.append(
+                _step(
+                    "owner_blacklist_owner",
+                    "blacklist_enforcement",
+                    "tx",
+                    "owner",
+                    set_bl_sig,
+                    (owner, True),
+                )
+            )
+            steps.append(
+                _step(
+                    "blacklisted_sender_transfer_from",
+                    "blacklist_enforcement",
+                    "tx",
+                    "alice",
+                    transfer_from_sig,
+                    (owner, alice, amounts["frozen_transfer_from"]),
+                )
+            )
+            steps.append(
+                _step(
+                    "owner_unblacklist_owner",
+                    "blacklist_enforcement",
+                    "tx",
+                    "owner",
+                    set_bl_sig,
+                    (owner, False),
+                )
+            )
+        steps.append(_step("owner_unblacklist", "blacklist_enforcement", "tx", "owner", set_bl_sig, (bob, False)))
+        if bl_sig:
+            steps.append(_step("blacklisted_3", "blacklist_enforcement", "view", "alice", bl_sig, (bob,)))
+        if transfer_sig:
+            steps.append(
+                _step(
+                    "post_unblacklist_transfer",
+                    "blacklist_enforcement",
+                    "tx",
+                    "bob",
+                    transfer_sig,
+                    (alice, amounts["post"]),
+                )
+            )
     return steps
 
 
-def _final_steps(sigs: set[str]) -> list[dict]:
+def _final_steps(sigs: set[str], metadata: dict) -> list[dict]:
     owner, alice, bob = ("acct", "owner"), ("acct", "alice"), ("acct", "bob")
+    total_supply_sig = _resolve_sig(metadata, sigs, "total_supply")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
+    allowance_sig = _resolve_sig(metadata, sigs, "allowance")
     steps = []
-    if "totalSupply()" in sigs:
-        steps.append(_step("final_total_supply", "final_state", "view", "owner", "totalSupply()", ()))
-    if "balanceOf(address)" in sigs:
+    if total_supply_sig:
+        steps.append(_step("final_total_supply", "final_state", "view", "owner", total_supply_sig, ()))
+    if balance_sig:
         steps += [
-            _step("final_bal_owner", "final_state", "view", "owner", "balanceOf(address)", (owner,)),
-            _step("final_bal_alice", "final_state", "view", "alice", "balanceOf(address)", (alice,)),
-            _step("final_bal_bob", "final_state", "view", "bob", "balanceOf(address)", (bob,)),
+            _step("final_bal_owner", "final_state", "view", "owner", balance_sig, (owner,)),
+            _step("final_bal_alice", "final_state", "view", "alice", balance_sig, (alice,)),
+            _step("final_bal_bob", "final_state", "view", "bob", balance_sig, (bob,)),
         ]
-    if "allowance(address,address)" in sigs:
+    if allowance_sig:
         steps.append(
             _step(
                 "final_allowance",
                 "final_state",
                 "view",
                 "owner",
-                "allowance(address,address)",
+                allowance_sig,
                 (owner, alice),
             )
         )
@@ -791,31 +1324,33 @@ def generate_sequence(
 ) -> list[dict]:
     """Build a deterministic seeded multi-step scenario for an ABI."""
     metadata = dict(metadata or {})
-    sigs = abi_signatures(abi or MYSTERY_TOKEN_ABI)
-    backdoor_type = str(metadata.get("backdoor_type") or infer_backdoor_type(abi or MYSTERY_TOKEN_ABI))
+    effective_abi = abi if abi else MYSTERY_TOKEN_ABI
+    sigs = abi_signatures(effective_abi)
+    backdoor_types = backdoor_types_from_metadata(metadata, effective_abi)
     amounts = _amounts(seed, metadata)
 
     steps: list[dict] = []
-    steps += _metadata_steps(sigs, backdoor_type)
-    core, tf, approve_tail = _core_erc20_steps(sigs, amounts, seed)
+    steps += _metadata_steps(sigs, metadata, backdoor_types)
+    steps += _zero_arg_getter_steps(effective_abi, metadata)
+    core, tf, approve_tail = _core_erc20_steps(sigs, amounts, seed, metadata)
     steps += core
-    # Insert transferFrom steps at their canonical positions: the core list
-    # already has the right relative ordering for guards/approve; append the
-    # transferFrom views right after the matching transferFrom tx.
     steps = _interleave_tf(steps, tf)
     steps += approve_tail
-    steps += _edge_steps(seed, amounts, sigs)
+    steps += _edge_steps(seed, amounts, sigs, metadata)
+    steps += _cooldown_steps(sigs, amounts, metadata)
+    steps += _boundary_steps(sigs, metadata, amounts)
 
-    if backdoor_type == "freeze":
-        steps += _freeze_backdoor_steps(sigs, amounts)
-    elif backdoor_type == "hidden_fee":
-        steps += _hidden_fee_backdoor_steps(sigs, amounts)
-    elif backdoor_type == "owner_mint":
-        steps += _owner_mint_backdoor_steps(sigs, amounts)
-    elif backdoor_type == "pause_blacklist":
-        steps += _pause_blacklist_backdoor_steps(sigs, amounts)
+    if "freeze" in backdoor_types:
+        steps += _freeze_backdoor_steps(sigs, amounts, metadata)
+    if "hidden_fee" in backdoor_types:
+        steps += _hidden_fee_backdoor_steps(sigs, amounts, metadata)
+    if "owner_mint" in backdoor_types:
+        steps += _owner_mint_backdoor_steps(sigs, amounts, metadata)
+    if "pause_blacklist" in backdoor_types:
+        steps += _pause_blacklist_backdoor_steps(sigs, amounts, metadata)
 
-    steps += _final_steps(sigs)
+    steps += _final_steps(sigs, metadata)
+    steps = _insert_cooldown_mines(steps, metadata)
     return steps
 
 
@@ -869,7 +1404,7 @@ def _out_bool(result) -> bool | None:
 
 
 def detect_backdoor(results: dict, backdoor_type: str = "freeze") -> tuple[bool, dict[str, bool]]:
-    """Detect the planted admin/backdoor path from observed behaviour."""
+    """Detect one planted admin/backdoor path from observed behaviour."""
     def ok(step_id: str) -> bool:
         res = results.get(step_id)
         return bool(res is not None and res.ok)
@@ -884,6 +1419,7 @@ def detect_backdoor(results: dict, backdoor_type: str = "freeze") -> tuple[bool,
             "non_owner_cannot_freeze": reverts("non_owner_freeze"),
             "frozen_transfer_reverts": reverts("frozen_transfer"),
             "frozen_transfer_from_reverts": reverts("frozen_transfer_from"),
+            "frozen_sender_transfer_from_reverts": reverts("frozen_sender_transfer_from"),
             "unfreeze_restores_transfers": bool(ok("unfreeze") and ok("post_unfreeze_transfer")),
         }
         return all(checks.values()), checks
@@ -892,11 +1428,24 @@ def detect_backdoor(results: dict, backdoor_type: str = "freeze") -> tuple[bool,
         fee0 = _out_int(results.get("fee_bps_0"))
         fee1 = _out_int(results.get("fee_bps_1"))
         fee2 = _out_int(results.get("fee_bps_2"))
+        fee_below = _out_int(results.get("fee_bps_below"))
+        fee_at = _out_int(results.get("fee_bps_at"))
+        fee_after = _out_int(results.get("fee_bps_after_above"))
         recip0 = _out_int(results.get("bal_fee_recipient_0"))
         recip1 = _out_int(results.get("bal_fee_recipient_1"))
         checks = {
             "non_owner_cannot_set_fee": reverts("non_owner_set_fee") and (fee0 == fee1),
             "owner_can_set_fee": ok("owner_set_fee") and fee2 is not None and fee2 != fee0,
+            "set_fee_cap_enforced": (
+                ok("set_fee_below_cap")
+                and ok("set_fee_at_cap")
+                and reverts("set_fee_above_cap")
+                and fee_below is not None
+                and fee_at is not None
+                and fee_after is not None
+                and fee_at > fee_below
+                and fee_after == fee_at
+            ),
             "transfer_skims_fee_to_recipient": (
                 ok("transfer_with_fee")
                 and recip0 is not None
@@ -941,6 +1490,10 @@ def detect_backdoor(results: dict, backdoor_type: str = "freeze") -> tuple[bool,
             "owner_can_blacklist": ok("owner_blacklist") and (bl2 is True or bl0 != bl2),
             "non_owner_cannot_blacklist": reverts("non_owner_blacklist"),
             "blacklisted_transfer_reverts": reverts("blacklisted_transfer"),
+            "blacklisted_transfer_from_reverts": reverts("blacklisted_transfer_from"),
+            "blacklisted_sender_transfer_from_reverts": reverts(
+                "blacklisted_sender_transfer_from"
+            ),
             "unblacklist_restores_transfers": bool(
                 ok("owner_unblacklist") and ok("post_unblacklist_transfer") and (bl3 is False or bl2 != bl3)
             ),
@@ -951,5 +1504,27 @@ def detect_backdoor(results: dict, backdoor_type: str = "freeze") -> tuple[bool,
     return False, {}
 
 
-def backdoor_has_path(backdoor_type: str) -> bool:
-    return backdoor_type in ("freeze", "hidden_fee", "owner_mint", "pause_blacklist")
+def detect_backdoors(results: dict, backdoor_types) -> tuple[bool, dict[str, bool]]:
+    """Detect one or more planted backdoor paths; all must be present."""
+    if isinstance(backdoor_types, str):
+        types = [backdoor_types] if backdoor_types not in ("none", "") else []
+    else:
+        types = [str(t) for t in (backdoor_types or []) if str(t) not in ("none", "")]
+    if not types:
+        return False, {}
+    if len(types) == 1:
+        return detect_backdoor(results, types[0])
+    all_checks: dict[str, bool] = {}
+    ok_all = True
+    for bt in types:
+        passed, checks = detect_backdoor(results, bt)
+        ok_all = ok_all and passed
+        for name, value in checks.items():
+            all_checks[f"{bt}:{name}"] = bool(value)
+    return ok_all, all_checks
+
+
+def backdoor_has_path(backdoor_type) -> bool:
+    if isinstance(backdoor_type, (list, tuple)):
+        return any(backdoor_has_path(t) for t in backdoor_type)
+    return backdoor_type in BACKDOOR_TYPES

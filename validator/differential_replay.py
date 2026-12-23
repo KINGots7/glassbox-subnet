@@ -29,6 +29,7 @@ from .sequence_generator import (
     MYSTERY_TOKEN_ABI,
     backdoor_has_path,
     detect_backdoor,
+    detect_backdoors,
     generate_sequence,
     infer_backdoor_type,
 )
@@ -230,8 +231,26 @@ def execute_scenario(chain: Anvil, contract: str, scenario: list[dict]) -> dict[
     if len(chain.accounts) < 3:
         raise AnvilError("anvil must expose at least 3 accounts")
     accounts = {"owner": chain.accounts[0], "alice": chain.accounts[1], "bob": chain.accounts[2]}
+    for index, name in ((3, "carol"), (4, "dave"), (5, "erin"), (6, "frank")):
+        if len(chain.accounts) > index:
+            accounts[name] = chain.accounts[index]
     results: dict[str, StepResult] = {}
     for step in scenario:
+        if step["kind"] == "mine":
+            # Advance the chain by one block with a self-transfer; used by the
+            # transfer-cooldown feature. Deterministic on both chains.
+            tx_hash, err = chain.rpc(
+                "eth_sendTransaction",
+                [{"from": accounts["owner"], "to": accounts["owner"], "value": "0x0", "gas": "0x5208"}],
+            )
+            if err is not None:
+                results[step["id"]] = StepResult(ok=False, error=str(err), call_ok=True, call_output="0x")
+                continue
+            receipt = _wait_receipt(chain, tx_hash)
+            results[step["id"]] = StepResult(
+                ok=receipt.get("status") == "0x1", logs=[], call_ok=True, call_output="0x"
+            )
+            continue
         caller = accounts[step["caller"]]
         calldata = encode_calldata(step["sig"], step["args"], accounts)
         data_hex = "0x" + calldata.hex()
@@ -343,6 +362,7 @@ class ReplayResult:
     candidate_code_on_original: str
     revert_stub_address: str
     backdoor_type: str = "freeze"
+    backdoor_types: list[str] = field(default_factory=list)
     sequence_seed: str = DEFAULT_SEQUENCE_SEED
     runtime_bytecode_matches: bool | None = None
     runtime_bytecode_mismatch: str = ""
@@ -356,6 +376,7 @@ class ReplayResult:
             "backdoor_ok": self.backdoor_ok,
             "backdoor_checks": self.backdoor_checks,
             "backdoor_type": self.backdoor_type,
+            "backdoor_types": list(self.backdoor_types),
             "sequence_seed": self.sequence_seed,
             "original_backdoor_ok": self.original_backdoor_ok,
             "original_address": self.original_address,
@@ -375,6 +396,7 @@ def run_replay(
     original_runtime_task=None,
     candidate_runtime_task=None,
     backdoor_type: str | None = None,
+    backdoor_types: list[str] | None = None,
     sequence_seed: str = DEFAULT_SEQUENCE_SEED,
     candidate_expected_runtime: str | None = None,
     candidate_immutable_references: dict | None = None,
@@ -412,6 +434,13 @@ def run_replay(
             backdoor_type = "pause_blacklist"
         else:
             backdoor_type = "none"
+    if backdoor_types is None:
+        resolved_types = [backdoor_type] if backdoor_type and backdoor_type != "none" else []
+    else:
+        resolved_types = [str(t) for t in backdoor_types if t and str(t) != "none"]
+        if not resolved_types and backdoor_type and backdoor_type != "none":
+            resolved_types = [backdoor_type]
+    primary_backdoor_type = resolved_types[0] if resolved_types else (backdoor_type or "none")
 
     runtime_matches: bool | None = None
     runtime_mismatch = ""
@@ -486,9 +515,9 @@ def run_replay(
         else:
             normalised = max(0.0, min(1.0, (raw - revert_base) / (1.0 - revert_base)))
 
-        backdoor_ok, backdoor_checks = detect_backdoor(candidate_results, backdoor_type)
-        original_backdoor_ok, original_backdoor_checks = detect_backdoor(
-            original_results, backdoor_type
+        backdoor_ok, backdoor_checks = detect_backdoors(candidate_results, resolved_types)
+        original_backdoor_ok, original_backdoor_checks = detect_backdoors(
+            original_results, resolved_types
         )
 
         return ReplayResult(
@@ -506,7 +535,8 @@ def run_replay(
             original_code_on_candidate=str(original_code_on_candidate),
             candidate_code_on_original=str(candidate_code_on_original),
             revert_stub_address=revert_stub_address,
-            backdoor_type=backdoor_type,
+            backdoor_type=primary_backdoor_type,
+            backdoor_types=resolved_types,
             sequence_seed=sequence_seed,
             runtime_bytecode_matches=runtime_matches,
             runtime_bytecode_mismatch=runtime_mismatch,
