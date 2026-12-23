@@ -267,9 +267,14 @@ def _params_for(seed: str) -> dict:
         max_wallet = supply // max_wallet_divisor
 
     fee_active = features["transfer_fee"] or ("hidden_fee" in backdoor_types)
-    fee_bps = rng.randint(1, 200) if fee_active else 0
+    # Keep the initial fee high enough that the per-transfer fee cap is
+    # reachable by a transfer within maxTransferAmount (so removing the cap is
+    # observable) while staying well under the fee setter cap.
+    fee_bps = rng.randint(81, 200) if fee_active else 0
     fee_cap_bps = rng.choice([500, 1000, 1500])
     fee_test_bps = rng.randint(max(1, fee_cap_bps // 5), max(2, fee_cap_bps * 3 // 4))
+    if fee_test_bps == fee_bps:
+        fee_test_bps = fee_bps + 1 if fee_bps + 1 <= fee_cap_bps else max(1, fee_bps - 1)
     max_fee = 0
     max_fee_divisor = 1
     if features["transfer_fee"]:
@@ -278,6 +283,10 @@ def _params_for(seed: str) -> dict:
     burn_bps = rng.randint(50, 500) if features["burn_on_transfer"] else 0
     cooldown_blocks = rng.choice([2, 3]) if features["transfer_cooldown"] else 0
     mint_amount = int(supply * rng.choice([0.05, 0.1, 0.2]))
+    if max_wallet > 0:
+        # Keep the minted recipient below the wallet limit so later transfer
+        # steps to that account are not masked by a wallet-limit revert.
+        mint_amount = max(1, min(mint_amount, max_wallet // 2))
     metadata_tag = f"gbx-{tag:03d}-{rng.randint(1000, 9999)}"
     config_nonce = rng.randint(1, 9999)
 

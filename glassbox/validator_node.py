@@ -102,17 +102,43 @@ def _load_pool_bundle(path: Path) -> dict | None:
 
 
 class TaskPool:
-    """Directory of real unverified contract task bundles (runtime+storage)."""
+    """Directory of real unverified contract task bundles (runtime+storage).
+
+    Experimental: each bundle is served at most once per run. A contract that
+    has already been served/published is never re-picked; once the pool is
+    exhausted ``choose()`` returns ``None`` and the caller falls back to
+    generated contracts.
+    """
 
     def __init__(self, entries: list[dict], source_dir: str | Path | None = None):
         self.entries = list(entries)
         self.source_dir = str(source_dir) if source_dir else None
+        self.served: set[str] = set()
+        self._remaining: list[dict] = list(self.entries)
 
     def __len__(self) -> int:
         return len(self.entries)
 
-    def choose(self) -> dict:
-        return secrets.choice(self.entries)
+    @property
+    def exhausted(self) -> bool:
+        return not self._remaining
+
+    @property
+    def remaining(self) -> int:
+        return len(self._remaining)
+
+    def choose(self) -> dict | None:
+        """Pick an unserved entry, or ``None`` when the pool is exhausted."""
+        while self._remaining:
+            entry = secrets.choice(self._remaining)
+            self._remaining.remove(entry)
+            task_id = str(entry.get("task_id", ""))
+            if task_id and task_id in self.served:
+                continue
+            if task_id:
+                self.served.add(task_id)
+            return entry
+        return None
 
 
 def load_task_pool(pool_dir: str | Path) -> TaskPool:
@@ -349,6 +375,9 @@ class ValidatorSession:
                 "readability": b.readability,
                 "backdoor_ok": b.backdoor_ok,
                 "backdoor_cap_applied": b.backdoor_cap_applied,
+                "critical_invariant_ok": b.critical_invariant_ok,
+                "critical_cap_applied": b.critical_cap_applied,
+                "critical_failures": list(b.critical_failures),
                 "extra_function_cap_applied": b.extra_function_cap_applied,
                 "gates_passed": b.gates_passed,
                 "violations": list(b.violations),
@@ -496,8 +525,11 @@ def live_round_bundles(args, *, rounds: int):
     * every round draws a fresh cryptographically random secret sequence seed;
     * with ``--task generated`` and no pinned generator seed every round also
       gets a freshly generated contract;
-    * with ``--task-pool DIR`` pool bundles (real runtime+storage tasks) are
-      randomly mixed with procedurally generated contracts during live rounds.
+    * with ``--task-pool DIR`` (experimental) pool bundles (real
+      runtime+storage tasks) are randomly mixed with procedurally generated
+      contracts during live rounds. Each pool contract is served at most once
+      per run; when the pool is exhausted, rounds fall back to generated
+      contracts.
     """
     policy_error = check_seed_reuse_policy(args, rounds)
     if policy_error:
@@ -524,12 +556,14 @@ def live_round_bundles(args, *, rounds: int):
 
     completed = 0
     while rounds == 0 or completed < rounds:
-        use_pool = bool(pool) and secrets.randbelow(2) == 0
-        if use_pool:
+        entry = None
+        if pool is not None and not pool.exhausted and secrets.randbelow(2) == 0:
             entry = pool.choose()
+        if entry is not None:
             seq_seed = fixed_sequence_seed or new_secret_seed()
             yield _fresh_pool_bundle(entry, seq_seed)
         else:
+            # Pool exhausted (or not selected): fall back to generated tasks.
             yield load_task_bundle(
                 task_name,
                 getattr(args, "runtime_task_path", None),

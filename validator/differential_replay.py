@@ -28,6 +28,7 @@ from .sequence_generator import (
     DEFAULT_SEQUENCE_SEED,
     MYSTERY_TOKEN_ABI,
     backdoor_has_path,
+    critical_categories,
     detect_backdoor,
     detect_backdoors,
     generate_sequence,
@@ -312,6 +313,40 @@ def _compare_step(step: dict, expected: StepResult, actual: StepResult) -> bool:
     return expected.logs == actual.logs
 
 
+class BehaviourScore(float):
+    """Float behaviour score carrying critical-invariant failure metadata.
+
+    ``compute_behaviour`` keeps its ``(raw, group_scores, checks)`` return
+    signature; attaching the critical-invariant flags to the returned float
+    lets callers that only pass ``behaviour_raw`` into ``compute_score`` (such
+    as the standalone mutation check) pick up the critical-invariant cap.
+    """
+
+    def __new__(cls, value: float, critical_failures: list[str] | None = None):
+        obj = super().__new__(cls, value)
+        obj.critical_failures = list(critical_failures or [])
+        obj.critical_invariant_failed = bool(obj.critical_failures)
+        return obj
+
+
+def _critical_step_failed(category: str, step: dict, expected: StepResult, actual: StepResult) -> bool:
+    if category == "access_control":
+        # A non-owner call succeeds where the original reverted.
+        return (not expected.ok) and bool(actual.ok)
+    if category == "allowance":
+        # Allowance getter divergence (e.g. not decremented) or a transferFrom
+        # that succeeds when the original reverted / returns differently.
+        return not _compare_step(step, expected, actual)
+    if category == "conservation":
+        # Balance / totalSupply getter output diverges from the original.
+        if step.get("kind") == "view":
+            if expected.ok != actual.ok:
+                return True
+            return expected.output != actual.output
+        return not _compare_step(step, expected, actual)
+    return False
+
+
 def compute_behaviour(
     original: dict[str, StepResult],
     candidate: dict[str, StepResult],
@@ -320,19 +355,30 @@ def compute_behaviour(
     """Function/path-weighted behaviour score (each path group weighted equally)."""
     groups: dict[str, list[int]] = {}
     checks: list[dict] = []
+    critical_failures: list[str] = []
     for step in scenario:
-        passed = _compare_step(step, original[step["id"]], candidate[step["id"]])
+        expected = original[step["id"]]
+        actual = candidate[step["id"]]
+        passed = _compare_step(step, expected, actual)
         bucket = groups.setdefault(step["group"], [0, 0])
         bucket[0] += int(passed)
         bucket[1] += 1
-        checks.append(
-            {
-                "id": step["id"],
-                "group": step["group"],
-                "kind": step["kind"],
-                "passed": passed,
-            }
-        )
+        categories = critical_categories(step)
+        failed_categories = [
+            cat for cat in categories if _critical_step_failed(cat, step, expected, actual)
+        ]
+        for cat in failed_categories:
+            critical_failures.append(f"{cat}:{step['id']}")
+        check = {
+            "id": step["id"],
+            "group": step["group"],
+            "kind": step["kind"],
+            "passed": passed,
+        }
+        if categories:
+            check["critical"] = categories
+            check["critical_failed"] = bool(failed_categories)
+        checks.append(check)
     group_scores = {
         group: {
             "passed": passed,
@@ -342,7 +388,7 @@ def compute_behaviour(
         for group, (passed, total) in groups.items()
     }
     raw = sum(g["score"] for g in group_scores.values()) / len(group_scores) if group_scores else 0.0
-    return raw, group_scores, checks
+    return BehaviourScore(raw, critical_failures), group_scores, checks
 
 
 @dataclass
@@ -366,6 +412,8 @@ class ReplayResult:
     sequence_seed: str = DEFAULT_SEQUENCE_SEED
     runtime_bytecode_matches: bool | None = None
     runtime_bytecode_mismatch: str = ""
+    critical_invariant_failed: bool = False
+    critical_failures: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -385,6 +433,8 @@ class ReplayResult:
             "candidate_code_on_original": self.candidate_code_on_original,
             "runtime_bytecode_matches": self.runtime_bytecode_matches,
             "runtime_bytecode_mismatch": self.runtime_bytecode_mismatch,
+            "critical_invariant_failed": self.critical_invariant_failed,
+            "critical_failures": list(self.critical_failures),
         }
 
 
@@ -504,6 +554,8 @@ def run_replay(
         candidate_results = execute_scenario(candidate_chain, candidate_address, scenario)
 
         raw, group_scores, checks = compute_behaviour(original_results, candidate_results, scenario)
+        critical_failures = list(getattr(raw, "critical_failures", []))
+        critical_invariant_failed = bool(getattr(raw, "critical_invariant_failed", False))
 
         # Generic always-revert baseline on the candidate chain.
         revert_stub_address = deploy_raw(candidate_chain, candidate_owner, GENERIC_REVERT_CREATION)
@@ -540,4 +592,6 @@ def run_replay(
             sequence_seed=sequence_seed,
             runtime_bytecode_matches=runtime_matches,
             runtime_bytecode_mismatch=runtime_mismatch,
+            critical_invariant_failed=critical_invariant_failed,
+            critical_failures=critical_failures,
         )

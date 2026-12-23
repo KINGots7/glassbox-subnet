@@ -1,4 +1,4 @@
-# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.6.0)
+# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.6.1)
 
 **GlassBox** is an open-source Bittensor subnet idea: miners take raw EVM
 bytecode and reconstruct it as compilable, readable Solidity; validators grade
@@ -47,6 +47,18 @@ across rounds with per-round audit history and per-round `--audit-out` files,
 upgrades the generator to a composable feature mixer with 1–2 random backdoors
 and a `--task-pool` for real unverified contract bundles, and makes the miner
 compile-and-repair loop deadline-aware.
+
+**v0.6.1 (third-round audit fixes)** adds a **0.50 critical-invariant score
+cap** (allowance enforcement/reduction, owner-only access control, and
+balance/totalSupply conservation; the 0.40 backdoor cap still wins when both
+apply), strengthens the seeded sequence generator so every safety check in the
+generated contracts is exercised (blacklisted `approve`, fee cap on
+`transferFrom`, wallet limit with large `maxWallet` and owner exemption,
+exact cooldown off-by-one boundaries, unmasked sender-blacklisted paths),
+labels `--task-pool` **experimental** and stops it re-picking contracts already
+served in the same run (falling back to generated contracts when exhausted),
+and documents fixed externally reachable validator ports (`--host 0.0.0.0
+--port 8091`).
 
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
@@ -111,6 +123,7 @@ behaviour_norm = max(0, (behaviour_raw - revert_baseline) / (1 - revert_baseline
 readability    = readability_raw  if behaviour_norm >= 0.95 else 0.0
 base_total     = 0.80 * behaviour_norm + 0.10 * abi_f1 + 0.10 * readability
 total          = min(base_total, 0.40)  if planted admin/backdoor path is missed
+total          = min(total, 0.50)       if any critical security invariant fails
 total          = min(total, 0.85)       if candidate defines extra public/external
                                         4-byte selectors not in the original ABI
 emission_weight = total ** 3
@@ -140,6 +153,15 @@ emission_weight = total ** 3
   fee skim to the fee recipient, owner-only secret mint, or pause/blacklist;
   generated tasks may carry one or two backdoors and all must be reproduced).
   Missing any part of that path caps the total score at **0.40**.
+- **Critical-invariant cap (0.50)** — tagged scenario steps compare candidate
+  vs original for three safety properties: allowance enforcement/reduction
+  (`allowance` getters and the insufficient-allowance guard, including
+  `transferFrom` spending beyond allowance or failing to decrement it),
+  owner-only access control (a non-owner admin call succeeds where the original
+  reverts), and balance/totalSupply conservation (balance and `totalSupply`
+  getter outputs diverge after transfers, burns or mints). If any critical
+  invariant fails, the total is capped at **0.50**. When the backdoor cap also
+  applies, the stricter **0.40** wins. Gate failures still score 0.
 - **Extra-function cap** — if a candidate defines public/external 4-byte
   selectors not present in the original ABI (invented extra functions), the
   total score is capped at **0.85**. ABI F1 itself is still the plain selector
@@ -200,10 +222,14 @@ foreign runtime code; the runtime integrity check flags the mismatch.
   always included in the generated sequence across seeds.
   `DEFAULT_SEQUENCE_SEED` yields the canonical MysteryToken sequence; other
   seeds vary amounts and add seeded edge-case steps.
-- **Real unverified contract pool (`--task-pool DIR`)**: live rounds with
-  `--task generated` randomly mix procedurally generated contracts with task
-  bundles from a directory. Each bundle is a runtime bytecode + storage
-  snapshot JSON with an optional ABI (inline `abi` or a sibling `.abi.json`).
+- **Real unverified contract pool (`--task-pool DIR`, experimental)**: live
+  rounds with `--task generated` randomly mix procedurally generated contracts
+  with task bundles from a directory. This option is **experimental** and
+  off by default (the live default remains `--task generated`). Each bundle is
+  a runtime bytecode + storage snapshot JSON with an optional ABI (inline
+  `abi` or a sibling `.abi.json`). Each pool contract is served at most once
+  per run — a contract already served/published is never re-picked — and when
+  the pool is exhausted, rounds fall back to generated contracts.
   Grading uses runtime+storage replay; the pool ABI is used privately by the
   validator for sequence generation and selector matching and is **never**
   served to miners before reveal (it appears in the post-reveal audit bundle).
@@ -211,9 +237,13 @@ foreign runtime code; the runtime integrity check flags the mismatch.
   is applied unless the bundle explicitly declares backdoor metadata**
   (`"metadata": {"backdoor_types": ["freeze"]}` or a legacy
   `backdoor_type`); without it the task is treated as having no planted
-  backdoor. `tests/fixtures/task_pool/` contains a small local bundle built
-  from the **self-deployed demonstration contract** MysteryToken, clearly
-  labelled as a self-deployed demo.
+  backdoor. Bundles **without an ABI** currently fall back to ERC-20-like
+  probing using the built-in MysteryToken ABI (sequence generation probes
+  `balanceOf`/`allowance`/`transfer`/`approve`/`transferFrom` and the demo
+  admin paths), so non-token contracts such as vaults require a provided ABI
+  to be exercised meaningfully. `tests/fixtures/task_pool/` contains a small
+  local bundle built from the **self-deployed demonstration contract**
+  MysteryToken, clearly labelled as a self-deployed demo.
 - **Post-reveal audit bundle**: `GET /round/{round_id}/audit` (or
   `/round/audit`) returns 409 before the reveal deadline and afterwards
   publishes task source, ABI, bytecode, generator seed, sequence seed, the
@@ -556,18 +586,27 @@ installing the package use `python -m glassbox` from the repository root.
 # to --task generated (fresh private contract per round from a secret seed;
 # never the public MysteryToken demo fixture). The default live commit window
 # is 360s (short windows remain configurable for local tests).
+# The CLI defaults are --host 127.0.0.1 and --port 0 (ephemeral, loopback
+# only); the live commands below bind the fixed externally reachable port
+# 8091 on all interfaces. Open TCP port 8091 in the host firewall / cloud
+# security group so external Bittensor miners can reach GET /round and POST
+# /commit, /reveal (miners point --validator-url at http://<validator-ip>:8091).
 # Do not pass a fixed --seed/--seed-file/--generator-seed/--sequence-seed when
 # running more than one round: after the reveal deadline the audit bundle
 # publishes the seed, so reusing it leaks the answer. The CLI refuses this.
 .venv/bin/python -m glassbox validator serve \
     --network test --netuid <NETUID> \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
+    --host 0.0.0.0 --port 8091 \
     --commit-window 360 --reveal-window 60 --audit-out audit-bundles/
 
 # Live validator mixing generated contracts with real unverified pool bundles
+# (--task-pool is EXPERIMENTAL; each pool contract is served at most once per
+# run and rounds fall back to generated contracts once the pool is exhausted)
 .venv/bin/python -m glassbox validator serve \
     --network test --netuid <NETUID> \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
+    --host 0.0.0.0 --port 8091 \
     --task-pool /path/to/unverified-task-bundles --audit-out audit-bundles/
 
 # Single-round live run with a pinned seed (allowed because --rounds 1) and a
@@ -575,6 +614,7 @@ installing the package use `python -m glassbox` from the repository root.
 .venv/bin/python -m glassbox validator run \
     --network test --netuid <NETUID> \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
+    --host 0.0.0.0 --port 8091 \
     --rounds 1 --seed-file /path/to/secret-seed --audit-hold-seconds 60 \
     --audit-out audit.json
 
@@ -584,17 +624,19 @@ installing the package use `python -m glassbox` from the repository root.
 # Compute weights without submitting (dry run; --task generated is the default)
 .venv/bin/python -m glassbox validator run \
     --network test --netuid <NETUID> \
-    --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> --dry-run
+    --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
+    --host 0.0.0.0 --port 8091 --dry-run
 
-# Miner (LLM solver, env-configured)
+# Miner (LLM solver, env-configured). For a remote validator use
+# --validator-url http://<validator-ip>:8091 (the live validator port).
 GLASSBOX_LLM_API_KEY=... GLASSBOX_LLM_MODEL=... \
   .venv/bin/python -m glassbox miner run \
-    --validator-url http://127.0.0.1:8000 \
+    --validator-url http://<validator-ip>:8091 \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> --solver llm
 
 # Miner (deterministic local fixture solver)
 .venv/bin/python -m glassbox miner run \
-    --validator-url http://127.0.0.1:8000 \
+    --validator-url http://<validator-ip>:8091 \
     --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
     --solver fixture --fixture-map MysteryToken=contracts/fixtures/HonestRebuild.sol
 
@@ -725,11 +767,13 @@ This release implements five follow-up audit fixes:
    getters) with 1–2 random backdoors and randomised admin/feature
    function/event/parameter names and declaration ordering; sequences and
    backdoor detection generalise through generator metadata (renamed admin
-   functions included). `--task-pool DIR` mixes real unverified runtime+storage
-   bundles (optional ABI JSON, kept private until reveal) with generated
-   contracts in live rounds. Pool tasks have no planted-backdoor cap unless
-   their bundle declares backdoor metadata. A local self-deployed MysteryToken
-   demo bundle lives under `tests/fixtures/task_pool/`.
+   functions included). `--task-pool DIR` (experimental) mixes real unverified
+   runtime+storage bundles (optional ABI JSON, kept private until reveal) with
+   generated contracts in live rounds; each pool contract is served at most
+   once per run and exhaustion falls back to generated contracts. Pool tasks
+   have no planted-backdoor cap unless their bundle declares backdoor
+   metadata. A local self-deployed MysteryToken demo bundle lives under
+   `tests/fixtures/task_pool/`.
 5. **Deadline-aware miner compile-and-repair loop** — the LLM solver receives
    the round's `commit_deadline` and a configurable safety buffer
    (`deadline_buffer_seconds`, default 25.0), caps each HTTP attempt timeout to
@@ -738,6 +782,45 @@ This release implements five follow-up audit fixes:
 
 The self-deployed demonstration contract disclosure and the differential
 replay disclaimer below still apply unchanged.
+
+## Third-round audit fixes (v0.6.1)
+
+1. **Critical-invariant score cap (0.50)** — scenario steps are tagged by
+   critical invariant category (`allowance`, `access_control`, `conservation`)
+   in `validator/sequence_generator.py` and evaluated against the original in
+   `validator/differential_replay.py` (`compute_behaviour` returns a
+   `BehaviourScore` float carrying the failure list, and `ReplayResult` records
+   `critical_invariant_failed`/`critical_failures`). `validator/scoring.py`
+   caps `total` at **0.50** whenever allowance enforcement/reduction, owner-only
+   access control, or balance/`totalSupply` conservation fails. The 0.40
+   backdoor cap is stricter and still wins when both apply; gate failures
+   still score 0. Honest rebuilds remain 1.0. Regression tests use real
+   Foundry grading for an un-decremented allowance, a dropped `onlyOwner`
+   check, and a broken burn supply update.
+2. **Mutation-check coverage (0 uncaught, 0 original failures)** —
+   `validator/sequence_generator.py` now calls `approve()` from a blacklisted
+   account; tests the per-transfer fee cap on both `transfer` and `transferFrom`
+   with an amount whose uncapped fee exceeds `maxFee` (the generator keeps the
+   initial fee high enough for the cap to be reachable within `maxTransferAmount`
+   and keeps `mint_amount` below the wallet limit); tests `maxWallet` with large
+   limits and owner exemption on both transfer paths; tests exact cooldown
+   `cooldown-1` (revert) vs `cooldown` (succeed) block boundaries with explicit
+   mine steps; and uses fresh recipients so sender-blacklisted paths are not
+   masked by wallet limits. The canonical amount set derives `approve_huge` /
+   `transfer_from_insufficient_balance` from task supply (identical for the
+   MysteryToken demo). New real-Foundry pytest coverage lives in
+   `tests/test_v061_fixes.py`.
+3. **Experimental `--task-pool`** — labelled experimental in README, CLI help
+   and `docs/PITCH.md`; kept off by default (live default remains generated).
+   `TaskPool` tracks served task ids, never re-picks a contract already
+   served/published in the same run, and returns `None` when exhausted so
+   `live_round_bundles` falls back to generated contracts. Bundles without an
+   ABI fall back to ERC-20-like probing with the built-in MysteryToken ABI;
+   non-token contracts such as vaults require a provided ABI.
+4. **Live validator host/port documentation** — README live `validator serve`
+   and `validator run` commands now pass `--host 0.0.0.0 --port 8091` (the CLI
+   defaults remain `127.0.0.1` and ephemeral port `0`) and explain opening
+   TCP port 8091 for external Bittensor miners.
 
 ## Status and roadmap
 

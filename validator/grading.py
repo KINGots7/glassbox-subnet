@@ -206,6 +206,8 @@ def grade_source(
     runtime_integrity_ok = True
     violations = list(anti.violations)
     error = ""
+    critical_invariant_failed = False
+    critical_failures: list[str] = []
 
     if anti.passed and comp.ok:
         if run_replay:
@@ -234,6 +236,8 @@ def grade_source(
                 backdoor_ok = replay_result.backdoor_ok
                 backdoor_checks = replay_result.backdoor_checks
                 original_has_backdoor = replay_result.original_backdoor_ok
+                critical_invariant_failed = replay_result.critical_invariant_failed
+                critical_failures = list(replay_result.critical_failures)
                 if replay_result.runtime_bytecode_matches is False:
                     runtime_integrity_ok = False
                     reason = replay_result.runtime_bytecode_mismatch or (
@@ -268,6 +272,8 @@ def grade_source(
         error=error,
         runtime_integrity_ok=runtime_integrity_ok,
         extra_selectors=list(abi_details.get("extra") or []),
+        critical_invariant_failed=critical_invariant_failed,
+        critical_failures=critical_failures,
     )
 
     return GradeResult(

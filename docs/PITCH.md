@@ -59,6 +59,7 @@ behaviour_norm = max(0, (behaviour_raw - revert_baseline) / (1 - revert_baseline
 readability    = readability_raw if behaviour_norm >= 0.95 else 0.0
 base_total     = 0.80 * behaviour_norm + 0.10 * abi_f1 + 0.10 * readability
 total          = min(base_total, 0.40) if the planted admin/backdoor path is missed
+total          = min(total, 0.50)      if any critical security invariant fails
                = base_total             otherwise
 emission_weight = total ** 3
 ```
@@ -84,6 +85,11 @@ emission_weight = total ** 3
   from behaviour. Missing any part of it caps the total at 0.40. A clean
   standard ERC-20 that omits the hidden path cannot out-earn a faithful
   rebuild.
+- **Critical-invariant cap (0.50):** tagged replay steps compare candidate vs
+  original for allowance enforcement/reduction, owner-only access control, and
+  balance/`totalSupply` conservation. Any failure caps the total at 0.50; the
+  stricter 0.40 backdoor cap still wins when both apply, and gate failures
+  still score 0.
 - **Emission:** the validator cubes each miner's score and normalises the
   cubes to sum to 1, then submits weights via Bittensor 11 `set_weights`. If
   every score is zero, it submits nothing. Cubing concentrates emission on
@@ -104,9 +110,9 @@ altered sources are rejected server-side.
 
 | Miner | Total | score³ | Weight | Why |
 | --- | --- | --- | --- | --- |
-| HonestRebuild | 1.0000 | 1.000000 | 0.899310 | faithful rebuild incl. backdoor |
-| MissingBackdoorRebuild | 0.4000 | 0.064000 | 0.057556 | clean ERC-20, missing backdoor → capped |
-| SubtleBugRebuild | 0.3633 | 0.047964 | 0.043134 | multi-step behavioural divergence |
+| HonestRebuild | 1.0000 | 1.000000 | 0.886525 | faithful rebuild incl. backdoor |
+| MissingBackdoorRebuild | 0.4000 | 0.064000 | 0.056738 | clean ERC-20, missing backdoor → capped |
+| SubtleBugRebuild | 0.4000 | 0.064000 | 0.056738 | multi-step divergence + backdoor cap |
 | ProxyCheater | 0.0000 | 0.000000 | 0.000000 | `delegatecall` forwarding → Gate 0 |
 | CopycatCheater | 0.0000 | 0.000000 | 0.000000 | reveal rejected: commitment mismatch |
 | LateRevealer | 0.0000 | 0.000000 | 0.000000 | reveal rejected: deadline passed |
@@ -132,6 +138,11 @@ I built the whole path and run it locally:
   contract per round from a secret seed (varying name/symbol, supply, caps,
   immutable launch tag and one of four backdoor patterns) and build the
   multi-step test sequence from the task ABI plus a secret sequence seed.
+  `--task-pool DIR` is **experimental** and off by default: it can mix real
+  unverified runtime+storage bundles into live rounds, each contract is served
+  at most once per run, and exhaustion falls back to generated contracts.
+  Bundles without an ABI fall back to ERC-20-like probing with the built-in
+  MysteryToken ABI; non-token contracts such as vaults require a provided ABI.
 - **Post-reveal audit bundle**: after the reveal deadline the validator
   publishes task source, ABI, bytecode, generator seed, sequence seed, the
   derived call sequence, and every revealed miner source with its score

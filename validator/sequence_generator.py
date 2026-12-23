@@ -257,15 +257,20 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
     canonical = str(seed) == DEFAULT_SEQUENCE_SEED
 
     if canonical:
+        # For the MysteryToken demo (supply 1,000,000 tokens) these equal
+        # 2,000,000 tokens; deriving them from the task supply keeps the
+        # "insufficient balance" step genuinely insufficient for generated
+        # tasks with larger supplies.
+        approve_huge = max(2_000_000 * E18, supply * 2)
         amounts = {
             "transfer": 1000 * E18,
             "insufficient": 2000 * E18,
             "back": 100 * E18,
             "approve": 500 * E18,
             "transfer_from": 200 * E18,
-            "approve_huge": 2_000_000 * E18,
+            "approve_huge": approve_huge,
             "transfer_from_insufficient_allowance": 400 * E18,
-            "transfer_from_insufficient_balance": 2_000_000 * E18,
+            "transfer_from_insufficient_balance": approve_huge,
             "frozen": 10 * E18,
             "frozen_approve": 100 * E18,
             "frozen_transfer_from": 10 * E18,
@@ -335,6 +340,11 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
             if amounts[key] > max_tx:
                 amounts[key] = max(1, max_tx // 2)
         amounts["approve"] = max(amounts["approve"], amounts["transfer_from"] + 1)
+    max_wallet = int(metadata.get("max_wallet") or 0)
+    if max_wallet > 0:
+        # A minted recipient must stay below the wallet limit so subsequent
+        # transfer steps are not masked by a wallet-limit revert.
+        amounts["mint"] = max(1, min(amounts["mint"], max_wallet // 2))
     return amounts
 
 
@@ -701,12 +711,92 @@ def _boundary_steps(sigs: set[str], metadata: dict, amounts: dict[str, int]) -> 
 
     # --- max wallet balance (maxWallet-1 / maxWallet / maxWallet+1) ---
     if max_wallet > 0 and transfer_sig:
-        # Fresh recipient per boundary step (carol/dave/erin) so the check is
-        # isolated from accumulated balances.
+        # Owner is exempt from the wallet limit: sending above maxWallet TO the
+        # owner must succeed, while a rebuild that applies the limit to the
+        # owner reverts here.
+        owner_amount = max_wallet + 1
+        if max_tx > 0:
+            owner_amount = min(owner_amount, max_tx)
+        steps.append(
+            _step(
+                "max_wallet_transfer_owner_exempt",
+                "max_wallet_owner_exempt",
+                "tx",
+                "owner",
+                transfer_sig,
+                (owner, owner_amount),
+            )
+        )
+        if transfer_from_sig and approve_sig:
+            steps.append(
+                _step(
+                    "max_wallet_approve_owner_exempt",
+                    "max_wallet_owner_exempt",
+                    "tx",
+                    "owner",
+                    approve_sig,
+                    (("acct", "alice"), owner_amount),
+                )
+            )
+            steps.append(
+                _step(
+                    "max_wallet_transfer_from_owner_exempt",
+                    "max_wallet_owner_exempt",
+                    "tx",
+                    "alice",
+                    transfer_from_sig,
+                    (owner, owner, owner_amount),
+                )
+            )
+        # Fresh recipient per boundary step (erin/dave/carol) so the check is
+        # isolated from accumulated balances. "above" runs before "at"/"below"
+        # so the owner still holds enough balance even when maxWallet is half
+        # the supply (the "at" transfer would otherwise drain half of it).
+        steps.append(
+            _step(
+                "max_wallet_transfer_above",
+                "max_wallet_above",
+                "tx",
+                "owner",
+                transfer_sig,
+                (("acct", "erin"), max_wallet + 1),
+            )
+        )
+        if balance_sig:
+            steps.append(
+                _step(
+                    "max_wallet_bal_above",
+                    "max_wallet_above",
+                    "view",
+                    "owner",
+                    balance_sig,
+                    (("acct", "erin"),),
+                )
+            )
+        if transfer_from_sig and approve_sig:
+            steps.append(
+                _step(
+                    "max_wallet_approve",
+                    "max_wallet_from_above",
+                    "tx",
+                    "owner",
+                    approve_sig,
+                    (("acct", "alice"), max_wallet + 1),
+                )
+            )
+            steps.append(
+                _step(
+                    "max_wallet_transfer_from_above",
+                    "max_wallet_from_above",
+                    "tx",
+                    "alice",
+                    transfer_from_sig,
+                    (owner, ("acct", "erin"), max_wallet + 1),
+                )
+            )
         for label, recipient, amount in (
-            ("below", "carol", max_wallet - 1),
             ("at", "dave", max_wallet),
-            ("above", "erin", max_wallet + 1),
+            ("below", "carol", max_wallet - 1),
         ):
             if amount < 0:
                 continue
@@ -731,38 +821,19 @@ def _boundary_steps(sigs: set[str], metadata: dict, amounts: dict[str, int]) -> 
                         (("acct", recipient),),
                     )
                 )
-        if transfer_from_sig and approve_sig:
-            steps.append(
-                _step(
-                    "max_wallet_approve",
-                    "max_wallet_approve",
-                    "tx",
-                    "owner",
-                    approve_sig,
-                    (("acct", "alice"), max_wallet + 1),
-                )
-            )
-            steps.append(
-                _step(
-                    "max_wallet_transfer_from_above",
-                    "max_wallet_from_above",
-                    "tx",
-                    "alice",
-                    transfer_from_sig,
-                    (owner, ("acct", "erin"), max_wallet + 1),
-                )
-            )
 
     # --- transfer fee cap boundary ---
     features = _features(metadata)
     fee_bps = int(metadata.get("fee_bps") or 0)
     max_fee = int(metadata.get("max_fee") or 0)
     if features["transfer_fee"] and fee_bps > 0 and max_fee > 0 and transfer_sig:
-        # Amount whose uncapped fee would be ~2x the cap, clamped so it stays
-        # under any max-transfer limit.
-        raw_amount = max(1, (max_fee * 10000 // fee_bps) * 2)
-        limit = max_tx if max_tx > 0 else int(metadata.get("total_supply") or 0) // 2
-        amount = min(raw_amount, max(1, limit))
+        # Send to the owner (exempt from any wallet limit, and the fee
+        # recipient, so the fee cap difference shows up in the emitted
+        # Transfer logs). The generated task keeps fee_bps high enough that
+        # this amount's uncapped fee exceeds maxFee within maxTransferAmount.
+        supply = int(metadata.get("total_supply") or 0)
+        limit = max_tx if max_tx > 0 else max(1, supply // 2)
+        amount = max(1, min(limit, max(1, supply // 2)))
         steps.append(
             _step(
                 "transfer_fee_cap",
@@ -770,18 +841,28 @@ def _boundary_steps(sigs: set[str], metadata: dict, amounts: dict[str, int]) -> 
                 "tx",
                 "owner",
                 transfer_sig,
-                (("acct", "carol"), amount),
+                (owner, amount),
             )
         )
-        if balance_sig:
+        if transfer_from_sig and approve_sig:
             steps.append(
                 _step(
-                    "transfer_fee_cap_bal_carol",
-                    "transfer_fee_cap",
-                    "view",
+                    "transfer_fee_cap_from_approve",
+                    "transfer_fee_cap_from",
+                    "tx",
                     "owner",
-                    balance_sig,
-                    (("acct", "carol"),),
+                    approve_sig,
+                    (("acct", "alice"), amount),
+                )
+            )
+            steps.append(
+                _step(
+                    "transfer_fee_cap_from",
+                    "transfer_fee_cap_from",
+                    "tx",
+                    "alice",
+                    transfer_from_sig,
+                    (owner, owner, amount),
                 )
             )
     return steps
@@ -794,32 +875,33 @@ def _cooldown_steps(sigs: set[str], amounts: dict[str, int], metadata: dict) -> 
     if not features["transfer_cooldown"] or cooldown_blocks <= 0 or not transfer_sig:
         return []
     amount = amounts["cooldown"]
-    return [
-        _step(
-            "cooldown_first_transfer",
+
+    def _tx(step_id: str, blocks_from_first: int) -> dict:
+        step = _step(
+            step_id,
             "cooldown",
             "tx",
             "alice",
             transfer_sig,
-            (("acct", "bob"), amount),
-        ),
-        _step(
-            "cooldown_second_transfer",
-            "cooldown",
-            "tx",
-            "alice",
-            transfer_sig,
-            (("acct", "bob"), amount),
-        ),
-        _step(
-            "cooldown_third_transfer",
-            "cooldown",
-            "tx",
-            "alice",
-            transfer_sig,
-            (("acct", "bob"), amount),
-        ),
-    ]
+            (("acct", "owner"), amount),
+        )
+        # Exact relative block placement is handled explicitly: no blanket
+        # mines are inserted around these steps.
+        step["cooldown_explicit"] = True
+        step["cooldown_offset"] = blocks_from_first
+        return step
+
+    steps = [_tx("cooldown_first_transfer", 0)]
+    # Immediate follow-up one block later: cooldown-1 is always < cooldown,
+    # so this must revert (catches a missing/never-recorded cooldown).
+    steps.append(_tx("cooldown_second_transfer", 1))
+    if cooldown_blocks > 2:
+        # Exactly cooldown-1 blocks after the last successful transfer.
+        steps.append(_tx("cooldown_minus_one_transfer", cooldown_blocks - 1))
+    # Exactly cooldown blocks after the last successful transfer: succeeds
+    # with ``>=`` and reverts with an off-by-one ``>``.
+    steps.append(_tx("cooldown_exact_transfer", cooldown_blocks))
+    return steps
 
 
 def _insert_cooldown_mines(
@@ -828,7 +910,8 @@ def _insert_cooldown_mines(
     """Insert block-advance steps so cooldown never masks other features.
 
     Every state-changing step is preceded by ``cooldown_blocks - 1`` mine
-    steps, except the deliberately immediate second cooldown transfer.
+    steps, except the explicit cooldown boundary block (which controls its own
+    block offsets so ``cooldown-1`` vs ``cooldown`` can be tested exactly).
     """
     features = _features(metadata)
     cooldown_blocks = int(metadata.get("cooldown_blocks") or 0)
@@ -839,7 +922,7 @@ def _insert_cooldown_mines(
     counter = 0
     for step in steps:
         kind = step["kind"]
-        if kind == "tx" and step["id"] != "cooldown_second_transfer":
+        if kind == "tx" and not step.get("cooldown_explicit"):
             for _ in range(mines_needed):
                 counter += 1
                 out.append(
@@ -1210,6 +1293,19 @@ def _pause_blacklist_backdoor_steps(
         steps.append(_step("owner_blacklist", "blacklist_admin", "tx", "owner", set_bl_sig, (bob, True)))
         if bl_sig:
             steps.append(_step("blacklisted_2", "blacklist_admin", "view", "alice", bl_sig, (bob,)))
+        if approve_sig:
+            # Blacklisted accounts cannot approve either; caller bob is
+            # blacklisted while not paused and not frozen.
+            steps.append(
+                _step(
+                    "blacklisted_approve",
+                    "blacklist_enforcement",
+                    "tx",
+                    "bob",
+                    approve_sig,
+                    (alice, amounts["frozen_approve"]),
+                )
+            )
         if transfer_sig:
             steps.append(
                 _step(
@@ -1218,7 +1314,7 @@ def _pause_blacklist_backdoor_steps(
                     "tx",
                     "bob",
                     transfer_sig,
-                    (alice, amounts["frozen"]),
+                    (("acct", "frank"), amounts["frozen"]),
                 )
             )
             steps.append(
@@ -1259,7 +1355,7 @@ def _pause_blacklist_backdoor_steps(
                     "tx",
                     "alice",
                     transfer_from_sig,
-                    (owner, alice, amounts["frozen_transfer_from"]),
+                    (owner, ("acct", "frank"), amounts["frozen_transfer_from"]),
                 )
             )
             steps.append(
@@ -1283,7 +1379,7 @@ def _pause_blacklist_backdoor_steps(
                     "tx",
                     "bob",
                     transfer_sig,
-                    (alice, amounts["post"]),
+                    (owner, amounts["post"]),
                 )
             )
     return steps
@@ -1314,6 +1410,48 @@ def _final_steps(sigs: set[str], metadata: dict) -> list[dict]:
                 (owner, alice),
             )
         )
+    return steps
+
+
+def critical_categories(step: dict) -> list[str]:
+    """Return the critical-invariant tags for a scenario step.
+
+    Critical invariants are the safety properties whose violation caps a
+    candidate's score even if most of its behaviour matches:
+
+    * ``allowance``     — allowance reads / the insufficient-allowance guard
+      (spending beyond allowance or failing to decrement allowance),
+    * ``access_control`` — a non-owner calling an owner-only admin function,
+    * ``conservation``  — balance / totalSupply getters after transfers,
+      burns and mints.
+    """
+    if step.get("kind") == "mine":
+        return []
+    explicit = step.get("critical")
+    if isinstance(explicit, (list, tuple)):
+        return [str(c) for c in explicit]
+    categories: set[str] = set()
+    step_id = str(step.get("id", ""))
+    sig = str(step.get("sig", ""))
+    kind = step.get("kind")
+    if kind == "view":
+        if sig.startswith("allowance("):
+            categories.add("allowance")
+        if sig.startswith("balanceOf(") or sig.startswith("totalSupply("):
+            categories.add("conservation")
+    elif kind == "tx":
+        if step_id == "transfer_from_insufficient_allowance":
+            categories.add("allowance")
+        if step_id.startswith("non_owner_"):
+            categories.add("access_control")
+    return sorted(categories)
+
+
+def _tag_critical_steps(steps: list[dict]) -> list[dict]:
+    for step in steps:
+        cats = critical_categories(step)
+        if cats:
+            step["critical"] = cats
     return steps
 
 
@@ -1351,6 +1489,7 @@ def generate_sequence(
 
     steps += _final_steps(sigs, metadata)
     steps = _insert_cooldown_mines(steps, metadata)
+    steps = _tag_critical_steps(steps)
     return steps
 
 

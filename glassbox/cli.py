@@ -66,8 +66,11 @@ def _add_validator_common(parser: argparse.ArgumentParser, *, default_rounds: in
         "--task-pool",
         default=None,
         help=(
-            "directory of real unverified contract task bundles (runtime bytecode + storage "
-            "snapshot + optional ABI JSON) to mix randomly with generated contracts in live rounds"
+            "EXPERIMENTAL: directory of real unverified contract task bundles (runtime bytecode + "
+            "storage snapshot + optional ABI JSON) to mix randomly with generated contracts in live "
+            "rounds. Each contract is served at most once per run; when exhausted, rounds fall back "
+            "to generated contracts. Bundles without an ABI fall back to ERC-20-like probing; "
+            "non-token contracts such as vaults require a provided ABI"
         ),
     )
     parser.add_argument("--runtime-task-path", default=None, help="runtime task JSON path")
