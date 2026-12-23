@@ -1,0 +1,355 @@
+"""Off-chain challenge / commit-reveal round protocol.
+
+The validator hosts one active round at a time. ``GET /round`` is public and
+returns only the task's raw bytecode (plus deployment context for runtime
+tasks) and the commit/reveal deadlines — never source or ABI. ``POST /commit``
+and ``POST /reveal`` must be signed with the miner's Bittensor 11 hotkey via
+``bt.http_auth`` and bound to the validator's hotkey as receiver.
+
+Anti-copy / anti-replay rules enforced server-side:
+
+* the claimed ``hotkey`` must equal the signing hotkey (verified signature);
+* only registered hotkeys (metagraph in live mode, the sim's hotkeys locally)
+  may participate;
+* ``round_id`` must match the active round;
+* commits after the commit deadline are rejected; reveals outside the reveal
+  window (before commit close or after reveal deadline) are rejected;
+* reveals with no prior commit are rejected;
+* the commitment is recomputed as
+  ``sha256(domain || lp(hotkey) || lp(round_id) || lp(salt) || lp(source))``
+  using the *revealer's* hotkey, so copied commits fail at reveal;
+* duplicate commits are rejected — the first valid commit for a hotkey wins;
+* sources larger than ``max_source_bytes`` are rejected.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Callable
+
+from validator.commit_reveal import verify_commit
+
+from .auth import (
+    DEFAULT_CRYPTO_TYPE,
+    HAVE_BT,
+    header_hotkey,
+    new_nonce_store,
+    sign_request,
+    verify_request,
+)
+
+MAX_SOURCE_BYTES = 256 * 1024
+MAX_BODY_BYTES = 1024 * 1024
+
+
+def make_creation_task(task_id: str, creation_bytecode: str) -> dict:
+    return {
+        "type": "creation",
+        "task_id": task_id,
+        "creation_bytecode": creation_bytecode,
+    }
+
+
+@dataclass
+class RoundState:
+    round_id: int
+    task_id: str
+    task: dict
+    created_at: float
+    commit_deadline: float
+    reveal_deadline: float
+    commits: dict[str, str] = field(default_factory=dict)
+    reveals: dict[str, dict] = field(default_factory=dict)
+
+    def public_dict(self, validator_hotkey: str, now: float) -> dict:
+        return {
+            "round_id": self.round_id,
+            "task_id": self.task_id,
+            "task": dict(self.task),
+            "commit_deadline": self.commit_deadline,
+            "reveal_deadline": self.reveal_deadline,
+            "validator_hotkey": validator_hotkey,
+            "now": now,
+        }
+
+
+class RoundManager:
+    """Thread-safe state machine for one validator's active round."""
+
+    def __init__(
+        self,
+        validator_hotkey: str,
+        registered_hotkeys: set[str],
+        *,
+        sender_crypto_types: dict[str, int] | None = None,
+        default_crypto_type: int = DEFAULT_CRYPTO_TYPE,
+        clock: Callable[[], float] = time.time,
+        max_source_bytes: int = MAX_SOURCE_BYTES,
+    ):
+        self.validator_hotkey = validator_hotkey
+        self.registered_hotkeys = set(registered_hotkeys)
+        self.sender_crypto_types = dict(sender_crypto_types or {})
+        self.default_crypto_type = default_crypto_type
+        self.clock = clock
+        self.max_source_bytes = max_source_bytes
+        self.nonce_store = new_nonce_store() if HAVE_BT else None
+        self.round: RoundState | None = None
+        self.events: list[dict] = []
+        self.commit_status: dict[str, str] = {}
+        self.reveal_status: dict[str, str] = {}
+        import threading
+
+        self._lock = threading.RLock()
+
+    # ------------------------------------------------------------------
+    # Round lifecycle
+    # ------------------------------------------------------------------
+
+    def start_round(
+        self,
+        round_id: int,
+        task_id: str,
+        task: dict,
+        commit_window: float,
+        reveal_window: float,
+    ) -> RoundState:
+        with self._lock:
+            now = float(self.clock())
+            commit_deadline = now + float(commit_window)
+            reveal_deadline = commit_deadline + float(reveal_window)
+            self.round = RoundState(
+                round_id=int(round_id),
+                task_id=task_id,
+                task=dict(task),
+                created_at=now,
+                commit_deadline=commit_deadline,
+                reveal_deadline=reveal_deadline,
+            )
+            self.events = []
+            self.commit_status = {}
+            self.reveal_status = {}
+            return self.round
+
+    def public_round(self) -> dict | None:
+        with self._lock:
+            if self.round is None:
+                return None
+            return self.round.public_dict(self.validator_hotkey, float(self.clock()))
+
+    def accepted_reveals(self) -> dict[str, dict]:
+        with self._lock:
+            if self.round is None:
+                return {}
+            return {hk: dict(val) for hk, val in self.round.reveals.items()}
+
+    def _event(self, kind: str, hotkey: str | None, status: str, reason: str = "") -> None:
+        self.events.append(
+            {
+                "round_id": self.round.round_id if self.round else None,
+                "kind": kind,
+                "hotkey": hotkey,
+                "status": status,
+                "reason": reason,
+            }
+        )
+
+    def _reject(self, kind: str, hotkey: str | None, code: int, reason: str):
+        if hotkey:
+            status_map = self.commit_status if kind == "commit" else self.reveal_status
+            if hotkey not in status_map or not status_map[hotkey].startswith("accepted"):
+                status_map[hotkey] = f"rejected: {reason}"
+        self._event(kind, hotkey, "rejected", reason)
+        return code, {"ok": False, "error": reason}
+
+    # ------------------------------------------------------------------
+    # Authentication
+    # ------------------------------------------------------------------
+
+    def _authenticate(self, headers, body: bytes, method: str, path: str, claimed_hotkey):
+        if not HAVE_BT:
+            return None, (503, {"ok": False, "error": "bittensor auth unavailable"})
+        signing_hotkey = header_hotkey(headers)
+        if not signing_hotkey:
+            return None, (401, {"ok": False, "error": "missing auth headers"})
+        if signing_hotkey not in self.registered_hotkeys:
+            return None, (403, {"ok": False, "error": "unregistered hotkey"})
+        expected = self.sender_crypto_types.get(signing_hotkey, self.default_crypto_type)
+        try:
+            caller = verify_request(
+                headers,
+                body,
+                method,
+                path,
+                self.validator_hotkey,
+                expected_crypto_type=expected,
+                nonce_store=self.nonce_store,
+            )
+        except Exception as exc:
+            return None, (401, {"ok": False, "error": f"auth failed: {type(exc).__name__}"})
+        if claimed_hotkey != caller.hotkey_ss58:
+            return None, (
+                403,
+                {"ok": False, "error": "claimed hotkey does not match signing hotkey"},
+            )
+        if caller.hotkey_ss58 not in self.registered_hotkeys:
+            return None, (403, {"ok": False, "error": "unregistered hotkey"})
+        return caller.hotkey_ss58, None
+
+    @staticmethod
+    def _parse_body(body: bytes) -> tuple[dict | None, str]:
+        try:
+            payload = json.loads(body.decode("utf-8"))
+        except Exception:
+            return None, "invalid JSON body"
+        if not isinstance(payload, dict):
+            return None, "JSON body must be an object"
+        return payload, ""
+
+    @staticmethod
+    def _normalise_commit(value) -> str | None:
+        if not isinstance(value, str):
+            return None
+        commit = value.strip().lower()
+        if commit.startswith("0x"):
+            commit = commit[2:]
+        if len(commit) != 64:
+            return None
+        try:
+            int(commit, 16)
+        except ValueError:
+            return None
+        return commit
+
+    # ------------------------------------------------------------------
+    # Endpoints
+    # ------------------------------------------------------------------
+
+    def handle_commit(self, headers, body: bytes) -> tuple[int, dict]:
+        payload, err = self._parse_body(body)
+        if payload is None:
+            with self._lock:
+                return self._reject("commit", None, 400, err)
+        claimed = payload.get("hotkey")
+        if not isinstance(claimed, str) or not claimed:
+            with self._lock:
+                return self._reject("commit", None, 400, "missing hotkey")
+
+        with self._lock:
+            signer, auth_err = self._authenticate(headers, body, "POST", "/commit", claimed)
+            if auth_err is not None:
+                return self._reject("commit", claimed, auth_err[0], auth_err[1]["error"])
+            if self.round is None:
+                return self._reject("commit", signer, 409, "no active round")
+            round_id = payload.get("round_id")
+            if round_id is None or str(round_id) != str(self.round.round_id):
+                return self._reject("commit", signer, 400, "wrong round_id")
+            now = float(self.clock())
+            if now > self.round.commit_deadline:
+                return self._reject("commit", signer, 409, "commit deadline passed")
+            commit = self._normalise_commit(payload.get("commit"))
+            if commit is None:
+                return self._reject("commit", signer, 400, "malformed commit hash")
+            if signer in self.round.commits:
+                return self._reject("commit", signer, 409, "duplicate commit (first commit wins)")
+            self.round.commits[signer] = commit
+            self.commit_status[signer] = "accepted"
+            self._event("commit", signer, "accepted")
+            return 200, {"ok": True, "round_id": self.round.round_id}
+
+    def handle_reveal(self, headers, body: bytes) -> tuple[int, dict]:
+        payload, err = self._parse_body(body)
+        if payload is None:
+            with self._lock:
+                return self._reject("reveal", None, 400, err)
+        claimed = payload.get("hotkey")
+        if not isinstance(claimed, str) or not claimed:
+            with self._lock:
+                return self._reject("reveal", None, 400, "missing hotkey")
+
+        with self._lock:
+            signer, auth_err = self._authenticate(headers, body, "POST", "/reveal", claimed)
+            if auth_err is not None:
+                return self._reject("reveal", claimed, auth_err[0], auth_err[1]["error"])
+            if self.round is None:
+                return self._reject("reveal", signer, 409, "no active round")
+            round_id = payload.get("round_id")
+            if round_id is None or str(round_id) != str(self.round.round_id):
+                return self._reject("reveal", signer, 400, "wrong round_id")
+            if signer not in self.round.commits:
+                return self._reject("reveal", signer, 409, "no prior commit")
+            now = float(self.clock())
+            if now < self.round.commit_deadline:
+                return self._reject("reveal", signer, 409, "reveal phase not open")
+            if now > self.round.reveal_deadline:
+                return self._reject("reveal", signer, 409, "reveal deadline passed")
+            if signer in self.round.reveals:
+                return self._reject("reveal", signer, 409, "duplicate reveal")
+
+            salt = payload.get("salt")
+            source = payload.get("source")
+            if not isinstance(salt, str) or not isinstance(source, str):
+                return self._reject("reveal", signer, 400, "salt and source must be strings")
+            if len(source.encode("utf-8")) > self.max_source_bytes:
+                return self._reject("reveal", signer, 413, "source exceeds maximum size")
+
+            commit = self.round.commits[signer]
+            if not verify_commit(commit, signer, self.round.round_id, salt, source):
+                return self._reject("reveal", signer, 400, "commitment mismatch")
+
+            self.round.reveals[signer] = {"salt": salt, "source": source}
+            self.reveal_status[signer] = "accepted"
+            self._event("reveal", signer, "accepted")
+            return 200, {"ok": True, "round_id": self.round.round_id}
+
+
+# --------------------------------------------------------------------------
+# HTTP client helpers
+# --------------------------------------------------------------------------
+
+
+def _parse_http_response(raw: bytes) -> dict:
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except Exception:
+        return {"error": raw.decode("utf-8", errors="replace")[:500]}
+    return parsed if isinstance(parsed, dict) else {"result": parsed}
+
+
+def http_get_json(base_url: str, path: str, timeout: float = 15.0) -> tuple[int, dict]:
+    url = base_url.rstrip("/") + path
+    request = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, _parse_http_response(response.read())
+    except urllib.error.HTTPError as exc:
+        return exc.code, _parse_http_response(exc.read())
+    except (urllib.error.URLError, OSError) as exc:
+        return 0, {"ok": False, "error": f"request failed: {exc}"}
+
+
+def signed_post_json(
+    base_url: str,
+    path: str,
+    payload: dict,
+    signer,
+    validator_hotkey: str,
+    timeout: float = 30.0,
+) -> tuple[int, dict]:
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    headers = sign_request(signer, "POST", path, body, receiver_ss58=validator_hotkey)
+    headers = dict(headers)
+    headers["Content-Type"] = "application/json"
+    headers["Content-Length"] = str(len(body))
+    url = base_url.rstrip("/") + path
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, _parse_http_response(response.read())
+    except urllib.error.HTTPError as exc:
+        return exc.code, _parse_http_response(exc.read())
+    except (urllib.error.URLError, OSError) as exc:
+        return 0, {"ok": False, "error": f"request failed: {exc}"}

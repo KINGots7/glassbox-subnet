@@ -48,17 +48,24 @@ class AnvilError(RuntimeError):
 
 
 class Anvil:
-    """A fresh local Anvil instance with deterministic unlocked accounts."""
+    """A fresh local Anvil instance with deterministic unlocked accounts.
 
-    def __init__(self, startup_timeout: float = 20.0):
+    ``extra_args`` lets callers add flags such as ``--fork-url`` /
+    ``--fork-block-number`` to read state from a remote chain at a pinned
+    block (used by :mod:`validator.state_snapshot`).
+    """
+
+    def __init__(self, startup_timeout: float = 20.0, extra_args: list[str] | None = None):
         self.startup_timeout = startup_timeout
+        self.extra_args = list(extra_args or [])
         self.port = _free_port()
         self.proc: subprocess.Popen | None = None
         self.accounts: list[str] = []
 
     def __enter__(self) -> "Anvil":
+        cmd = [foundry_bin("anvil"), "--port", str(self.port), "--silent", *self.extra_args]
         self.proc = subprocess.Popen(
-            [foundry_bin("anvil"), "--port", str(self.port), "--silent"],
+            cmd,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             env=foundry_env(),
@@ -393,29 +400,57 @@ class ReplayResult:
 
 
 def run_replay(
-    original_creation_hex: str,
-    candidate_creation_hex: str,
+    original_creation_hex: str | None = None,
+    candidate_creation_hex: str | None = None,
     scenario: list[dict] | None = None,
+    *,
+    original_runtime_task=None,
+    candidate_runtime_task=None,
 ) -> ReplayResult:
-    """Run isolated differential replay and return behaviour metrics."""
+    """Run isolated differential replay and return behaviour metrics.
+
+    The original may be supplied either as creation bytecode (deployed on the
+    original chain, running its constructor) or as a
+    :class:`validator.state_snapshot.RuntimeTask` (runtime bytecode + initial
+    storage materialised at a fixed address with ``anvil_setCode`` /
+    ``anvil_setStorageAt``). The candidate is normally compiled Solidity
+    deployed via its creation bytecode; a runtime task is accepted for the
+    candidate too.
+    """
+    if (original_creation_hex is None) == (original_runtime_task is None):
+        raise ValueError("provide exactly one of original_creation_hex or original_runtime_task")
+    if (candidate_creation_hex is None) == (candidate_runtime_task is None):
+        raise ValueError("provide exactly one of candidate_creation_hex or candidate_runtime_task")
+
     scenario = scenario or SCENARIO
     with Anvil() as original_chain, Anvil() as candidate_chain:
         owner = original_chain.accounts[0]
 
-        # Original chain: original bytecode deployed at owner nonce 0.
-        original_address = deploy_raw(original_chain, owner, original_creation_hex)
+        # Original chain: creation bytecode deployed at owner nonce 0, or a
+        # runtime+storage snapshot materialised at its captured address.
+        if original_runtime_task is not None:
+            from .state_snapshot import materialise_runtime_task
 
-        # Candidate chain: burn one nonce first so the candidate deploys to a
-        # different address; the original's address stays code-less here.
+            original_address = materialise_runtime_task(original_chain, original_runtime_task)
+        else:
+            original_address = deploy_raw(original_chain, owner, original_creation_hex)
+
         candidate_owner = candidate_chain.accounts[0]
-        tx_hash, err = candidate_chain.rpc(
-            "eth_sendTransaction",
-            [{"from": candidate_owner, "to": candidate_owner, "value": "0x0", "gas": "0x5208"}],
-        )
-        if err is not None:
-            raise AnvilError(f"nonce-bump tx failed: {err}")
-        _wait_receipt(candidate_chain, tx_hash)
-        candidate_address = deploy_raw(candidate_chain, candidate_owner, candidate_creation_hex)
+        if candidate_runtime_task is not None:
+            from .state_snapshot import materialise_runtime_task
+
+            candidate_address = materialise_runtime_task(candidate_chain, candidate_runtime_task)
+        else:
+            # Candidate chain: burn one nonce first so the candidate deploys to
+            # a different address; the original's address stays code-less here.
+            tx_hash, err = candidate_chain.rpc(
+                "eth_sendTransaction",
+                [{"from": candidate_owner, "to": candidate_owner, "value": "0x0", "gas": "0x5208"}],
+            )
+            if err is not None:
+                raise AnvilError(f"nonce-bump tx failed: {err}")
+            _wait_receipt(candidate_chain, tx_hash)
+            candidate_address = deploy_raw(candidate_chain, candidate_owner, candidate_creation_hex)
 
         # Isolation proof: neither contract exists on the other chain.
         original_code_on_candidate, _ = candidate_chain.rpc("eth_getCode", [original_address, "latest"])

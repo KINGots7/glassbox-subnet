@@ -1,16 +1,22 @@
 [project]
 name = "glassbox-validator"
-version = "0.2.0"
-description = "GlassBox v2 validator: differential replay grading for Solidity decompilation subnet"
+version = "0.3.0"
+description = "GlassBox v2 validator/miner: differential replay grading and Bittensor 11 subnet tooling"
 requires-python = ">=3.11"
 dependencies = [
     "pycryptodome>=3.20",
 ]
 
 [project.optional-dependencies]
+bittensor = [
+    "bittensor==11.3.17",
+]
 dev = [
     "pytest>=8.0",
 ]
+
+[project.scripts]
+glassbox = "glassbox.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

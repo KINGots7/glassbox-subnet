@@ -19,3 +19,12 @@ keystores/
 *.key
 private_keys/
 mnemonic*
+
+# Simulation / temporary wallet dirs (ephemeral keys are in-memory, but keep
+# these ignored in case local runs create throwaway wallet dirs)
+.glassbox-sim/
+.sim-wallets/
+tmp-wallets/
+.glassbox/
+glassbox-sim-*/
+*.runtime_task.local.json

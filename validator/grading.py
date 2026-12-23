@@ -7,10 +7,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import abi_matcher, anti_cheat, compiler, differential_replay, readability, scoring
+from .state_snapshot import RuntimeTask, load_runtime_task
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 ORIGINAL_SOURCE = PROJECT_ROOT / "contracts" / "original" / "MysteryToken.sol"
+RUNTIME_TASK_PATH = ARTIFACTS_DIR / "MysteryToken.runtime_task.json"
 
 
 @dataclass
@@ -19,6 +21,11 @@ class OriginalArtifact:
     deployed_bytecode: str
     abi: list
     selectors: dict[str, str] = field(default_factory=dict)
+    runtime_task: RuntimeTask | None = None
+
+    @property
+    def is_runtime(self) -> bool:
+        return self.runtime_task is not None
 
 
 @dataclass
@@ -66,12 +73,30 @@ def load_or_export_original(force_recompile: bool = False) -> OriginalArtifact:
     )
 
 
+def original_from_runtime_task(task: RuntimeTask) -> OriginalArtifact:
+    """Build an OriginalArtifact whose original is a runtime+storage snapshot."""
+    return OriginalArtifact(
+        creation_bytecode="",
+        deployed_bytecode=task.runtime_bytecode,
+        abi=task.abi,
+        selectors=abi_matcher.selectors_from_abi(task.abi),
+        runtime_task=task,
+    )
+
+
+def load_runtime_original(path: str | Path | None = None) -> OriginalArtifact:
+    """Load the MysteryToken (or given) runtime task JSON as an original."""
+    task = load_runtime_task(path or RUNTIME_TASK_PATH)
+    return original_from_runtime_task(task)
+
+
 def grade_source(
     fixture_name: str,
     source: str,
     original: OriginalArtifact,
     *,
     run_replay: bool = True,
+    runtime_task: RuntimeTask | None = None,
 ) -> GradeResult:
     anti = anti_cheat.scan_source(source)
     comp = compiler.compile_source(source, file_stem=fixture_name)
@@ -96,9 +121,16 @@ def grade_source(
     if anti.passed and comp.ok:
         if run_replay:
             try:
-                replay_result = differential_replay.run_replay(
-                    original.creation_bytecode, comp.creation_bytecode
-                )
+                active_runtime = runtime_task or original.runtime_task
+                if active_runtime is not None:
+                    replay_result = differential_replay.run_replay(
+                        candidate_creation_hex=comp.creation_bytecode,
+                        original_runtime_task=active_runtime,
+                    )
+                else:
+                    replay_result = differential_replay.run_replay(
+                        original.creation_bytecode, comp.creation_bytecode
+                    )
                 behaviour_raw = replay_result.raw_score
                 revert_base = replay_result.revert_baseline
                 backdoor_ok = replay_result.backdoor_ok

@@ -11,7 +11,13 @@ import argparse
 import sys
 from pathlib import Path
 
-from .grading import PROJECT_ROOT, GradeResult, grade_source, load_or_export_original
+from .grading import (
+    PROJECT_ROOT,
+    GradeResult,
+    grade_source,
+    load_or_export_original,
+    load_runtime_original,
+)
 
 FIXTURE_ORDER = [
     "HonestRebuild",
@@ -110,10 +116,18 @@ def main(argv: list[str] | None = None) -> int:
         help="directory containing candidate .sol fixtures",
     )
     parser.add_argument("--json", action="store_true", help="emit JSON instead of markdown")
+    parser.add_argument(
+        "--runtime-task",
+        default=None,
+        help="grade against a runtime bytecode + initial storage snapshot JSON instead of creation bytecode",
+    )
     args = parser.parse_args(argv)
 
     fixture_dir = Path(args.fixture_dir)
-    original = load_or_export_original()
+    if args.runtime_task:
+        original = load_runtime_original(args.runtime_task)
+    else:
+        original = load_or_export_original()
 
     results: list[GradeResult] = []
     expectations: dict[str, tuple[str, bool]] = {}
