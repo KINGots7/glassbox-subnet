@@ -7,6 +7,7 @@ Commands:
     glassbox sim ...               local multi-miner simulation (creation and/or runtime task)
     glassbox grade ...             grade fixture candidates (creation or runtime task)
     glassbox snapshot ...          capture runtime bytecode + storage snapshot JSON
+    glassbox demo ...              serve the interactive web demo dashboard
 """
 
 from __future__ import annotations
@@ -148,6 +149,12 @@ def _build_parser() -> argparse.ArgumentParser:
     snap_fork.add_argument("--abi", default=None)
     snap_fork.add_argument("--storage-slots", default=None)
 
+    # ---- demo ----
+    demo = sub.add_parser("demo", help="serve the interactive web demo dashboard")
+    demo.add_argument("--host", default="127.0.0.1", help="bind host (default: 127.0.0.1)")
+    demo.add_argument("--port", type=int, default=8080, help="bind port (default: 8080)")
+    demo.add_argument("--verbose", action="store_true", help="log HTTP requests")
+
     return parser
 
 
@@ -188,6 +195,23 @@ def _run_snapshot(args) -> int:
         out = Path(args.out)
     save_runtime_task(task, out)
     print(f"wrote {out} ({len(task.runtime_bytecode)} hex chars runtime, {len(task.storage)} storage slots)")
+    return 0
+
+
+def _run_demo(args) -> int:
+    from .web.server import DemoServer
+
+    server = DemoServer(host=args.host, port=args.port, verbose=args.verbose)
+    server.start()
+    print(f"GlassBox demo dashboard: {server.url}")
+    print("MysteryToken is a self-deployed demonstration contract, not a third-party mainnet protocol.")
+    print("Press Ctrl+C to stop.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down...")
+    finally:
+        server.stop()
     return 0
 
 
@@ -238,6 +262,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_grade(args)
     if args.command == "snapshot":
         return _run_snapshot(args)
+    if args.command == "demo":
+        return _run_demo(args)
 
     parser.print_help()
     return 0

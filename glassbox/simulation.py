@@ -145,6 +145,7 @@ def run_simulation(
 
     commit_status: dict[str, str] = {}
     reveal_status: dict[str, str] = {}
+    commit_hashes: dict[str, str] = {}
 
     with RoundServer(manager) as server:
         status, round_info = http_get_json(server.url, "/round")
@@ -172,6 +173,7 @@ def run_simulation(
                 commit_hash = commits["HonestRebuild"]
             else:
                 commit_hash = commits[spec.name]
+            commit_hashes[spec.name] = commit_hash
             code, resp = signed_post_json(
                 server.url,
                 "/commit",
@@ -254,6 +256,7 @@ def run_simulation(
                 "miner": spec.name,
                 "fixture": spec.fixture,
                 "hotkey": miner_keys[spec.name].ss58_address,
+                "commit_hash": commit_hashes.get(spec.name, ""),
                 "commit_status": commit_status.get(spec.name, "not submitted"),
                 "reveal_status": reveal_status.get(spec.name, "not submitted"),
                 "score": score,

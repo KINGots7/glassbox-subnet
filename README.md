@@ -1,9 +1,16 @@
-# GlassBox — Milestones 1 & 2
+# GlassBox — Milestones 1, 2 & 3
 
 **GlassBox** is an open-source Bittensor subnet idea: miners take raw EVM
 bytecode and reconstruct it as compilable, readable Solidity; validators grade
 the rebuilds with Foundry-based differential replay against the original
 bytecode.
+
+> **Self-deployed demonstration contract.** MysteryToken is a self-deployed
+> demonstration contract written for GlassBox. It is not an unverified
+> third-party mainnet protocol.
+>
+> **Disclaimer.** Differential replay gives strong, bounded behavioural
+> evidence of equivalence, not a formal mathematical proof.
 
 **Milestone 1** is the fully local, CPU-only grading pipeline that grades six
 fixture candidates against a planted-backdoor ERC-20 (`MysteryToken`) and
@@ -16,6 +23,11 @@ validator that computes `score^3` weights and submits them via
 `bt.set_weights`, a miner with pluggable fixture/LLM solvers, and a complete
 local multi-miner simulation (`glassbox sim`) that runs signed HTTP
 commit-reveal rounds and grading without any chain or live NetUID.
+
+**Milestone 3** adds an editable install (`uv pip install -e .` / `pip
+install -e .`), an interactive local web demo dashboard (`glassbox demo`) with
+a live commit-reveal round view and a custom Solidity grader, judge-ready
+pitch and demo-script docs under `docs/`, and pytest coverage for the web API.
 
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
@@ -140,6 +152,10 @@ glassbox/miner.py                       miner runner + fixture and LLM solvers
 glassbox/validator_node.py              Bittensor 11 validator, metagraph, bt.set_weights
 glassbox/simulation.py                  end-to-end local multi-miner simulation
 glassbox/cli.py                         `glassbox` console entry point / python -m glassbox
+glassbox/web/server.py                  stdlib HTTP dashboard API + static file serving
+glassbox/web/static/                    dark-mode dashboard HTML/CSS/JS (package data)
+docs/PITCH.md                           Track 1 pitch against the six judging criteria
+docs/DEMO_SCRIPT.md                     ~2.5 minute hackathon video script
 scripts/export_original.py              compile original and write artifacts/
 scripts/export_runtime_task.py          capture artifacts/MysteryToken.runtime_task.json (or fork)
 tests/                                  pytest suite
@@ -162,6 +178,10 @@ uv venv --python 3.13
 uv pip install -r requirements.txt
 # Milestone 2 needs Bittensor 11 (for http_auth, Wallet, Subtensor, set_weights)
 uv pip install bittensor==11.3.17
+# Editable install: installs the `glassbox` console script (works with
+# `uv pip install -e .` or `pip install -e .`; explicit setuptools packages
+# are configured in pyproject.toml so multi-package discovery does not fail)
+uv pip install -e .
 
 # Export original raw bytecode artifacts (already committed under artifacts/)
 .venv/bin/python scripts/export_original.py
@@ -280,6 +300,13 @@ as read from a live chain. Two capture paths are implemented in
    `storage_slots`). Tests use a local Anvil as the "remote" chain, so no
    external network is required.
 
+**Snapshotting a real public-chain contract:** many public RPC nodes do not
+support `debug_storageRangeAt`, and `anvil_dumpState` only works when the
+remote endpoint is itself an Anvil instance. If neither is available, you must
+supply the storage slots explicitly with
+`glassbox snapshot fork --storage-slots <slot>,<slot>,...`; otherwise the
+snapshot captures the runtime bytecode but no storage mapping.
+
 At grading time the original runtime task is materialised into its own fresh
 isolated Anvil with `anvil_setCode` and `anvil_setStorageAt` (plus
 `anvil_setBalance`/`anvil_setNonce` when set), preserving constructor-
@@ -342,12 +369,48 @@ GlassBox local simulation — mode=creation task=MysteryToken
 The same table is printed for `mode=runtime` with
 `artifacts/MysteryToken.runtime_task.json`.
 
+### Interactive web demo dashboard (`glassbox demo`)
+
+Milestone 3 adds a local, dark-mode dashboard served by Python's stdlib
+`http.server` (no FastAPI/uvicorn dependency):
+
+```bash
+.venv/bin/glassbox demo --port 8080
+# then open http://127.0.0.1:8080
+```
+
+`--host` defaults to `127.0.0.1`. The dashboard has two tabs:
+
+- **Live Commit-Reveal Round** — shows the **self-deployed demonstration
+  contract** MysteryToken's opaque bytecode (creation or runtime + initial
+  storage snapshot), its 4-byte selectors with names hidden as `unknown`
+  (with a presenter toggle to reveal them), and a **"Run Live Commit-Reveal
+  Round"** button that runs the real Milestone 2 signed-HTTP simulation and
+  isolated-Anvil grading across all six miners. The table shows commit hash,
+  reveal status, Behaviour (80%), ABI (10%), Readability (10%), backdoor cap
+  status, total, `score^3`, and normalised Bittensor weights. Clicking a miner
+  opens a drawer with its submitted Solidity and exact gate / anti-cheat /
+  replay / cap reasoning.
+- **Custom Solidity Grader** — paste or tweak Solidity (or load a fixture) and
+  click **"Grade in Isolated Anvil"** to run the real differential validator
+  live. Sources are capped at 256 KiB, compile errors are reported cleanly,
+  and heavy runs are serialised behind a lock.
+
+JSON API: `GET /api/challenge`, `POST /api/round` (`{"mode": "creation" |
+"runtime"}`), `POST /api/grade` (`{"source": "...", "mode": "creation" |
+"runtime"}`), plus `GET /api/fixtures` and `GET /api/fixture?name=...`. Ctrl+C
+shuts the server down cleanly and each grading run tears down its Anvil
+processes.
+
 ### CLI and live testnet commands
 
 `glassbox` is declared as a console entry point in `pyproject.toml`; without
 installing the package use `python -m glassbox` from the repository root.
 
 ```bash
+# Interactive web demo dashboard
+.venv/bin/glassbox demo --port 8080
+
 # Local simulation (no chain, no NetUID)
 .venv/bin/python -m glassbox sim --mode both
 
@@ -437,6 +500,19 @@ installed package only for the HTTP auth and keypair pieces.
 - End-to-end local multi-miner simulation (creation and runtime task modes)
 - pytest suite covering runtime replay, HTTP protocol anti-cheat, weights and
   simulation
+
+**Milestone 3 — complete:**
+
+- Editable packaging (`pyproject.toml` explicit packages + package data for
+  `glassbox.web`, version 0.4.0) so `uv pip install -e .` / `pip install -e .`
+  installs the `glassbox` console script
+- Interactive web demo dashboard (`glassbox demo`, stdlib `http.server`,
+  dark-mode static UI) with Challenge Panel, live six-miner commit-reveal
+  round, per-miner reasoning drawer, and Custom Solidity Grader
+- `docs/PITCH.md` (six Track 1 criteria) and `docs/DEMO_SCRIPT.md` (~2.5 min
+  video script)
+- pytest coverage for the web API endpoints (challenge, live round, custom
+  grading, size/compile handling, concurrency lock)
 
 **Still open:**
 

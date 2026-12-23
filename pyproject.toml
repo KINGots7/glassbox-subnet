@@ -1,7 +1,11 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "glassbox-validator"
-version = "0.3.0"
-description = "GlassBox v2 validator/miner: differential replay grading and Bittensor 11 subnet tooling"
+version = "0.4.0"
+description = "GlassBox v3: differential replay grading, Bittensor 11 subnet tooling, and an interactive web demo"
 requires-python = ">=3.11"
 dependencies = [
     "pycryptodome>=3.20",
@@ -17,6 +21,12 @@ dev = [
 
 [project.scripts]
 glassbox = "glassbox.cli:main"
+
+[tool.setuptools]
+packages = ["glassbox", "glassbox.web", "validator"]
+
+[tool.setuptools.package-data]
+"glassbox.web" = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

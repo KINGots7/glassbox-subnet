@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GlassBox — Differential Replay Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">◈</div>
+      <div>
+        <h1>GlassBox</h1>
+        <p class="sub">EVM bytecode decompilation graded by isolated-EVM differential replay</p>
+      </div>
+    </div>
+    <span class="badge self-deployed" id="top-demo-badge">Self-deployed demonstration contract</span>
+  </header>
+
+  <div class="notice" id="disclaimer">
+    Differential replay gives <strong>strong, bounded behavioural evidence of equivalence</strong>,
+    not a formal mathematical proof. Passing the replay sequence does not prove source equivalence
+    or absence of bugs on unexercised paths.
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="round" role="tab" aria-selected="true">Live Commit-Reveal Round</button>
+    <button class="tab" data-tab="grader" role="tab" aria-selected="false">Custom Solidity Grader</button>
+  </nav>
+
+  <main>
+    <section id="tab-round" class="tab-panel">
+      <div class="panel challenge">
+        <div class="panel-head">
+          <div>
+            <h2>Challenge Panel — <span id="task-id">MysteryToken</span></h2>
+            <span class="badge self-deployed" id="challenge-badge">Self-deployed demonstration contract</span>
+          </div>
+          <div class="mode-toggle" role="radiogroup" aria-label="Task mode">
+            <label><input type="radio" name="mode" value="creation" checked> Creation bytecode</label>
+            <label><input type="radio" name="mode" value="runtime"> Runtime bytecode + storage snapshot</label>
+          </div>
+        </div>
+        <p class="disclosure" id="challenge-disclosure"></p>
+
+        <div class="code-label">
+          <span id="bytecode-label">Deployed runtime bytecode (opaque)</span>
+          <span class="muted small" id="bytecode-len"></span>
+          <button id="toggle-names" class="ghost-btn">Reveal function names (presenter)</button>
+        </div>
+        <pre id="bytecode" class="code-block"></pre>
+
+        <div id="storage-wrap" class="hidden">
+          <div class="code-label"><span>Initial storage snapshot</span><span class="muted small" id="storage-len"></span></div>
+          <pre id="storage" class="code-block storage-block"></pre>
+        </div>
+
+        <h3>4-byte selectors <span class="muted small" id="selector-hint">(names hidden — this is the decompilation challenge)</span></h3>
+        <div id="selectors" class="selectors"></div>
+      </div>
+
+      <div class="run-row">
+        <button id="run-round" class="primary-btn">▶ Run Live Commit-Reveal Round</button>
+        <span id="round-status" class="muted"></span>
+      </div>
+
+      <div id="round-results" class="hidden">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Round Results</h2>
+              <p class="muted small" id="round-meta"></p>
+            </div>
+            <div class="legend">
+              <span><i class="dot good"></i> accepted / pass</span>
+              <span><i class="dot bad"></i> rejected / fail</span>
+              <span><i class="dot warn"></i> capped</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="results-table">
+              <thead>
+                <tr>
+                  <th>Miner</th>
+                  <th>Commit</th>
+                  <th>Reveal</th>
+                  <th>Behaviour <span class="muted">80%</span></th>
+                  <th>ABI <span class="muted">10%</span></th>
+                  <th>Readability <span class="muted">10%</span></th>
+                  <th>Backdoor cap</th>
+                  <th>Total</th>
+                  <th>score³</th>
+                  <th>Bittensor weight</th>
+                </tr>
+              </thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+          <p class="muted small">Click any miner row to inspect the submitted Solidity and the exact gate, replay, anti-cheat and cap reasoning.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-grader" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Custom Solidity Grader</h2>
+            <p class="muted small">Paste or tweak Solidity, then grade it live against MysteryToken in two isolated Anvil EVMs.</p>
+          </div>
+          <div class="fixture-buttons">
+            <label class="muted small" for="fixture-select">Load fixture</label>
+            <select id="fixture-select"></select>
+            <button id="load-fixture" class="ghost-btn">Load</button>
+          </div>
+        </div>
+        <textarea id="source-input" spellcheck="false" placeholder="// SPDX-License-Identifier: MIT&#10;pragma solidity ^0.8.20;&#10;..."></textarea>
+        <div class="run-row">
+          <button id="grade-btn" class="primary-btn">Grade in Isolated Anvil</button>
+          <span id="grade-status" class="muted"></span>
+          <span class="muted small" id="size-counter"></span>
+        </div>
+        <div id="grade-result" class="hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="drawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head">
+        <div>
+          <h2 id="drawer-title"></h2>
+          <div id="drawer-sub" class="muted small"></div>
+        </div>
+        <button id="drawer-close" class="ghost-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </div>
+  </aside>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

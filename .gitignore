@@ -8,6 +8,7 @@ broadcast/
 __pycache__/
 *.pyc
 .pytest_cache/
+*.egg-info/
 
 # Secrets / local wallets — never commit these
 .env
