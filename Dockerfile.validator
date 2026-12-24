@@ -1,0 +1,46 @@
+FROM python:3.13-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        curl \
+        git \
+        ca-certificates \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Foundry pinned to v1.11.0 (forge, cast, anvil in /root/.foundry/bin)
+RUN curl -L https://foundry.paradigm.xyz | bash \
+    && /root/.foundry/bin/foundryup --install v1.11.0 \
+    && /root/.foundry/bin/forge --version \
+    && /root/.foundry/bin/anvil --version
+
+ENV PATH="/root/.foundry/bin:${PATH}"
+
+# Pre-install solc 0.8.20 so grading with `forge --offline` works
+RUN mkdir -p /tmp/solc-warmup/src \
+    && printf '[profile.default]\nsrc = "src"\nsolc_version = "0.8.20"\n' > /tmp/solc-warmup/foundry.toml \
+    && printf '// SPDX-License-Identifier: MIT\npragma solidity 0.8.20;\ncontract W {}\n' > /tmp/solc-warmup/src/W.sol \
+    && cd /tmp/solc-warmup && forge build \
+    && rm -rf /tmp/solc-warmup
+
+WORKDIR /app
+
+COPY pyproject.toml README.md LICENSE ./
+COPY glassbox ./glassbox
+COPY validator ./validator
+COPY contracts ./contracts
+COPY foundry.toml ./
+COPY artifacts ./artifacts
+COPY scripts ./scripts
+
+RUN pip install --no-cache-dir ".[bittensor]"
+
+RUN chmod +x /app/scripts/railway_validator_entrypoint.sh \
+    && mkdir -p /data/audit-bundles
+
+EXPOSE 8091
+
+ENTRYPOINT ["/app/scripts/railway_validator_entrypoint.sh"]
