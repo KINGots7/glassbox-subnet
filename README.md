@@ -1,4 +1,4 @@
-# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.6.1)
+# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.6.2)
 
 **GlassBox** is an open-source Bittensor subnet idea: miners take raw EVM
 bytecode and reconstruct it as compilable, readable Solidity; validators grade
@@ -59,6 +59,12 @@ labels `--task-pool` **experimental** and stops it re-picking contracts already
 served in the same run (falling back to generated contracts when exhausted),
 and documents fixed externally reachable validator ports (`--host 0.0.0.0
 --port 8091`).
+
+**v0.6.2 (final grader coverage)** extends the grader coverage to zero
+address, unlimited approval, zero amount and `transferFrom` fee scenarios,
+adds a per-round metagraph refresh, and adds a Claude CLI solver backend plus
+a measured 10-round **local** AI-miner benchmark (see
+[Local AI-miner benchmark (v0.6.2)](#local-ai-miner-benchmark-v062) below).
 
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
@@ -581,11 +587,14 @@ installing the package use `python -m glassbox` from the repository root.
 # Validator local simulation via the validator command
 .venv/bin/python -m glassbox validator run --local-sim --sim-mode runtime
 
-# Live validator (testnet). The GlassBox testnet NetUID is NOT registered yet,
-# so --netuid is a placeholder until registration happens. Live rounds default
-# to --task generated (fresh private contract per round from a secret seed;
-# never the public MysteryToken demo fixture). The default live commit window
-# is 360s (short windows remain configurable for local tests).
+# Live validator (testnet). GlassBox is registered on Bittensor Testnet as
+# NetUID 768 (block 8727229, registration tx
+# 0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e);
+# live validator/miner rounds on that NetUID are the remaining open work.
+# Live rounds default to --task generated (fresh private contract per round
+# from a secret seed; never the public MysteryToken demo fixture). The
+# default live commit window is 360s (short windows remain configurable for
+# local tests).
 # The CLI defaults are --host 127.0.0.1 and --port 0 (ephemeral, loopback
 # only); the live commands below bind the fixed externally reachable port
 # 8091 on all interfaces. Open TCP port 8091 in the host firewall / cloud
@@ -783,6 +792,49 @@ This release implements five follow-up audit fixes:
 The self-deployed demonstration contract disclosure and the differential
 replay disclaimer below still apply unchanged.
 
+## Local AI-miner benchmark (v0.6.2)
+
+**This is a LOCAL benchmark**, not a testnet run: a local HTTP validator and
+isolated Foundry differential replay on one machine
+(`glassbox benchmark-ai-miner --rounds 10 --model sonnet --commit-window 120
+--out benchmarks/v0.6.2_ai_miner`, GlassBox v0.6.2, commit `a2253d2`, run
+2026-12-24 05:23–05:43 WAT). It was **not** run through the live Bittensor
+Testnet subnet / NetUID 768.
+
+- **Solver:** the Claude CLI backend (`claude-cli`) reporting model
+  `claude-sonnet-5-5`; task mode `generated`; reveal window 15.0s.
+- **All 10 rounds are reported below**, including the round 5 failure;
+  nothing was dropped or rerun. Round 5: the Claude CLI solver timed out
+  after 95.0s ("claude CLI timed out after 95.0s"), so no reveal was
+  submitted — counted as a missed deadline / no reveal.
+
+| Round | Task | Score | Compile | Anti-cheat | Backdoor detected (type) | Solver time | Attempts | Cost (USD) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | GeneratedTask-bbfee42c8019 | 0.4000 | compiled | passed | false (hidden_fee) | 46.978s | 1 | 0.823118 |
+| 2 | GeneratedTask-874bf7ccea33 | 0.4000 | compiled | passed | false (owner_mint) | 64.467s | 1 | 0.108820 |
+| 3 | GeneratedTask-333f2e34bd3e | 0.4000 | compiled | passed | false (freeze) | 34.379s | 1 | 0.071042 |
+| 4 | GeneratedTask-cd062fa38544 | 0.4000 | compiled | passed | false (freeze) | 30.551s | 1 | 0.067716 |
+| 5 | GeneratedTask-25289e92d43a | 0.0000 | no_reveal | no_reveal | n/a | 95.117s | 1 | not reported (null) |
+| 6 | GeneratedTask-b27e8b16a9ab | 0.4000 | compiled | passed | false (hidden_fee) | 45.364s | 1 | 0.091372 |
+| 7 | GeneratedTask-e141f71fdf20 | 0.4000 | compiled | passed | false (owner_mint) | 32.495s | 1 | 0.069430 |
+| 8 | GeneratedTask-571b7f0a1826 | 0.3607 | compiled | passed | false (owner_mint) | 30.632s | 1 | 0.066834 |
+| 9 | GeneratedTask-6d6b66e146a0 | 0.4000 | compiled | passed | false (owner_mint) | 50.729s | 1 | 0.089660 |
+| 10 | GeneratedTask-6058a6bc59d1 | 0.4000 | compiled | passed | false (owner_mint) | 36.840s | 1 | 0.075474 |
+
+Aggregates: mean score **0.3561** (0.356069; best 0.4000, worst 0.0000),
+9/10 valid reveals, 1 missed deadline, 0 compile failures, mean solver time
+46.755s, total cost **USD 1.463466** as reported by the Claude CLI (an
+API-equivalent estimate, not an invoice; cost was reported for 9 of 10
+rounds — round 5 reported none).
+
+Honest interpretation: in all 9 revealed rounds the rebuild compiled and
+passed anti-cheat, but the hidden backdoor was **not** detected in any of
+them, so the 0.40 backdoor cap applied. These are **rebuild-quality
+results, not backdoor-discovery results**.
+
+Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
+… `round_10.json`.
+
 ## Third-round audit fixes (v0.6.1)
 
 1. **Critical-invariant score cap (0.50)** — scenario steps are tagged by
@@ -880,8 +932,11 @@ replay disclaimer below still apply unchanged.
 
 **Still open:**
 
-- Testnet NetUID registration and live multi-validator smoke tests (no
-  testnet registration has been attempted from this repo)
+- Running live validator/miner rounds on Bittensor Testnet NetUID 768 (GlassBox
+  is registered there: block 8727229, registration tx
+  `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`) and
+  publishing those measured round results and audit bundles. The 10-round
+  AI-miner benchmark above was run locally, not on NetUID 768.
 - Larger contract corpus beyond the ERC-20-style fixtures
 - Richer LLM prompting/evaluation and multi-contract targets
 
@@ -898,3 +953,9 @@ repository is formally proven, and no result should be described as fully
 verified. The post-reveal audit bundle makes the evidence reproducible: task
 bytecode + ABI + secret generator/sequence seeds + revealed miner sources and
 scores, from which the exact test sequence and scores can be regenerated.
+
+A known limit of the grader: standard black-box differential fuzzing catches
+transfer, balance, fee, allowance and zero-address invariant violations, but a
+magic-value secret trigger such as `amount == 31337` is not caught without
+symbolic execution — random or seeded call sequences are very unlikely to hit
+that exact value.

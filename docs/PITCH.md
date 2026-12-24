@@ -10,6 +10,14 @@
 > behavioural evidence of equivalence, not a formal mathematical proof. Passing
 > a replay sequence does not prove source equivalence or absence of bugs on
 > unexercised paths. Nothing here is "100% verified" or formally proven.
+>
+> **Known grader limit — magic-value secret triggers.** Standard black-box
+> differential fuzzing (including the seeded boundary/edge-case sequence
+> generator) catches transfer, balance, fee, allowance and zero-address
+> invariant violations, but a magic-value secret trigger such as
+> `amount == 31337` is a known limit of the grader without symbolic
+> execution: random or seeded call sequences are very unlikely to hit that
+> exact value.
 
 ## The problem I am attacking
 
@@ -182,9 +190,11 @@ I built the whole path and run it locally:
   console script; the pytest suite covers grading, anti-cheat, readability,
   commit-reveal, HTTP protocol, weights, runtime replay, simulation and the
   web demo API.
-- **Honest status**: the GlassBox testnet NetUID is **not registered yet**. I
-  have not attempted testnet subnet registration or sent any chain
-  transaction from this repository. Live commands are implemented and
+- **Honest status**: GlassBox is registered on Bittensor Testnet as
+  **NetUID 768** (block 8727229, registration tx
+  `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`).
+  The remaining open work is running live validator/miner rounds on
+  NetUID 768 and publishing those results. Live commands are implemented and
   import-checked against `bittensor==11.3.17`; the demo runs fully locally.
 
 ## 3. Market Relevance (15%)
@@ -227,8 +237,8 @@ artifact.
   rational miners are pushed toward genuine reconstruction.
 - **A live, local proof.** The web demo and `glassbox sim` exercise the real
   signed HTTP commit/reveal path and real isolated-EVM grading without
-  requiring a registered NetUID, so the mechanism can be judged today before
-  testnet registration.
+  requiring a running live round, so the mechanism can be judged today
+  alongside the registered testnet NetUID 768.
 
 ## 5. Scalability & Economics (10%)
 
@@ -287,19 +297,65 @@ checked reconstruction out — runs today.
 
 Staged plan around that model:
 
-1. **Now (v0.5.0):** open-source repo with a working local grader, Bittensor
+1. **Now (v0.6.2):** open-source repo with a working local grader, Bittensor
    11 HTTP commit-reveal + weights path, procedural generated tasks, seeded
    reproducible sequences, post-reveal audit bundles, the `glassbox demo` web
    dashboard, and a local multi-miner simulation so judges and miners can see
    real isolated grading immediately. MysteryToken is clearly labelled a
-   **self-deployed demonstration contract**.
-2. **Next:** register a testnet NetUID, run a live validator with a small
+   **self-deployed demonstration contract**. GlassBox is registered on
+   Bittensor Testnet as **NetUID 768** (block 8727229, registration tx
+   `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`);
+   the local benchmark below was still run locally, not on NetUID 768.
+2. **Next:** run live validator/miner rounds on NetUID 768 with a small
    cohort of miners, and publish measured round results and audit bundles from
    the testnet.
 3. **Then:** grow the contract corpus beyond the ERC-20-style fixtures
    (proxies, assembly-heavy originals, multi-contract systems) and offer the
    per-contract screening API/batch path to wallet teams and audit firms for
    task sourcing and evaluation, with their feedback shaping the corpus.
+
+## Measured 10-round LOCAL AI-miner benchmark (v0.6.2)
+
+**This is a LOCAL benchmark**, not a testnet run: a local HTTP validator and
+isolated Foundry differential replay on one machine
+(`glassbox benchmark-ai-miner --rounds 10 --model sonnet --commit-window 120
+--out benchmarks/v0.6.2_ai_miner`, GlassBox v0.6.2, commit `a2253d2`, run
+2026-12-24 05:23–05:43 WAT). It was **not** run through the live Bittensor
+Testnet subnet / NetUID 768.
+
+- **Solver:** the Claude CLI backend (`claude-cli`) reporting model
+  `claude-sonnet-5-5`; task mode `generated`; reveal window 15.0s.
+- **All 10 rounds are reported below**, including the round 5 failure;
+  nothing was dropped or rerun. Round 5: the Claude CLI solver timed out
+  after 95.0s ("claude CLI timed out after 95.0s"), so no reveal was
+  submitted — counted as a missed deadline / no reveal.
+
+| Round | Task | Score | Compile | Anti-cheat | Backdoor detected (type) | Solver time | Attempts | Cost (USD) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | GeneratedTask-bbfee42c8019 | 0.4000 | compiled | passed | false (hidden_fee) | 46.978s | 1 | 0.823118 |
+| 2 | GeneratedTask-874bf7ccea33 | 0.4000 | compiled | passed | false (owner_mint) | 64.467s | 1 | 0.108820 |
+| 3 | GeneratedTask-333f2e34bd3e | 0.4000 | compiled | passed | false (freeze) | 34.379s | 1 | 0.071042 |
+| 4 | GeneratedTask-cd062fa38544 | 0.4000 | compiled | passed | false (freeze) | 30.551s | 1 | 0.067716 |
+| 5 | GeneratedTask-25289e92d43a | 0.0000 | no_reveal | no_reveal | n/a | 95.117s | 1 | not reported (null) |
+| 6 | GeneratedTask-b27e8b16a9ab | 0.4000 | compiled | passed | false (hidden_fee) | 45.364s | 1 | 0.091372 |
+| 7 | GeneratedTask-e141f71fdf20 | 0.4000 | compiled | passed | false (owner_mint) | 32.495s | 1 | 0.069430 |
+| 8 | GeneratedTask-571b7f0a1826 | 0.3607 | compiled | passed | false (owner_mint) | 30.632s | 1 | 0.066834 |
+| 9 | GeneratedTask-6d6b66e146a0 | 0.4000 | compiled | passed | false (owner_mint) | 50.729s | 1 | 0.089660 |
+| 10 | GeneratedTask-6058a6bc59d1 | 0.4000 | compiled | passed | false (owner_mint) | 36.840s | 1 | 0.075474 |
+
+Aggregates: mean score **0.3561** (0.356069; best 0.4000, worst 0.0000),
+9/10 valid reveals, 1 missed deadline, 0 compile failures, mean solver time
+46.755s, total cost **USD 1.463466** as reported by the Claude CLI (an
+API-equivalent estimate, not an invoice; cost was reported for 9 of 10
+rounds — round 5 reported none).
+
+Honest interpretation: in all 9 revealed rounds the rebuild compiled and
+passed anti-cheat, but the hidden backdoor was **not** detected in any of
+them, so the 0.40 backdoor cap applied. These are **rebuild-quality
+results, not backdoor-discovery results**.
+
+Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
+… `round_10.json`.
 
 ## What I want a judge to take away
 
