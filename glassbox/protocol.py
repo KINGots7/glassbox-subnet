@@ -330,6 +330,13 @@ class RoundManager:
                     "sequence_seed=sequence_seed, difficulty=difficulty)."
                 ),
             }
+            # v0.7.1: hard-mode transfer arithmetic rules, surfaced top-level
+            # for post-run analysis (reading vs guessing). Present only when
+            # the task's audit metadata carries them (hard generated tasks),
+            # so standard bundles keep exactly their v0.7.0 keys. This bundle
+            # is only ever built after the reveal deadline.
+            if "transfer_rules" in self.round.audit_meta:
+                bundle["transfer_rules"] = dict(self.round.audit_meta["transfer_rules"])
             return 200, bundle
 
     def _event(self, kind: str, hotkey: str | None, status: str, reason: str = "") -> None:

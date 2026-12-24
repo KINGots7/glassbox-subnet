@@ -10,6 +10,7 @@ These tests use real Foundry compilation and real isolated Anvil replay.
 from __future__ import annotations
 
 import argparse
+import difflib
 import inspect
 import json
 import re
@@ -176,11 +177,44 @@ def test_hard_original_strips_revert_strings_and_uses_via_ir(task_pairs):
         assert needle not in hard_runtime
 
     for _backdoor, (_s, std_task, hard_task) in task_pairs.items():
-        # Same source / ABI / task id / scenario; only the original's bytecode differs.
-        assert hard_task.source == std_task.source
+        # Same ABI / task id. Since v0.7.1, hard mode also randomizes the two
+        # transfer arithmetic rules from a dedicated per-seed RNG, so the
+        # source differs from standard only when the drawn rules differ from
+        # the fixed standard conventions, and the hard scenario gains the
+        # rule-differential steps (rule_*); every other step is unchanged.
         assert hard_task.abi == std_task.abi
         assert hard_task.task_id == std_task.task_id
-        assert hard_task.scenario() == std_task.scenario()
+        assert hard_task.params["wallet_limit_basis"] in ("before_fee", "after_fee")
+        assert hard_task.params["burn_basis"] in ("full_amount", "after_fee")
+        # Forcing the standard rules on the hard tier reproduces the standard
+        # source byte-for-byte (same seed, same layout RNG).
+        forced_source, _forced_params = generate_source(
+            _s,
+            difficulty="hard",
+            transfer_rules={"wallet_limit_basis": "before_fee", "burn_basis": "after_fee"},
+        )
+        assert forced_source == std_task.source
+        # Any natural hard-mode source difference is confined to the two
+        # randomized arithmetic lines (wallet-limit check / burn base).
+        if hard_task.source != std_task.source:
+            changed = [
+                line
+                for line in difflib.unified_diff(
+                    std_task.source.splitlines(), hard_task.source.splitlines(), n=0
+                )
+                if line[:1] in "+-" and line[:3] not in ("+++", "---")
+            ]
+            assert changed
+            assert all(
+                "wallet limit" in line or "uint256 burn = " in line for line in changed
+            ), changed
+        std_other = [s for s in std_task.scenario() if s["kind"] != "mine"]
+        hard_other = [
+            s
+            for s in hard_task.scenario()
+            if s["kind"] != "mine" and not s["id"].startswith("rule_")
+        ]
+        assert hard_other == std_other
         assert hard_task.creation_bytecode != std_task.creation_bytecode
         assert hard_task.deployed_bytecode != std_task.deployed_bytecode
         assert hard_task.difficulty == "hard" and std_task.difficulty == "standard"

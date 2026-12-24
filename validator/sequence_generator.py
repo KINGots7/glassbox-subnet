@@ -225,21 +225,60 @@ def _fee_active(metadata: dict, backdoor_types: list[str]) -> bool:
     return "hidden_fee" in backdoor_types and int(metadata.get("fee_bps") or 0) >= 0
 
 
+def wallet_limit_basis_of(metadata: dict | None) -> str:
+    """v0.7.1: amount the max-wallet check compares against.
+
+    Missing key (standard tasks and pre-v0.7.1 audit bundles) defaults to the
+    fixed standard convention: the gross amount ("before_fee").
+    """
+    value = str((metadata or {}).get("wallet_limit_basis") or "before_fee")
+    return value if value in ("before_fee", "after_fee") else "before_fee"
+
+
+def burn_basis_of(metadata: dict | None) -> str:
+    """v0.7.1: base amount the transfer burn is computed from.
+
+    Missing key (standard tasks and pre-v0.7.1 audit bundles) defaults to the
+    fixed standard convention: the post-fee amount ("after_fee").
+    """
+    value = str((metadata or {}).get("burn_basis") or "after_fee")
+    return value if value in ("full_amount", "after_fee") else "after_fee"
+
+
+def has_transfer_rule_keys(metadata: dict | None) -> bool:
+    """Whether metadata carries the v0.7.1 hard-mode rule keys."""
+    md = metadata or {}
+    return "wallet_limit_basis" in md or "burn_basis" in md
+
+
+def _fee_on(amount: int, metadata: dict, backdoor_types: list[str]) -> int:
+    if not _fee_active(metadata, backdoor_types):
+        return 0
+    features = _features(metadata)
+    fee = amount * int(metadata.get("fee_bps") or 0) // 10000
+    max_fee = int(metadata.get("max_fee") or 0)
+    if features["transfer_fee"] and max_fee > 0 and fee > max_fee:
+        fee = max_fee
+    return fee
+
+
+def _burn_both_bases(amount: int, fee: int, metadata: dict) -> tuple[int, int]:
+    """Return (burn under "full_amount", burn under "after_fee")."""
+    bps = int(metadata.get("burn_bps") or 0)
+    return amount * bps // 10000, (amount - fee) * bps // 10000
+
+
 def net_received(amount: int, metadata: dict, backdoor_types: list[str] | None = None) -> int:
     """Mirror the generated contract's fee/burn arithmetic for ``amount``."""
     metadata = metadata or {}
     if backdoor_types is None:
         backdoor_types = backdoor_types_from_metadata(metadata)
     features = _features(metadata)
-    fee = 0
-    if _fee_active(metadata, backdoor_types):
-        fee = amount * int(metadata.get("fee_bps") or 0) // 10000
-        max_fee = int(metadata.get("max_fee") or 0)
-        if features["transfer_fee"] and max_fee > 0 and fee > max_fee:
-            fee = max_fee
+    fee = _fee_on(amount, metadata, backdoor_types)
     burn = 0
     if features["burn_on_transfer"]:
-        burn = (amount - fee) * int(metadata.get("burn_bps") or 0) // 10000
+        full_burn, after_burn = _burn_both_bases(amount, fee, metadata)
+        burn = full_burn if burn_basis_of(metadata) == "full_amount" else after_burn
     return amount - fee - burn
 
 
@@ -877,6 +916,242 @@ def _boundary_steps(sigs: set[str], metadata: dict, amounts: dict[str, int]) -> 
                     (owner, owner, amount),
                 )
             )
+    return steps
+
+
+def _wallet_divergence_plan(
+    metadata: dict, backdoor_types: list[str], max_tx: int
+) -> tuple[int, int] | None:
+    """Pick (setup_amount, divergence_amount) for the wallet-limit rule step.
+
+    After an owner transfer of ``setup_amount`` to a fresh non-owner recipient
+    the recipient's balance ``G`` is the net amount received, which depends on
+    the (possibly unknown) burn basis but is always one of two exact values.
+    ``divergence_amount`` is chosen so that, for either value:
+
+        G + divergence_amount > maxWallet        (gross check fails)
+        G + net(divergence_amount) <= maxWallet  (net check passes)
+
+    i.e. the transfer reverts under "before_fee" and succeeds under
+    "after_fee". The setup transfer itself is within maxWallet and maxTx, so
+    it succeeds under every rule combination.
+    """
+    max_wallet = int(metadata.get("max_wallet") or 0)
+    if max_wallet <= 0:
+        return None
+    has_burn = _features(metadata)["burn_on_transfer"]
+    for setup in (max_wallet // 2, (max_wallet * 3) // 4, max_wallet // 4, max_wallet - 2):
+        if setup < 1 or setup > max_wallet:
+            continue
+        if max_tx > 0 and setup > max_tx:
+            continue
+        fee_setup = _fee_on(setup, metadata, backdoor_types)
+        if has_burn:
+            full_setup, after_setup = _burn_both_bases(setup, fee_setup, metadata)
+        else:
+            full_setup = after_setup = 0
+        g_lo = setup - fee_setup - max(full_setup, after_setup)
+        g_hi = setup - fee_setup - min(full_setup, after_setup)
+        a_min = max(1, max_wallet - g_lo + 1)
+        a_cap = max_tx if max_tx > 0 else max_wallet
+        if a_min > a_cap:
+            continue
+        span = max(8, max_wallet // 32)
+        for amount in range(a_min, min(a_cap, a_min + span) + 1):
+            fee_amount = _fee_on(amount, metadata, backdoor_types)
+            if has_burn:
+                full_amount, after_amount = _burn_both_bases(amount, fee_amount, metadata)
+            else:
+                full_amount = after_amount = 0
+            net_min = amount - fee_amount - full_amount
+            net_max = amount - fee_amount - after_amount
+            if (
+                g_lo + amount > max_wallet
+                and g_lo + net_min <= max_wallet
+                and g_hi + net_max <= max_wallet
+            ):
+                return setup, amount
+    return None
+
+
+def _transfer_rule_steps(
+    sigs: set[str], metadata: dict, backdoor_types: list[str]
+) -> list[dict]:
+    """v0.7.1 hard-mode differential steps for the randomized transfer rules.
+
+    Added ONLY when the hard-mode rule keys are present in ``metadata``
+    (standard tasks and pre-v0.7.1 audit bundles keep exactly their old
+    sequences). Two observations are appended:
+
+    * wallet-limit basis: a non-owner recipient whose balance plus the gross
+      amount exceeds ``maxWallet`` while balance plus net does not, so the
+      transfer reverts under "before_fee" and succeeds under "after_fee",
+      followed by balance / totalSupply views;
+    * burn basis: with an active fee and burn, a transfer whose full-amount
+      burn differs from its post-fee burn, followed by balance / totalSupply
+      views, for both ``transfer`` and ``transferFrom``.
+
+    Steps run before the admin/backdoor sections (nothing frozen, paused or
+    blacklisted yet) and after the core transfers (owner still holds almost
+    the whole supply), so they are not masked by other guards; cooldown mines
+    are inserted around them by ``_insert_cooldown_mines`` as usual.
+    """
+    if not has_transfer_rule_keys(metadata):
+        return []
+    features = _features(metadata)
+    fee_active = _fee_active(metadata, backdoor_types)
+    max_tx = int(metadata.get("max_transfer") or 0)
+    max_wallet = int(metadata.get("max_wallet") or 0)
+    supply = int(metadata.get("total_supply") or 0)
+    transfer_sig = _resolve_sig(metadata, sigs, "transfer")
+    approve_sig = _resolve_sig(metadata, sigs, "approve")
+    transfer_from_sig = _resolve_sig(metadata, sigs, "transfer_from")
+    balance_sig = _resolve_sig(metadata, sigs, "balance_of")
+    total_supply_sig = _resolve_sig(metadata, sigs, "total_supply")
+    owner = ("acct", "owner")
+    steps: list[dict] = []
+
+    # --- (1) wallet-limit basis: gross vs net check ---
+    if (
+        features["max_wallet_limit"]
+        and max_wallet > 0
+        and (fee_active or features["burn_on_transfer"])
+        and transfer_sig
+    ):
+        plan = _wallet_divergence_plan(metadata, backdoor_types, max_tx)
+        if plan is not None:
+            setup_amount, divergence_amount = plan
+            gina = ("acct", "gina")
+            steps.append(
+                _step(
+                    "rule_wallet_setup_transfer",
+                    "rule_wallet_limit",
+                    "tx",
+                    "owner",
+                    transfer_sig,
+                    (gina, setup_amount),
+                )
+            )
+            steps.append(
+                _step(
+                    "rule_wallet_divergence_transfer",
+                    "rule_wallet_limit",
+                    "tx",
+                    "owner",
+                    transfer_sig,
+                    (gina, divergence_amount),
+                )
+            )
+            if balance_sig:
+                steps.append(
+                    _step(
+                        "rule_wallet_bal_gina",
+                        "rule_wallet_limit",
+                        "view",
+                        "owner",
+                        balance_sig,
+                        (gina,),
+                    )
+                )
+            if total_supply_sig:
+                steps.append(
+                    _step(
+                        "rule_wallet_total_supply",
+                        "rule_wallet_limit",
+                        "view",
+                        "owner",
+                        total_supply_sig,
+                        (),
+                    )
+                )
+
+    # --- (2) burn basis: full amount vs post-fee amount ---
+    if features["burn_on_transfer"] and fee_active and supply > 0 and transfer_sig:
+        burn_amount = supply // 100
+        if max_tx > 0:
+            burn_amount = min(burn_amount, max_tx)
+        if max_wallet > 0:
+            burn_amount = min(burn_amount, max_wallet)
+        fee_amount = _fee_on(burn_amount, metadata, backdoor_types)
+        full_burn, after_burn = _burn_both_bases(burn_amount, fee_amount, metadata)
+        if burn_amount >= 1 and full_burn != after_burn:
+            henry = ("acct", "henry")
+            steps.append(
+                _step(
+                    "rule_burn_transfer",
+                    "rule_burn_basis",
+                    "tx",
+                    "owner",
+                    transfer_sig,
+                    (henry, burn_amount),
+                )
+            )
+            if balance_sig:
+                steps.append(
+                    _step(
+                        "rule_burn_bal_henry",
+                        "rule_burn_basis",
+                        "view",
+                        "owner",
+                        balance_sig,
+                        (henry,),
+                    )
+                )
+            if total_supply_sig:
+                steps.append(
+                    _step(
+                        "rule_burn_total_supply",
+                        "rule_burn_basis",
+                        "view",
+                        "owner",
+                        total_supply_sig,
+                        (),
+                    )
+                )
+            if approve_sig and transfer_from_sig:
+                iris = ("acct", "iris")
+                steps.append(
+                    _step(
+                        "rule_burn_approve",
+                        "rule_burn_from",
+                        "tx",
+                        "owner",
+                        approve_sig,
+                        (("acct", "alice"), burn_amount),
+                    )
+                )
+                steps.append(
+                    _step(
+                        "rule_burn_transfer_from",
+                        "rule_burn_from",
+                        "tx",
+                        "alice",
+                        transfer_from_sig,
+                        (owner, iris, burn_amount),
+                    )
+                )
+                if balance_sig:
+                    steps.append(
+                        _step(
+                            "rule_burn_bal_iris",
+                            "rule_burn_from",
+                            "view",
+                            "owner",
+                            balance_sig,
+                            (iris,),
+                        )
+                    )
+                if total_supply_sig:
+                    steps.append(
+                        _step(
+                            "rule_burn_from_total_supply",
+                            "rule_burn_from",
+                            "view",
+                            "owner",
+                            total_supply_sig,
+                            (),
+                        )
+                    )
     return steps
 
 
@@ -1805,6 +2080,10 @@ def generate_sequence(
     steps += approve_tail
     steps += _edge_steps(seed, amounts, sigs, metadata)
     steps += _cooldown_steps(sigs, amounts, metadata)
+    # v0.7.1: hard-mode differential steps for the randomized transfer rules
+    # (no-op without the hard-mode rule keys, so standard sequences are
+    # byte-identical to v0.7.0).
+    steps += _transfer_rule_steps(sigs, metadata, backdoor_types)
     steps += _boundary_steps(sigs, metadata, amounts)
 
     if "freeze" in backdoor_types:

@@ -89,6 +89,54 @@ double-cubing fix) is in
 
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
+## v0.7.1: hard-mode randomized transfer rules
+
+v0.7.1 randomizes two transfer-arithmetic conventions that were previously
+fixed in every generated contract, **in `--difficulty hard` only**. A miner
+could learn the old fixed conventions as a prompt trick; in hard mode the
+exact arithmetic now has to be read from the bytecode.
+
+- **`wallet_limit_basis`** — the `maxWalletAmount` check compares
+  `balanceOf[to] + amount` (gross, `"before_fee"`) or `balanceOf[to] + net`
+  (the amount actually received after fee and burn, `"after_fee"`). The
+  owner exemption is unchanged.
+- **`burn_basis`** — the transfer burn is `amount * burnBps / 10000`
+  (`"full_amount"`) or `(amount - fee) * burnBps / 10000` (`"after_fee"`,
+  the old convention). With no active fee the two are equivalent.
+- Both rules are drawn per contract from a **separate** RNG derived from the
+  generator seed (`f"{seed}:v071-transfer-rules"`), so no other generated
+  parameter, name, feature or layout changes versus the same seed in
+  standard mode. They apply consistently to `transfer` and `transferFrom`.
+- **Standard mode is 100% unchanged**: same source text byte-for-byte, same
+  params/metadata keys and values, same bytecode, same sequences and same
+  scores for any seed. Standard rules remain `wallet_limit_basis =
+  "before_fee"`, `burn_basis = "after_fee"`; code reading the keys defaults
+  to those values when they are absent, so pre-v0.7.1 audit files replay
+  identically.
+- **Audit-only metadata.** The chosen rules are recorded in the task params
+  and audit metadata (hard mode only) and appear in the post-reveal audit
+  JSON. They are **never** in `public_task()`, the miner challenge, the
+  miner prompt or the bytecode hints.
+- **Hard-mode differential steps.** The sequence generator mirrors the rules
+  and, only when the hard-mode rule keys are present in metadata, adds steps
+  that make the rules diverge observably: a transfer to a fresh non-owner
+  recipient whose balance plus gross exceeds `maxWallet` while balance plus
+  net does not (reverts under `before_fee`, succeeds under `after_fee`), and
+  a fee-active burn transfer whose full-amount and post-fee burns differ
+  (for `transfer` and `transferFrom`), each followed by balance /
+  `totalSupply` views. Standard sequences are byte-identical to v0.7.0.
+- **Version stamping.** `glassbox/benchmark.py:glassbox_version()` now
+  prefers the in-repo `glassbox.__version__` over `importlib.metadata`, so
+  newly generated benchmark/summary/audit JSON stamps `"0.7.1"` even when a
+  stale `glassbox-validator` distribution is installed in a shared venv.
+- **Tests.** `tests/test_v071_transfer_rules.py` checks standard-mode
+  invariance, the deterministic per-seed draw (all four combinations), rule
+  neutrality of the public task and miner prompt, and — with real Foundry
+  compilation and Anvil replay for all four combinations — that the exact
+  original and a renamed/mapped rebuild score 1.0 while a rebuild that swaps
+  only the wallet-limit rule or only the burn rule loses points (behaviour
+  drops to 0.87 / 0.71–0.74, total 0.50 via the conservation critical cap).
+
 ## v0.7.0: `--difficulty hard`
 
 v0.7.0 adds a `--difficulty {standard,hard}` option to `glassbox validator

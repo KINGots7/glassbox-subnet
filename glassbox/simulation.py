@@ -160,7 +160,11 @@ def run_simulation(
             }
         )
         miner_specs = GENERATED_MINERS
-        missing_source, _ = generate_source(generator_seed, include_backdoor=False)
+        # v0.7.1: same difficulty => same transfer rules, so this rebuild
+        # differs from the original only by the missing backdoor.
+        missing_source, _ = generate_source(
+            generator_seed, include_backdoor=False, difficulty=difficulty
+        )
         sources = {
             "HonestRebuild": generated_task.source,
             "MissingBackdoorRebuild": missing_source,

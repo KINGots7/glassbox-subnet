@@ -53,6 +53,22 @@ FEATURE_NAMES = (
     "custom_metadata",
 )
 
+# v0.7.1 hard-tier randomized transfer arithmetic rules.
+#
+# STANDARD mode always keeps the fixed v0.6.x conventions — the max-wallet
+# limit is checked against the GROSS transfer amount ("before_fee") and the
+# transfer burn is computed from the post-fee amount ("after_fee") — and no
+# rule keys are added to params/metadata, so standard output is byte-for-byte
+# unchanged. In HARD mode each contract draws both rules from a dedicated RNG
+# derived from the generator seed (a *separate* stream, so no other generated
+# parameter, name or feature changes versus the same seed in standard mode).
+# The chosen values are recorded in params/metadata for the validator's
+# sequence generator and the post-reveal audit bundle, but never in
+# public_task() or any miner-facing prompt.
+WALLET_LIMIT_BASES = ("before_fee", "after_fee")
+BURN_BASES = ("full_amount", "after_fee")
+TRANSFER_RULES_TAG = "v071-transfer-rules"
+
 _ADJECTIVES = [
     "Aurora",
     "Cinder",
@@ -165,7 +181,23 @@ class GeneratedTask:
             "creation_bytecode": self.creation_bytecode,
         }
 
+    def transfer_rules(self) -> dict | None:
+        """v0.7.1 post-reveal audit summary of the transfer rules (hard only).
+
+        ``None`` for standard tasks (no new keys in standard output).
+        """
+        return transfer_rules_audit(self.params, self.difficulty)
+
     def audit_meta(self) -> dict:
+        meta = self._audit_meta_base()
+        rules = self.transfer_rules()
+        if rules is not None:
+            # Post-reveal only: audit_meta is published strictly after the
+            # reveal deadline and is never part of public_task().
+            meta["transfer_rules"] = rules
+        return meta
+
+    def _audit_meta_base(self) -> dict:
         return {
             "task_id": self.task_id,
             "contract_name": self.contract_name,
@@ -232,6 +264,85 @@ def _pick(rng: random.Random, options: list[str], used: set[str]) -> str:
     name = f"{base}{index}"
     used.add(name)
     return name
+
+
+def transfer_rules_for_seed(
+    seed: str,
+    difficulty: str | None = compiler.DEFAULT_DIFFICULTY,
+    override: dict | None = None,
+) -> dict:
+    """Return the transfer arithmetic rules for a seed and difficulty tier.
+
+    ``{"wallet_limit_basis": ..., "burn_basis": ...}``:
+
+    * ``wallet_limit_basis`` — "before_fee": the max-wallet check compares
+      ``balanceOf[to] + amount`` (gross); "after_fee": it compares
+      ``balanceOf[to] + net`` (the amount actually received after fee and
+      burn). The owner exemption is identical either way.
+    * ``burn_basis`` — "full_amount": ``burn = amount * burnBps / 10000``;
+      "after_fee": ``burn = (amount - fee) * burnBps / 10000`` (the fixed
+      v0.6.x convention; both are equivalent when no fee is active).
+
+    In hard mode both values are drawn from a dedicated RNG seeded with
+    ``f"{seed}:{TRANSFER_RULES_TAG}"`` so the draw can never perturb any other
+    generated parameter. In standard mode the fixed conventions are returned.
+    ``override`` (internal, used only by tests to force a combination) pins
+    one or both rules explicitly.
+    """
+    rules: dict[str, str] = {}
+    if override:
+        for key, allowed in (
+            ("wallet_limit_basis", WALLET_LIMIT_BASES),
+            ("burn_basis", BURN_BASES),
+        ):
+            value = override.get(key)
+            if value is None:
+                continue
+            if value not in allowed:
+                raise ValueError(f"invalid {key}: {value!r} (expected one of {allowed})")
+            rules[key] = value
+    if compiler.normalise_difficulty(difficulty) == "hard":
+        rng = _rng_for(f"{seed}:{TRANSFER_RULES_TAG}")
+        rules.setdefault("wallet_limit_basis", rng.choice(WALLET_LIMIT_BASES))
+        rules.setdefault("burn_basis", rng.choice(BURN_BASES))
+    rules.setdefault("wallet_limit_basis", "before_fee")
+    rules.setdefault("burn_basis", "after_fee")
+    return rules
+
+
+def transfer_rules_audit(params: dict | None, difficulty: str | None = None) -> dict | None:
+    """v0.7.1: explicit post-reveal ``transfer_rules`` audit record.
+
+    Returns ``None`` in standard mode or when ``params`` carries no rule keys
+    (standard tasks and pre-v0.7.1 bundles), so standard audit output gains
+    no new keys. Otherwise::
+
+        {"wallet_limit_basis": ..., "burn_basis": ...,
+         "wallet_limit_applies": bool,  # max wallet AND (fee or burn) active
+         "burn_rule_applies": bool}     # active fee AND burn
+
+    ``*_applies`` records whether the rule changes the contract's arithmetic
+    at all (otherwise both bases compile to the same expression), so
+    post-run analysis can separate "read the bytecode" from "guessed".
+    """
+    p = params or {}
+    if difficulty is not None and compiler.normalise_difficulty(difficulty) != "hard":
+        return None
+    if "wallet_limit_basis" not in p and "burn_basis" not in p:
+        return None
+    features = p.get("features") or {}
+    backdoor_types = list(p.get("backdoor_types") or [])
+    fee_active = bool(
+        p.get("fee_active", features.get("transfer_fee") or "hidden_fee" in backdoor_types)
+    )
+    burn_active = bool(features.get("burn_on_transfer"))
+    wallet_active = bool(features.get("max_wallet_limit"))
+    return {
+        "wallet_limit_basis": p.get("wallet_limit_basis", "before_fee"),
+        "burn_basis": p.get("burn_basis", "after_fee"),
+        "wallet_limit_applies": wallet_active and (fee_active or burn_active),
+        "burn_rule_applies": fee_active and burn_active,
+    }
 
 
 def _params_for(seed: str) -> dict:
@@ -486,9 +597,27 @@ def _max_transfer_expr(max_transfer: int) -> str:
     return f"totalSupply / {2 if max_transfer * 2 >= 0 else 1}"
 
 
-def generate_source(seed: str, *, include_backdoor: bool = True) -> tuple[str, dict]:
-    """Return (Solidity source, parameter dict) for a seed."""
+def generate_source(
+    seed: str,
+    *,
+    include_backdoor: bool = True,
+    difficulty: str | None = compiler.DEFAULT_DIFFICULTY,
+    transfer_rules: dict | None = None,
+) -> tuple[str, dict]:
+    """Return (Solidity source, parameter dict) for a seed.
+
+    ``difficulty`` (v0.7.1) selects the transfer arithmetic rules: the
+    default ("standard") reproduces the v0.6.x source byte-for-byte (wallet
+    limit checked on the gross amount, burn computed from the post-fee
+    amount, no rule keys in the returned params). "hard" draws both rules
+    from a dedicated per-seed RNG and records them in the params dict.
+    ``transfer_rules`` is an internal override used only by tests to force a
+    specific rule combination.
+    """
     p = _params_for(seed)
+    rules = transfer_rules_for_seed(seed, difficulty, transfer_rules)
+    wallet_limit_basis = rules["wallet_limit_basis"]
+    burn_basis = rules["burn_basis"]
     rng = _rng_for(f"{seed}:layout")
     name = p["contract_name"]
     token_name = p["token_name"]
@@ -582,7 +711,13 @@ def generate_source(seed: str, *, include_backdoor: bool = True) -> tuple[str, d
                     f"        if (fee > {state_names['max_fee_state']}) {{ fee = {state_names['max_fee_state']}; }}"
                 )
         if has_burn:
-            base = f"{amount_ref} - fee" if fee_active else amount_ref
+            # v0.7.1 burn basis: "after_fee" burns (amount - fee) — the fixed
+            # v0.6.x convention — while "full_amount" burns the gross amount.
+            # Without an active fee both render identically.
+            if fee_active and burn_basis == "after_fee":
+                base = f"{amount_ref} - fee"
+            else:
+                base = amount_ref
             lines.append(
                 f"        uint256 burn = (({base}) * {state_names['burn_bps_state']}) / 10000;"
             )
@@ -615,11 +750,17 @@ def generate_source(seed: str, *, include_backdoor: bool = True) -> tuple[str, d
             )
         return checks
 
-    def wallet_check(recipient_ref: str, amount_ref: str) -> list[str]:
+    def wallet_check(recipient_ref: str, amount_ref: str, net_ref: str) -> list[str]:
         if not has_max_wallet:
             return []
+        # v0.7.1 wallet-limit basis: "before_fee" checks the gross amount
+        # (the fixed v0.6.x convention), "after_fee" checks the amount the
+        # recipient actually receives. The check always sits after the
+        # fee/burn lines, so ``net_ref`` is defined; with no fee/burn the two
+        # render identically. The owner exemption is unchanged either way.
+        checked = amount_ref if wallet_limit_basis == "before_fee" else net_ref
         return [
-            f'        if ({recipient_ref} != owner) {{ require(balanceOf[{recipient_ref}] + {amount_ref} <= {state_names["max_wallet_state"]}, "wallet limit"); }}'
+            f'        if ({recipient_ref} != owner) {{ require(balanceOf[{recipient_ref}] + {checked} <= {state_names["max_wallet_state"]}, "wallet limit"); }}'
         ]
 
     def emit_lines(sender_ref: str, recipient_ref: str, net_expr: str) -> list[str]:
@@ -649,7 +790,7 @@ def generate_source(seed: str, *, include_backdoor: bool = True) -> tuple[str, d
     transfer_body.append(f'        require(balanceOf[msg.sender] >= {t_amt}, "insufficient balance");')
     fee_lines, net_expr = fee_burn_lines(t_amt)
     transfer_body += fee_lines
-    transfer_body += wallet_check(t_to, t_amt)
+    transfer_body += wallet_check(t_to, t_amt, net_expr)
     transfer_body.append(f"        balanceOf[msg.sender] -= {t_amt};")
     transfer_body.append(f"        balanceOf[{t_to}] += {net_expr};")
     if fee_active:
@@ -673,7 +814,7 @@ def generate_source(seed: str, *, include_backdoor: bool = True) -> tuple[str, d
     transfer_from_body.append(f"        allowance[{tf_from}][msg.sender] -= {tf_amt};")
     fee_lines_tf, net_expr_tf = fee_burn_lines(tf_amt)
     transfer_from_body += fee_lines_tf
-    transfer_from_body += wallet_check(tf_to, tf_amt)
+    transfer_from_body += wallet_check(tf_to, tf_amt, net_expr_tf)
     transfer_from_body.append(f"        balanceOf[{tf_from}] -= {tf_amt};")
     transfer_from_body.append(f"        balanceOf[{tf_to}] += {net_expr_tf};")
     if fee_active:
@@ -847,6 +988,13 @@ def generate_source(seed: str, *, include_backdoor: bool = True) -> tuple[str, d
         "}",
         "",
     ]
+    if compiler.normalise_difficulty(difficulty) == "hard":
+        # v0.7.1: recorded for the sequence generator and post-reveal audit
+        # bundle only. Standard mode never adds these keys (byte-identical
+        # v0.6.x output); code reading them defaults to the standard rules
+        # when absent.
+        p["wallet_limit_basis"] = wallet_limit_basis
+        p["burn_basis"] = burn_basis
     return "\n".join(lines), p
 
 
@@ -856,17 +1004,27 @@ def generate_task(
     sequence_seed: str | None = None,
     include_backdoor: bool = True,
     difficulty: str | None = compiler.DEFAULT_DIFFICULTY,
+    transfer_rules: dict | None = None,
 ) -> GeneratedTask:
     """Generate and compile a fresh private task from ``seed``.
 
-    ``difficulty`` only changes how the ORIGINAL contract is compiled
+    ``difficulty`` changes how the ORIGINAL contract is compiled
     (``standard`` = v0.6.3 settings, ``hard`` = via_ir + stripped revert
-    strings); the generated source, ABI, task id and replay scenario are the
-    same for both tiers.
+    strings). Since v0.7.1, ``hard`` also randomizes two transfer arithmetic
+    rules per seed (wallet-limit basis and burn basis, drawn from a dedicated
+    RNG so every other generated parameter is identical to standard); the
+    chosen rules are recorded in params/metadata but never in
+    ``public_task()``. ``transfer_rules`` is an internal override used only
+    by tests to force a rule combination.
     """
     difficulty = compiler.normalise_difficulty(difficulty)
     seed = str(seed) if seed is not None else new_secret_seed()
-    source, params = generate_source(seed, include_backdoor=include_backdoor)
+    source, params = generate_source(
+        seed,
+        include_backdoor=include_backdoor,
+        difficulty=difficulty,
+        transfer_rules=transfer_rules,
+    )
     contract_name = params["contract_name"]
     result = compiler.compile_original(source, contract_name, difficulty)
     if not result.ok:
@@ -899,6 +1057,13 @@ def generate_task(
         "signatures": _signatures_from_params(params),
         "custom_metadata": bool(params["features"].get("custom_metadata")),
     }
+    # v0.7.1: hard-mode transfer arithmetic rules (present only in hard mode
+    # so standard tasks keep their exact v0.6.x metadata). These drive the
+    # rule-aware sequence generator and appear in the post-reveal audit
+    # bundle; public_task() never sees them.
+    for key in ("wallet_limit_basis", "burn_basis"):
+        if key in params:
+            metadata[key] = params[key]
     return GeneratedTask(
         seed=seed,
         task_id=task_id,

@@ -118,15 +118,19 @@ def git_provenance(repo: Path = PROJECT_ROOT) -> dict:
 
 
 def glassbox_version() -> str | None:
+    # v0.7.1: prefer the in-repo ``glassbox.__version__`` so newly generated
+    # benchmark/summary/audit JSON stamps the code that actually ran. (A stale
+    # installed distribution in a shared venv previously shadowed it via
+    # importlib.metadata, stamping e.g. "0.6.2" on v0.7.x output.)
     try:
-        from importlib.metadata import version
+        from . import __version__
 
-        return version("glassbox-validator")
+        return __version__
     except Exception:
         try:
-            from . import __version__
+            from importlib.metadata import version
 
-            return __version__
+            return version("glassbox-validator")
         except Exception:  # pragma: no cover - defensive
             return None
 
@@ -419,6 +423,11 @@ def run_benchmark(
                 }
             if "ok" not in audit_bundle:
                 audit_bundle["ok"] = True
+            # v0.7.1: hard-mode transfer rules, written only now (after
+            # grading) and only when present (standard output unchanged).
+            transfer_rules = (audit_meta or {}).get("transfer_rules")
+            if transfer_rules is not None:
+                audit_bundle["transfer_rules"] = dict(transfer_rules)
             audit_bundle["round_index"] = index
             audit_bundle["difficulty"] = difficulty
             audit_bundle["solver_metadata"] = solver_meta
@@ -461,6 +470,8 @@ def run_benchmark(
             record["generator_seed"] = getattr(original, "generator_seed", None)
             record["sequence_seed"] = getattr(original, "sequence_seed", None)
             record["difficulty"] = difficulty
+            if transfer_rules is not None:
+                record["transfer_rules"] = dict(transfer_rules)
             per_round.append(record)
             if announce:
                 print(

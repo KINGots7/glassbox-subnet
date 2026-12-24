@@ -260,7 +260,18 @@ def execute_scenario(
     if len(chain.accounts) < 3:
         raise AnvilError("anvil must expose at least 3 accounts")
     accounts = {"owner": chain.accounts[0], "alice": chain.accounts[1], "bob": chain.accounts[2]}
-    for index, name in ((3, "carol"), (4, "dave"), (5, "erin"), (6, "frank")):
+    # v0.7.1: gina/henry/iris are fresh recipients used only by the hard-mode
+    # transfer-rule differential steps (anvil exposes 10 deterministic
+    # accounts by default).
+    for index, name in (
+        (3, "carol"),
+        (4, "dave"),
+        (5, "erin"),
+        (6, "frank"),
+        (7, "gina"),
+        (8, "henry"),
+        (9, "iris"),
+    ):
         if len(chain.accounts) > index:
             accounts[name] = chain.accounts[index]
     results: dict[str, StepResult] = {}
