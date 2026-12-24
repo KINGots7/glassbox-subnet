@@ -71,3 +71,66 @@ The double-cubing bug is **fixed in v0.6.3**: already-normalised score^3
 weights are now mapped directly to UIDs without a second cubing step. A
 repeat two-miner round on the fixed code should submit approximately
 **0.93985 / 0.06015** for UIDs 1 / 2.
+
+
+---
+
+# v0.6.3 repeat two-miner fixture round (commit `6e52f35`) — before-and-after check
+
+**Label: v0.6.3 fixture connectivity test, repeat of the morning two-miner
+round on the fixed code.** This is **not** an AI-miner result: both revealed
+sources are the same fixture rebuilds as this morning.
+
+- Run: Dec 24, 2026, 11:10–11:18 WAT, from `/workspace/glassbox-v063`
+  (branch `v0.6.3`, HEAD `6e52f35`), `glassbox.__file__` =
+  `/workspace/glassbox-v063/glassbox/__init__.py` (package version 0.6.3),
+  `/workspace/bittensor-venv/bin/python`.
+- Same setup as the morning: live Bittensor Testnet **NetUID 768**,
+  `--task creation` (public **MysteryToken**), validator hotkey `default`
+  (UID 0), commit window 360 s, reveal window 60 s, no `--dry-run`.
+  Miner A = `miner_a` (UID 1) `HonestRebuild`; miner B = `miner_b`
+  (UID 2) `MissingBackdoorRebuild`.
+- File: `round_1798107042.json` (round id `1798107042`)
+
+| UID | Miner hotkey | Fixture rebuild | Score |
+| --- | --- | --- | --- |
+| 1 | `5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk` | `HonestRebuild` | 1.0000 |
+| 2 | `5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47` | `MissingBackdoorRebuild` | 0.4000 |
+
+- Both miners: commit accepted, reveal accepted.
+- Printed table weights: UID 1 **0.939850**, UID 2 **0.060150**.
+- `submit_weights` received (the "computed weights" line):
+  `{1: 0.9398496240601504, 2: 0.060150375939849635}`. The double-cubing bug
+  seen this morning (`0.999738 / 0.000262`) is **not** present.
+- Weights committed on-chain at block **8730270** (11:17:48 WAT), extrinsic id
+  **`8730270-0009`**, block hash
+  `0xb8446af6a896ea9c266a5a22455ea5fd6c064d75742afa7a0f805b00bd36397f`,
+  extrinsic hash
+  **`0xdf592431d9ca765d72a937e6b1999e29b5da39e6d45ebabc7752da01dc88ca89`**
+  (`TimelockedWeightsCommitted`, success=True), drand reveal round
+  `35101986`, scheduled reveal **11:48:42 WAT**.
+- Audit bundle: `ok: true`, **2** reveals with full source
+  (UID 1: 2400 chars; UID 2: 1964 chars).
+
+## On-chain reveal status (pending at time of writing)
+
+Last check at **11:43:45 WAT on Dec 24, 2026**, block **8730398**:
+
+- On-chain weights still show this morning's values:
+  validator 0 -> miner 1: `0.9997406639004149`,
+  validator 0 -> miner 2: `0.00025933609958506224`.
+- Pending timelocked commits: **1** (the `8730270` commit, reveal round
+  `35101986`, reveals at 10:48:42 UTC = **11:48:42 WAT**).
+- Polling ran every ~60–70 s from 11:19:30 WAT (block 8730277) to 11:43 WAT
+  (block 8730395); no change.
+
+**Not yet verified on-chain.** After ~11:49 WAT, re-check
+`btcli query weights --netuid 768 --network test`; the expected revealed
+values are about **0.9399 (UID 1) / 0.0601 (UID 2)**.
+
+## Before and after
+
+| Round | Code | Submitted weights (UID 1 / UID 2) | On-chain after reveal |
+| --- | --- | --- | --- |
+| Morning, `8729017-0006` | v0.6.2 `cea860d` | 0.999738 / 0.000262 (double-cubed) | 0.99974 / 0.00026 |
+| Repeat, `8730270-0009` | v0.6.3 `6e52f35` | 0.939850 / 0.060150 | pending (expected ~0.9399 / ~0.0601) |
