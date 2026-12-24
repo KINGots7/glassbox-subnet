@@ -941,9 +941,16 @@ def load_solver_from_args(args):
     if solver_name == "llm":
         return LLMSolver()
     if solver_name == "claude-cli":
+        model = getattr(args, "claude_model", None)
+        if not (isinstance(model, str) and model.strip()):
+            raise SolverError(
+                "--solver claude-cli requires an explicit model name via "
+                "--claude-model (e.g. --claude-model sonnet); refusing to fall "
+                "back to the CLI default auto[1m]"
+            )
         return ClaudeCLISolver(
             claude_bin=getattr(args, "claude_bin", None),
-            model=getattr(args, "claude_model", None),
+            model=model.strip(),
             timeout=float(getattr(args, "solver_timeout", 180.0)),
             max_attempts=int(
                 getattr(args, "max_attempts", ClaudeCLISolver.DEFAULT_MAX_ATTEMPTS)
@@ -958,10 +965,13 @@ def load_solver_from_args(args):
 def run_miner_cli(args) -> int:
     from .auth import require_bittensor
 
+    try:
+        solver = load_solver_from_args(args)
+    except SolverError as exc:
+        print(f"miner error: {exc}")
+        return 2
     require_bittensor()
     import bittensor as bt
-
-    solver = load_solver_from_args(args)
     wallet_kwargs = {"name": args.wallet_name, "hotkey": args.hotkey}
     if getattr(args, "wallet_path", None):
         wallet_kwargs["path"] = args.wallet_path

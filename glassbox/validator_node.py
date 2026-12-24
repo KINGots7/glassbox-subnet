@@ -45,7 +45,7 @@ from .protocol import (
 )
 from .server import RoundServer
 from .simulation import format_sim_output, run_simulation
-from .weights import emission_cube, normalise_scores, weights_for_uids
+from .weights import emission_cube, normalise_scores, uids_from_normalised_weights
 
 FIXED_SEED_FLAGS = ("seed_file", "seed", "generator_seed", "sequence_seed")
 
@@ -827,7 +827,11 @@ def run_validator_cli(args, *, metagraph_fetch=None) -> int:
             if result.get("audit_out"):
                 print(f"audit bundle exported to: {result['audit_out']}")
             print(f"audit endpoint: {session.url}/round/{round_id}/audit")
-            weights_by_uid = weights_for_uids(result["weights"], hotkey_to_uid)
+            # result["weights"] is already normalised score^3 (hotkey ->
+            # weight); map it straight to UIDs without cubing a second time.
+            weights_by_uid = uids_from_normalised_weights(
+                result["weights"], hotkey_to_uid
+            )
             submit_weights(
                 subtensor,
                 int(args.netuid),

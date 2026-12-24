@@ -319,8 +319,32 @@ def build_name_map(
                 continue
             event_pairs.append((record, orig, cand))
 
-    def _apply_bijection(pairs: list[tuple[dict, dict, dict]], orig_key, cand_key) -> dict:
-        """Keep only 1-to-1 pairs; drop duplicates/conflicts entirely."""
+    def _identifiers(abi: list[dict], kind: str, key) -> set[str]:
+        return {key(e) for e in abi or [] if e.get("type") == kind and e.get("name")}
+
+    def _apply_bijection(
+        pairs: list[tuple[dict, dict, dict]], orig_key, cand_key, orig_ids: set[str], cand_ids: set[str]
+    ) -> dict:
+        """Keep only 1-to-1 pairs; drop duplicates/conflicts entirely.
+
+        Natural matches always win. An original entry the rebuild already
+        exposes under its own identifier can't be redirected elsewhere, and a
+        rebuilt entry that already matches an original can't stand in for a
+        second one. Otherwise a rebuild could ship a dead ``transfer()`` and
+        have a hidden working copy graded in its place.
+        """
+        remaining = []
+        for record, orig, cand in pairs:
+            ok, ck = orig_key(orig), cand_key(cand)
+            if ok == ck:
+                record["reason"] = "redundant: entry already matches by name"
+            elif ok in cand_ids:
+                record["reason"] = "original already matches by name and can't be redirected"
+            elif ck in orig_ids:
+                record["reason"] = "rebuilt entry already matches another original by name"
+            else:
+                remaining.append((record, orig, cand))
+        pairs = remaining
         kept: dict = {}
         by_orig: dict = {}
         by_cand: dict = {}
@@ -347,9 +371,17 @@ def build_name_map(
         fn_pairs,
         lambda orig: selector_for_signature(function_signature(orig)),
         lambda cand: selector_for_signature(function_signature(cand)),
+        _identifiers(original_abi, "function", lambda e: selector_for_signature(function_signature(e))),
+        _identifiers(candidate_abi, "function", lambda e: selector_for_signature(function_signature(e))),
     )
     name_map.fn_reverse = {v: k for k, v in name_map.fn_map.items()}
-    name_map.event_map = _apply_bijection(event_pairs, event_topic0, event_topic0)
+    name_map.event_map = _apply_bijection(
+        event_pairs,
+        event_topic0,
+        event_topic0,
+        _identifiers(original_abi, "event", event_topic0),
+        _identifiers(candidate_abi, "event", event_topic0),
+    )
     name_map.event_reverse = {v: k for k, v in name_map.event_map.items()}
     name_map.entries = entries
     return name_map

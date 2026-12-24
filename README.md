@@ -717,6 +717,21 @@ and a registered NetUID.
   - `GLASSBOX_LLM_MODEL` (default `gpt-4o-mini`)
   - The API key is sent only in the `Authorization: Bearer` header and is
     never logged or included in error messages.
+- `--solver claude-cli`: calls the signed-in Claude Code CLI in print mode.
+  An explicit model name is **required** for both commands — `--claude-model`
+  for `glassbox miner run` and `--model` for `glassbox benchmark-ai-miner`
+  (e.g. `--claude-model sonnet` / `--model sonnet`); omitting it fails fast
+  instead of silently falling back to the CLI default `auto[1m]`:
+
+  ```bash
+  .venv/bin/python -m glassbox miner run \
+      --validator-url http://<validator-ip>:8091 \
+      --wallet-name <COLDKEY_NAME> --hotkey <HOTKEY_NAME> \
+      --solver claude-cli --claude-model sonnet
+
+  .venv/bin/python -m glassbox benchmark-ai-miner \
+      --rounds 10 --model sonnet --commit-window 120
+  ```
 
 ### Bittensor 11 notes
 

@@ -536,10 +536,19 @@ def run_benchmark(
 
 def run_benchmark_cli(args) -> int:
     """CLI entry point for ``glassbox benchmark-ai-miner``."""
+    solver_name = getattr(args, "solver", "claude-cli") or "claude-cli"
+    model = getattr(args, "model", None)
+    if solver_name == "claude-cli" and not (isinstance(model, str) and model.strip()):
+        print(
+            "benchmark error: --solver claude-cli requires an explicit model name "
+            "via --model (e.g. --model sonnet); refusing to fall back to the "
+            "CLI default auto[1m]"
+        )
+        return 2
     try:
         factory = _default_solver_factory(
-            solver_name=getattr(args, "solver", "claude-cli") or "claude-cli",
-            model=getattr(args, "model", None),
+            solver_name=solver_name,
+            model=model.strip() if isinstance(model, str) else model,
             claude_bin=getattr(args, "claude_bin", None),
             solver_timeout=float(getattr(args, "solver_timeout", 300.0)),
             max_attempts=int(getattr(args, "max_attempts", 4)),

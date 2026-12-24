@@ -171,7 +171,7 @@ def _build_parser() -> argparse.ArgumentParser:
     miner_run.add_argument(
         "--claude-model",
         default=None,
-        help="optional model alias for --solver claude-cli (default: CLI signed-in default)",
+        help="model alias for --solver claude-cli (required with claude-cli, e.g. sonnet)",
     )
     miner_run.add_argument(
         "--solver-timeout",
@@ -235,7 +235,11 @@ def _build_parser() -> argparse.ArgumentParser:
         default="claude-cli",
         help="AI solver backend (default: claude-cli)",
     )
-    bench.add_argument("--model", default=None, help="optional model for the solver")
+    bench.add_argument(
+        "--model",
+        default=None,
+        help="model for the solver (required with --solver claude-cli, e.g. sonnet)",
+    )
     bench.add_argument("--claude-bin", default=None, help="claude CLI executable path")
     bench.add_argument(
         "--solver-timeout",
@@ -421,9 +425,32 @@ def _run_sim(args) -> int:
     return 0
 
 
+def _validate_solver_model_args(parser: argparse.ArgumentParser, args) -> None:
+    """Require an explicit model name for the claude-cli solver."""
+    if args.command == "miner" and getattr(args, "miner_command", None) == "run":
+        if args.solver == "claude-cli" and not (
+            isinstance(args.claude_model, str) and args.claude_model.strip()
+        ):
+            parser.error(
+                "--solver claude-cli requires an explicit model name via "
+                "--claude-model (e.g. --claude-model sonnet); refusing to fall "
+                "back to the CLI default auto[1m]"
+            )
+    if args.command == "benchmark-ai-miner":
+        if getattr(args, "solver", "claude-cli") == "claude-cli" and not (
+            isinstance(getattr(args, "model", None), str) and args.model.strip()
+        ):
+            parser.error(
+                "--solver claude-cli requires an explicit model name via --model "
+                "(e.g. --model sonnet); refusing to fall back to the CLI default "
+                "auto[1m]"
+            )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+    _validate_solver_model_args(parser, args)
 
     if args.command == "validator":
         if getattr(args, "validator_command", None) is None:

@@ -710,3 +710,310 @@ def test_rebuild_blocking_zero_address_only_in_transferfrom_is_caught():
         assert b.critical_cap_applied
         assert b.total <= 0.50
         assert b.total < honest.breakdown.total - 0.1
+
+
+# --------------------------------------------------------------------------
+# 5. Dead-transfer()/dead-approve() cheat regression (annotation map)
+# --------------------------------------------------------------------------
+
+
+def _dead_function_cheat(task, fn_name: str, shadow_name: str, types: str) -> tuple[str, str]:
+    """Replace ``fn_name`` with a no-op and add a working copy under a new
+    name, mapped back via a @glassbox-fn annotation."""
+    block = _function_block(task.source, fn_name)
+    header = block.splitlines()[0]
+    assert f"function {fn_name}(" in header
+    shadow_block = block.replace(f"function {fn_name}(", f"function {shadow_name}(", 1)
+    dead_block = header + "\n        return true;\n    }"
+    source = task.source.replace(block, dead_block + "\n" + shadow_block)
+    selector = selector_for_signature(f"{fn_name}({types})")
+    annotated = _with_annotations(
+        source, [f"// @glassbox-fn {selector} {shadow_name}({types})"]
+    )
+    return annotated, selector
+
+
+@pytest.mark.parametrize(
+    "fn_name,shadow_name,types,selector_sig",
+    [
+        ("transfer", "shadowTransfer", "address,uint256", "transfer(address,uint256)"),
+        ("approve", "shadowApprove", "address,uint256", "approve(address,uint256)"),
+    ],
+)
+def test_dead_transfer_or_approve_with_shadow_copy_is_capped_and_map_rejected(
+    fn_name, shadow_name, types, selector_sig
+):
+    seed, _ = _find_seed(
+        lambda p: "freeze" in p["backdoor_types"] and p["features"]["max_tx_limit"],
+        "v063-t1",
+    )
+    task = generate_task(seed)
+    original = task.original_artifact()
+    honest = grade_source("Honest", task.source, original)
+    assert honest.breakdown.total == pytest.approx(1.0)
+
+    cheat, selector = _dead_function_cheat(task, fn_name, shadow_name, types)
+    assert selector == selector_for_signature(selector_sig)
+    result = grade_source(f"Dead{fn_name.title()}", cheat, original)
+    b = result.breakdown
+    print(f"dead-{fn_name} cheat score: {b.total:.6f}")
+    assert b.gates_passed, b.violations
+    # The annotation trying to redirect the original selector at the hidden
+    # working copy is rejected because the rebuild already exposes the
+    # original function by name.
+    assert result.name_map is not None
+    assert selector not in result.name_map["functions"]["map"]
+    rejected = {e["target"]: e["reason"] for e in result.name_map["entries"] if not e["valid"]}
+    assert selector in rejected
+    assert "already matches" in rejected[selector]
+    # Not rescued to a full score: capped at or below 0.50.
+    assert b.total <= 0.50, b.to_dict()
+    assert b.total < 0.95
+    assert b.backdoor_ok is False
+    assert b.backdoor_cap_applied is True
+
+
+# --------------------------------------------------------------------------
+# 6. Double-cubing weight bug (validator CLI submission path)
+# --------------------------------------------------------------------------
+
+
+def test_validator_cli_submits_normalised_score_cubed_weights_without_recubing(
+    monkeypatch,
+):
+    import sys
+    import types
+
+    from glassbox.cli import _build_parser
+    from glassbox.validator_node import run_validator_cli
+    from glassbox.weights import normalise_scores
+
+    hk1 = "5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk"
+    hk2 = "5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47"
+    hotkey_to_uid = {hk1: 1, hk2: 2}
+    normalised = normalise_scores({hk1: 1.0, hk2: 0.40})
+    assert normalised[hk1] == pytest.approx(0.939849624)
+    assert normalised[hk2] == pytest.approx(0.060150376)
+
+    class _FakeWallet:
+        def __init__(self, **kwargs):
+            self.hotkey = types.SimpleNamespace(ss58_address="validator-hotkey")
+
+    fake_bt = types.ModuleType("bittensor")
+    fake_bt.Wallet = _FakeWallet
+    fake_bt.Subtensor = lambda **kwargs: object()
+    monkeypatch.setitem(sys.modules, "bittensor", fake_bt)
+    monkeypatch.setattr("glassbox.validator_node.require_bittensor", lambda: None)
+    monkeypatch.setattr(
+        "glassbox.validator_node.connect_metagraph",
+        lambda network, netuid, fetch=None: (object(), object(), dict(hotkey_to_uid)),
+    )
+
+    class _FakeSession:
+        url = "http://127.0.0.1:0"
+
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        def update_registered_hotkeys(self, **kwargs):
+            pass
+
+        def serve_round(self, **kwargs):
+            return {
+                "round_id": kwargs["round_id"],
+                "scores": {hk1: 1.0, hk2: 0.40},
+                # serve_round already stores normalised score^3 weights.
+                "weights": dict(normalised),
+                "audit_bundle": {"ok": True, "reveals": []},
+                "sequence_seed": kwargs.get("sequence_seed"),
+                "generator_seed": None,
+            }
+
+    monkeypatch.setattr("glassbox.validator_node.ValidatorSession", _FakeSession)
+
+    def _fake_live_round_bundles(args, *, rounds):
+        yield (
+            types.SimpleNamespace(generator_seed=None, sequence_seed="0xabc"),
+            {"task_id": "FakeTask", "type": "creation", "creation_bytecode": "0x6000"},
+            "FakeTask",
+            {"task_id": "FakeTask"},
+        )
+
+    monkeypatch.setattr(
+        "glassbox.validator_node.live_round_bundles", _fake_live_round_bundles
+    )
+    captured: dict[int, float] = {}
+
+    def _fake_submit_weights(subtensor, netuid, weights_by_uid, wallet, network, dry_run):
+        captured.update(weights_by_uid)
+        return None
+
+    monkeypatch.setattr("glassbox.validator_node.submit_weights", _fake_submit_weights)
+
+    args = _build_parser().parse_args(
+        [
+            "validator",
+            "run",
+            "--netuid",
+            "768",
+            "--rounds",
+            "1",
+            "--dry-run",
+            "--round-interval",
+            "0",
+        ]
+    )
+    code = run_validator_cli(
+        args, metagraph_fetch=lambda: dict(hotkey_to_uid)
+    )
+    assert code == 0
+    print(f"captured submit_weights: {captured}")
+    assert set(captured) == {1, 2}
+    assert captured[1] == pytest.approx(0.939849624, abs=1e-4)
+    assert captured[2] == pytest.approx(0.060150376, abs=1e-4)
+
+
+# --------------------------------------------------------------------------
+# 7. claude-cli solver requires an explicit model name
+# --------------------------------------------------------------------------
+
+
+def test_miner_cli_claude_solver_requires_claude_model(monkeypatch, capsys):
+    from glassbox.cli import _build_parser, main
+    from glassbox.miner import ClaudeCLISolver, SolverError, load_solver_from_args
+
+    parser = _build_parser()
+    with pytest.raises(SystemExit) as exc:
+        main(
+            [
+                "miner",
+                "run",
+                "--validator-url",
+                "http://127.0.0.1:1",
+                "--solver",
+                "claude-cli",
+            ]
+        )
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "--claude-model" in err and "auto[1m]" in err
+
+    # Blank whitespace model is also rejected.
+    with pytest.raises(SystemExit):
+        main(
+            [
+                "miner",
+                "run",
+                "--validator-url",
+                "http://127.0.0.1:1",
+                "--solver",
+                "claude-cli",
+                "--claude-model",
+                "   ",
+            ]
+        )
+    capsys.readouterr()
+
+    args = parser.parse_args(
+        [
+            "miner",
+            "run",
+            "--validator-url",
+            "http://127.0.0.1:1",
+            "--solver",
+            "claude-cli",
+            "--claude-model",
+            "sonnet",
+        ]
+    )
+    solver = load_solver_from_args(args)
+    assert isinstance(solver, ClaudeCLISolver)
+    assert solver.model == "sonnet"
+
+    # Direct solver loading also rejects a missing model.
+    bad = parser.parse_args(
+        [
+            "miner",
+            "run",
+            "--validator-url",
+            "http://127.0.0.1:1",
+            "--solver",
+            "claude-cli",
+        ]
+    )
+    with pytest.raises(SolverError) as excinfo:
+        load_solver_from_args(bad)
+    assert "--claude-model" in str(excinfo.value)
+
+    # Other solvers do not require a model flag.
+    fixture = parser.parse_args(
+        [
+            "miner",
+            "run",
+            "--validator-url",
+            "http://127.0.0.1:1",
+            "--solver",
+            "fixture",
+        ]
+    )
+    assert load_solver_from_args(fixture) is not None
+    monkeypatch.setenv("GLASSBOX_LLM_API_KEY", "test-key")
+    llm = parser.parse_args(
+        [
+            "miner",
+            "run",
+            "--validator-url",
+            "http://127.0.0.1:1",
+            "--solver",
+            "llm",
+        ]
+    )
+    assert load_solver_from_args(llm) is not None
+
+
+def test_benchmark_cli_claude_solver_requires_model(monkeypatch, capsys):
+    import argparse
+
+    from glassbox import benchmark as benchmark_module
+    from glassbox.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["benchmark-ai-miner"])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "--model" in err and "auto[1m]" in err
+
+    # Direct CLI entry point also fails fast before running any round.
+    called = []
+
+    def _fake_run_benchmark(**kwargs):
+        called.append(kwargs)
+        return {"rounds": 0, "per_round": [], "aggregate": {}, "models": []}
+
+    monkeypatch.setattr(benchmark_module, "run_benchmark", _fake_run_benchmark)
+    bad = argparse.Namespace(
+        solver="claude-cli", model=None, rounds=1, out="/tmp/unused"
+    )
+    assert benchmark_module.run_benchmark_cli(bad) == 2
+    out = capsys.readouterr().out
+    assert "--model" in out
+    assert called == []
+
+    good = argparse.Namespace(
+        solver="claude-cli", model="sonnet", rounds=1, out="/tmp/unused"
+    )
+    assert benchmark_module.run_benchmark_cli(good) == 0
+    assert len(called) == 1
+    assert called[0]["solver_name"] == "claude-cli"
+    assert called[0]["rounds"] == 1
+
+    # Other solvers do not require --model.
+    llm = argparse.Namespace(solver="llm", model=None, rounds=1, out="/tmp/unused")
+    assert benchmark_module.run_benchmark_cli(llm) == 0
+    assert len(called) == 2

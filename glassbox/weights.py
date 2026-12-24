@@ -37,3 +37,30 @@ def weights_for_uids(
     normalised = normalise_scores(mapped)
     weights = {int(hotkey_to_uid[hotkey]): weight for hotkey, weight in normalised.items()}
     return dict(sorted(weights.items()))
+
+
+def uids_from_normalised_weights(
+    normalised_weights: Mapping[str, float],
+    hotkey_to_uid: Mapping[str, int],
+) -> dict[int, float]:
+    """Map already-normalised hotkey weights to uid weights.
+
+    The input weights are already score^3 normalised (e.g. the ``weights``
+    dict returned by ``ValidatorSession.serve_round``), so they must NOT be
+    cubed again. Unregistered hotkeys are skipped; if filtering changes the
+    set, the remaining weights are renormalised linearly (sum to 1) without
+    another cubing step.
+    """
+    mapped = {
+        hotkey: float(weight)
+        for hotkey, weight in normalised_weights.items()
+        if hotkey in hotkey_to_uid
+    }
+    total = sum(mapped.values())
+    if total <= 0.0:
+        return {}
+    weights = {
+        int(hotkey_to_uid[hotkey]): weight / total
+        for hotkey, weight in mapped.items()
+    }
+    return dict(sorted(weights.items()))
