@@ -308,7 +308,7 @@ checked reconstruction out — runs today.
 
 Staged plan around that model:
 
-1. **Now (v0.6.3):** open-source repo with a working local grader, Bittensor
+1. **Now (v0.7.1):** open-source repo with a working local grader, Bittensor
    11 HTTP commit-reveal + weights path, procedural generated tasks, seeded
    reproducible sequences, post-reveal audit bundles, the `glassbox demo` web
    dashboard, and a local multi-miner simulation so judges and miners can see
@@ -320,7 +320,7 @@ Staged plan around that model:
    **self-deployed demonstration contract**. GlassBox is registered on
    Bittensor Testnet as **NetUID 768** (block 8727229, registration tx
    `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`);
-   the local benchmark below was still run locally, not on NetUID 768.
+   the local benchmark below was still run locally, not on NetUID 768. v0.7.0–v0.7.1 also add the `--difficulty hard` tier (stripped revert strings, `--via-ir`, and randomized transfer-math rules for wallet-limit and burn bases) plus improved bytecode hint extraction.
 2. **Next:** run more live validator/miner rounds on NetUID 768 with a
    larger cohort of miners and more contracts, and publish measured round
    results and audit bundles from the testnet. Live FIXTURE connectivity rounds
