@@ -34,7 +34,7 @@ Do one full practice run of the dashboard round first. Cut any waiting time in t
 **Show:** click "Run Live Commit-Reveal Round". Keep the "Self-deployed demonstration contract" badge in view.
 
 **Say:**
-> I'm Mohammed, and GlassBox is a Bittensor subnet that fixes this. Validators generate a fresh contract and share only its bytecode. Miners lock in their answer, then reveal it. We run the original and the rebuild on separate test chains, send both the same transactions, and compare what happens.
+> I'm Mohammed, and GlassBox is a Bittensor subnet that fixes this. Validators generate a fresh contract and share only its bytecode. Miners lock in their answer, then reveal it. GlassBox runs the original and the rebuild on separate test chains, sends both the same transactions, and compares what happens.
 
 ### 4. Cheating doesn't pay (1:10 to 1:30)
 
@@ -48,21 +48,21 @@ Do one full practice run of the dashboard round first. Cut any waiting time in t
 **Show:** the NetUID 768 weights. On-screen text: "Testnet, one contract. Opus 0.985, Sonnet 0.400. Weights 0.937 and 0.063."
 
 **Say:**
-> We also ran it live on Bittensor testnet, with two real AI miners on the same contract. Opus scored 0.985. Sonnet made that one-word mistake, and mistyped a function code, so it scored 0.4. Opus received about 94 percent of the miner weight. That's one contract, but the whole loop worked on-chain.
+> I also ran it live on Bittensor testnet, with two real AI miners on the same contract. Opus scored 0.985. Sonnet made that one-word mistake, and mistyped a function code, so it scored 0.4. Opus received about 94 percent of the miner weight. That's one contract, but the whole loop worked on-chain.
 
 ### 6. Room to improve (1:55 to 2:15)
 
 **Show:** the benchmark table.
 
 **Say:**
-> Then we made it harder. In local tests on the hard tier, Opus averaged 0.82 across 16 valid rounds. It read the burn rule correctly every time, but still slipped on the wallet limit. So miners have something real to compete on.
+> Then I made it harder. In local tests on the hard tier, Opus averaged 0.82 across 16 valid rounds. It read the burn rule correctly every time, but still slipped on the wallet limit. So miners have something real to compete on.
 
 ### 7. Close (2:15 to 2:30)
 
 **Show:** the repo page, then the GlassBox name with "NetUID 768, Bittensor testnet".
 
 **Say:**
-> After each round, everything is published, so anyone can check our grading. These tests are strong evidence, not a mathematical proof. GlassBox: see what a contract really does. Thanks for watching.
+> After each round, everything is published, so anyone can check the grading. These tests are strong evidence, not a mathematical proof. GlassBox: see what a contract really does. Thanks for watching.
 
 ---
 
