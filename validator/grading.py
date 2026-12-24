@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import abi_matcher, anti_cheat, compiler, differential_replay, readability, scoring
+from . import abi_matcher, anti_cheat, compiler, differential_replay, name_map as name_map_module, readability, scoring
 from .sequence_generator import (
     DEFAULT_SEQUENCE_SEED,
     backdoor_types_from_metadata,
@@ -51,6 +51,7 @@ class GradeResult:
     sequence_seed: str = DEFAULT_SEQUENCE_SEED
     scenario: list[dict] = field(default_factory=list)
     backdoor_type: str = "none"
+    name_map: dict | None = None
 
 
 def _mystery_metadata() -> dict:
@@ -180,9 +181,20 @@ def grade_source(
     anti = anti_cheat.scan_source(source, ast=comp.ast if comp.ok else None)
     read = readability.readability_score(source)
 
+    nmap = None
     if comp.ok:
         cand_selectors = abi_matcher.selectors_from_abi(comp.abi)
-        abi_details = abi_matcher.f1_score(original.selectors, cand_selectors)
+        # In-source @glassbox-fn / @glassbox-event annotations map original
+        # selectors/topic0 hashes to renamed candidate ABI entries. They live
+        # inside the committed source, so the existing commit hash covers the
+        # map; with no annotation lines build_name_map returns None and
+        # grading is exactly as before.
+        nmap = name_map_module.build_name_map(source, original.abi, comp.abi)
+        abi_details = abi_matcher.f1_score(
+            original.selectors,
+            cand_selectors,
+            selector_map=(nmap.fn_map if nmap is not None else None),
+        )
     else:
         cand_selectors = {}
         abi_details = abi_matcher.f1_score(original.selectors, cand_selectors)
@@ -220,6 +232,7 @@ def grade_source(
                     sequence_seed=active_seed,
                     candidate_expected_runtime=comp.deployed_bytecode,
                     candidate_immutable_references=comp.immutable_references,
+                    name_map=nmap,
                 )
                 if active_runtime is not None:
                     replay_result = differential_replay.run_replay(
@@ -287,4 +300,5 @@ def grade_source(
         sequence_seed=active_seed,
         scenario=scenario,
         backdoor_type=backdoor_type,
+        name_map=(nmap.to_dict() if nmap is not None else None),
     )

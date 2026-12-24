@@ -21,6 +21,14 @@ FIXTURES = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def _disable_4byte_network_lookup(monkeypatch):
+    """Tests must never hit the network: disable the optional best-effort
+    4byte.directory lookup in the miner prompt by default. Tests that exercise
+    the lookup set/del GLASSBOX_4BYTE_LOOKUP explicitly and mock urlopen."""
+    monkeypatch.setenv("GLASSBOX_4BYTE_LOOKUP", "0")
+
+
 @pytest.fixture(scope="session")
 def original():
     return load_or_export_original()

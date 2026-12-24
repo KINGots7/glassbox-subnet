@@ -160,6 +160,46 @@ def _write_json(path: Path, payload: dict) -> None:
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+class BenchmarkAuditError(RuntimeError):
+    """Raised when a saved benchmark round audit is incomplete or invalid."""
+
+
+def _audit_problems(
+    *,
+    index: int,
+    bundle: dict,
+    miner_result: dict | None,
+    miner_hotkey: str,
+) -> list[str]:
+    """Validate one saved round audit bundle; return human-readable problems.
+
+    The benchmark must fail loudly when a saved audit is not a real graded
+    post-reveal bundle: ``ok`` false, or an accepted miner reveal that is
+    missing from the bundle or saved without its revealed source.
+    """
+    problems: list[str] = []
+    if not bundle.get("ok"):
+        problems.append(
+            f"saved audit bundle has ok={bundle.get('ok')!r}"
+            f" (error={bundle.get('error')!r})"
+        )
+    reveals = bundle.get("reveals") or []
+    for reveal in reveals:
+        if not str(reveal.get("source") or "").strip():
+            problems.append(
+                f"accepted reveal for {reveal.get('hotkey')!r} was saved with an empty source"
+            )
+    reveal_accepted = bool(miner_result) and miner_result.get("reveal_status") == "accepted"
+    if reveal_accepted:
+        hotkeys = {str(r.get("hotkey")) for r in reveals}
+        if miner_hotkey not in hotkeys:
+            problems.append(
+                "miner reveal_status was 'accepted' but the audit bundle has no "
+                f"reveal for hotkey {miner_hotkey!r}"
+            )
+    return [f"round {index}: {p}" for p in problems]
+
+
 def _round_summary(
     *,
     index: int,
@@ -380,6 +420,22 @@ def run_benchmark(
             audit_bundle["cost_usd"] = solver_meta.get("cost_usd_total")
             audit_bundle["cost_note"] = COST_NOTE
             _write_json(out / f"round_{index:02d}.json", audit_bundle)
+
+            # The benchmark must fail loudly when a saved audit is not a real
+            # graded post-reveal bundle: ok false, or an accepted reveal saved
+            # without its revealed source (cross-checked against the miner's
+            # own reveal_status).
+            problems = _audit_problems(
+                index=index,
+                bundle=audit_bundle,
+                miner_result=miner_result,
+                miner_hotkey=miner_hotkey,
+            )
+            if problems:
+                raise BenchmarkAuditError(
+                    "; ".join(problems)
+                    + f"; saved file: {out / f'round_{index:02d}.json'}"
+                )
 
             record = _round_summary(
                 index=index,

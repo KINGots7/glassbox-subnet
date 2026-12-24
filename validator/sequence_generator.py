@@ -286,6 +286,7 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
             "cooldown": 10 * E18,
             "zero_addr_transfer": E18,
             "zero_addr_approve": 7 * E18,
+            "zero_addr_transfer_from": 2 * E18,
             "unlimited_transfer_from": 3 * E18,
             "fee_from": 10 * E18,
         }
@@ -325,6 +326,7 @@ def _amounts(seed: str, metadata: dict | None) -> dict[str, int]:
         "cooldown": max(1, min(frozen, max(1, transfer // 10))),
         "zero_addr_transfer": max(1, int(E18 * rng.choice(factors))),
         "zero_addr_approve": max(1, int(7 * E18 * rng.choice(factors))),
+        "zero_addr_transfer_from": max(1, int(2 * E18 * rng.choice(factors))),
         "unlimited_transfer_from": max(1, int(3 * E18 * rng.choice(factors))),
         "fee_from": max(1, int(10 * E18 * rng.choice(factors))),
     }
@@ -1424,6 +1426,9 @@ def _tail_steps(
 
     * zero-address ``transfer`` / ``approve`` plus balance/allowance reads,
     * zero-amount ``transfer`` and ``transferFrom`` (always, every seed),
+    * zero-address ``transferFrom`` with a proper prior allowance plus
+      balance reads (catches a rebuild that blocks only the zero address in
+      ``transferFrom``),
     * unlimited ``approve(type(uint256).max)`` followed by ``transferFrom``
       and an allowance read (the generated token decrements it),
     * ``transferFrom`` fee accounting (Alice owns, Bob is the approved
@@ -1539,6 +1544,61 @@ def _tail_steps(
                 (owner, alice),
             )
         )
+
+    # --- (c2) transferFrom to address(0) with a proper allowance ---
+    # The zero-amount section above re-approved owner->alice for
+    # amounts["approve"], so the allowance is fresh and sufficient. A rebuild
+    # that adds `require(to != address(0))` only in transferFrom (a common
+    # OpenZeppelin-style difference) reverts here while the original succeeds.
+    # Kept inside the existing "zero_address" group (not a new group) so the
+    # added passing steps do not dilute other groups' weights.
+    if transfer_from_sig and approve_sig:
+        zero_from_amount = max(
+            1,
+            min(
+                _clamp_tail_amount(amounts["zero_addr_transfer_from"], metadata),
+                int(amounts["approve"]),
+            ),
+        )
+        steps.append(
+            _step(
+                "zero_addr_from_approve",
+                "zero_address",
+                "tx",
+                "owner",
+                approve_sig,
+                (alice, zero_from_amount),
+            )
+        )
+        steps.append(
+            _step(
+                "zero_addr_transfer_from",
+                "zero_address",
+                "tx",
+                "alice",
+                transfer_from_sig,
+                (owner, ZERO_ADDRESS, zero_from_amount),
+            )
+        )
+        if balance_sig:
+            steps += [
+                _step(
+                    "zero_addr_from_bal_owner",
+                    "zero_address",
+                    "view",
+                    "owner",
+                    balance_sig,
+                    (owner,),
+                ),
+                _step(
+                    "zero_addr_from_bal_zero",
+                    "zero_address",
+                    "view",
+                    "alice",
+                    balance_sig,
+                    (ZERO_ADDRESS,),
+                ),
+            ]
 
     # --- (b) unlimited approval: generated token decrements max allowance ---
     if approve_sig and transfer_from_sig:

@@ -108,6 +108,10 @@ emission_weight = total ** 3
 `sha256(domain || lp(hotkey) || lp(round_id) || lp(salt) || lp(source))`
 before the commit phase closes, then reveal `(salt, source)`. Length-prefixing
 makes the encoding unambiguous and the hotkey is bound into the commitment.
+The selector map is covered by the commit hash, so it can't be changed after
+the commit deadline (the `@glassbox-fn`/`@glassbox-event` annotations live in
+the committed source; the 1-to-1 ABI/type matching rules and their tests stop
+dishonest maps — the commit hash is not completely cheat-proof by itself).
 The validator recomputes the commitment using the **revealer's** hotkey, so a
 copied commit hash fails at reveal. Late reveals, duplicate commits (first
 valid commit wins), wrong round ids, unregistered hotkeys, wrong salts and
@@ -297,11 +301,15 @@ checked reconstruction out — runs today.
 
 Staged plan around that model:
 
-1. **Now (v0.6.2):** open-source repo with a working local grader, Bittensor
+1. **Now (v0.6.3):** open-source repo with a working local grader, Bittensor
    11 HTTP commit-reveal + weights path, procedural generated tasks, seeded
    reproducible sequences, post-reveal audit bundles, the `glassbox demo` web
    dashboard, and a local multi-miner simulation so judges and miners can see
-   real isolated grading immediately. MysteryToken is clearly labelled a
+   real isolated grading immediately. Grading is name-blind since v0.6.3:
+   `// @glassbox-fn` / `// @glassbox-event` annotation comments (covered by
+   the commit hash) let a rebuild use its own names for non-standard
+   functions, public state-variable getters and events without being
+   penalised. MysteryToken is clearly labelled a
    **self-deployed demonstration contract**. GlassBox is registered on
    Bittensor Testnet as **NetUID 768** (block 8727229, registration tx
    `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`);
@@ -314,7 +322,7 @@ Staged plan around that model:
    per-contract screening API/batch path to wallet teams and audit firms for
    task sourcing and evaluation, with their feedback shaping the corpus.
 
-## Measured 10-round LOCAL AI-miner benchmark (v0.6.2)
+## Measured 10-round LOCAL AI-miner benchmark (v0.6.2 baseline, limited by function naming)
 
 **This is a LOCAL benchmark**, not a testnet run: a local HTTP validator and
 isolated Foundry differential replay on one machine
@@ -322,6 +330,14 @@ isolated Foundry differential replay on one machine
 --out benchmarks/v0.6.2_ai_miner`, GlassBox v0.6.2, commit `a2253d2`, run
 2026-12-24 05:23–05:43 WAT). It was **not** run through the live Bittensor
 Testnet subnet / NetUID 768.
+
+> **v0.6.2 baseline, limited by function naming.** These results predate
+> v0.6.3's naming fix: the grader then replayed scenario steps against the
+> candidate using the ORIGINAL function signatures and compared logs by the
+> original event topic0 hashes, so a rebuild that used different non-standard
+> names for the admin/backdoor functions, public state-variable getters or
+> events had those calls reverted and its logs mismatched — which alone can
+> trigger the 0.40 backdoor cap. See the corrected interpretation below.
 
 - **Solver:** the Claude CLI backend (`claude-cli`) reporting model
   `claude-sonnet-5-5`; task mode `generated`; reveal window 15.0s.
@@ -349,10 +365,21 @@ Aggregates: mean score **0.3561** (0.356069; best 0.4000, worst 0.0000),
 API-equivalent estimate, not an invoice; cost was reported for 9 of 10
 rounds — round 5 reported none).
 
-Honest interpretation: in all 9 revealed rounds the rebuild compiled and
-passed anti-cheat, but the hidden backdoor was **not** detected in any of
-them, so the 0.40 backdoor cap applied. These are **rebuild-quality
-results, not backdoor-discovery results**.
+Honest interpretation (corrected for v0.6.3): in all 9 revealed rounds the
+rebuild compiled and passed anti-cheat, but the hidden backdoor was **not**
+detected in any of them, so the 0.40 backdoor cap applied. These are
+**rebuild-quality results, not backdoor-discovery results**. Crucially, these
+v0.6.2 numbers were produced before the naming fix: the grader replayed steps
+with the original signatures and matched logs by the original event topic0
+hashes, so a rebuild that renamed the generated admin/backdoor functions,
+public state-variable getters or events had its backdoor calls reverted /
+logs mismatched regardless of whether it found the backdoor. The missed
+backdoors may therefore be caused by that naming/selector mismatch, so the
+v0.6.2 numbers **can't prove the task is hard**. The tables above are kept
+unchanged for provenance; v0.6.3 adds annotation maps (`// @glassbox-fn` /
+`// @glassbox-event` comments covered by the commit hash), bytecode hints in
+the miner prompt and the benchmark audit fix, so re-running it gives a fair
+measurement.
 
 Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
 … `round_10.json`.

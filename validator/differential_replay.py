@@ -191,8 +191,10 @@ def _encode_arg(arg) -> bytes:
     raise TypeError(f"unsupported ABI argument: {arg!r}")
 
 
-def encode_calldata(sig: str, args: tuple, accounts: dict[str, str]) -> bytes:
-    selector = keccak256(sig.encode("utf-8"))[:4]
+def encode_calldata(
+    sig: str, args: tuple, accounts: dict[str, str], selector_override: bytes | None = None
+) -> bytes:
+    selector = selector_override if selector_override is not None else keccak256(sig.encode("utf-8"))[:4]
     encoded_args = b""
     for arg in args:
         if isinstance(arg, (tuple, list)) and len(arg) == 2 and arg[0] == "acct":
@@ -219,16 +221,42 @@ class StepResult:
     call_output: str | None = None
 
 
-def _normalise_logs(receipt: dict) -> list[tuple[tuple[str, ...], str]]:
+def _normalise_logs(
+    receipt: dict, topic_translate: dict[str, str] | None = None
+) -> list[tuple[tuple[str, ...], str]]:
+    """Normalise receipt logs to (topics, data).
+
+    ``topic_translate`` maps a candidate event ``topic0`` back to the original
+    task's ``topic0`` (the validated ``@glassbox-event`` map, reversed), so a
+    rebuild that renames events still compares equal. Only the first topic
+    (the event signature hash) is translated; indexed argument topics are
+    unchanged because indexed layout must match for a mapping to be valid.
+    """
     logs = []
     for log in receipt.get("logs", []) or []:
         topics = tuple(str(t).lower() for t in log.get("topics", []))
+        if topic_translate and topics:
+            topics = (topic_translate.get(topics[0], topics[0]),) + topics[1:]
         data = str(log.get("data", "0x")).lower()
         logs.append((topics, data))
     return logs
 
 
-def execute_scenario(chain: Anvil, contract: str, scenario: list[dict]) -> dict[str, StepResult]:
+def execute_scenario(
+    chain: Anvil,
+    contract: str,
+    scenario: list[dict],
+    selector_map: dict[str, bytes] | None = None,
+    event_topic_translate: dict[str, str] | None = None,
+) -> dict[str, StepResult]:
+    """Run the scenario on one chain.
+
+    ``selector_map`` (original 4-byte selector -> candidate selector bytes)
+    replays each step on the candidate using its mapped (renamed) function
+    with the same encoded args; the original chain always keeps the original
+    selectors. ``event_topic_translate`` renames candidate event topic0 hashes
+    back to the original ones for log comparison.
+    """
     if len(chain.accounts) < 3:
         raise AnvilError("anvil must expose at least 3 accounts")
     accounts = {"owner": chain.accounts[0], "alice": chain.accounts[1], "bob": chain.accounts[2]}
@@ -253,7 +281,15 @@ def execute_scenario(chain: Anvil, contract: str, scenario: list[dict]) -> dict[
             )
             continue
         caller = accounts[step["caller"]]
-        calldata = encode_calldata(step["sig"], step["args"], accounts)
+        orig_selector = "0x" + keccak256(step["sig"].encode("utf-8")).hex()[:8]
+        override = None
+        if selector_map:
+            mapped = selector_map.get(orig_selector)
+            if mapped is not None:
+                override = mapped if isinstance(mapped, bytes) else bytes.fromhex(
+                    str(mapped).removeprefix("0x")
+                )
+        calldata = encode_calldata(step["sig"], step["args"], accounts, selector_override=override)
         data_hex = "0x" + calldata.hex()
         if step["kind"] == "view":
             output, err = chain.rpc(
@@ -292,7 +328,7 @@ def execute_scenario(chain: Anvil, contract: str, scenario: list[dict]) -> dict[
             ok = receipt.get("status") == "0x1"
             results[step["id"]] = StepResult(
                 ok=ok,
-                logs=_normalise_logs(receipt) if ok else [],
+                logs=_normalise_logs(receipt, topic_translate=event_topic_translate) if ok else [],
                 call_ok=call_ok,
                 call_output=call_ret,
             )
@@ -450,6 +486,7 @@ def run_replay(
     sequence_seed: str = DEFAULT_SEQUENCE_SEED,
     candidate_expected_runtime: str | None = None,
     candidate_immutable_references: dict | None = None,
+    name_map=None,
 ) -> ReplayResult:
     """Run isolated differential replay and return behaviour metrics.
 
@@ -551,7 +588,30 @@ def run_replay(
                     )
 
         original_results = execute_scenario(original_chain, original_address, scenario)
-        candidate_results = execute_scenario(candidate_chain, candidate_address, scenario)
+        # The candidate replays each step through the validated @glassbox-fn
+        # map when one exists: a step whose original selector is mapped runs
+        # against the candidate's renamed function with the same encoded args,
+        # and its renamed events are translated back to the original topic0
+        # hashes for log comparison. The original chain always keeps the
+        # original selectors. Without a map this is exactly the plain replay.
+        candidate_selector_map: dict[str, bytes] = {}
+        candidate_event_translate: dict[str, str] = {}
+        if name_map is not None:
+            for orig_sel, cand_sel in dict(getattr(name_map, "fn_map", {}) or {}).items():
+                candidate_selector_map[str(orig_sel).lower()] = bytes.fromhex(
+                    str(cand_sel).removeprefix("0x")
+                )
+            candidate_event_translate = {
+                str(cand).lower(): str(orig).lower()
+                for orig, cand in dict(getattr(name_map, "event_map", {}) or {}).items()
+            }
+        candidate_results = execute_scenario(
+            candidate_chain,
+            candidate_address,
+            scenario,
+            selector_map=candidate_selector_map or None,
+            event_topic_translate=candidate_event_translate or None,
+        )
 
         raw, group_scores, checks = compute_behaviour(original_results, candidate_results, scenario)
         critical_failures = list(getattr(raw, "critical_failures", []))

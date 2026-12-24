@@ -1,4 +1,4 @@
-# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.6.2)
+# GlassBox — Milestones 1, 2 & 3 + Security & Live-Readiness Fixes (v0.6.3)
 
 **GlassBox** is an open-source Bittensor subnet idea: miners take raw EVM
 bytecode and reconstruct it as compilable, readable Solidity; validators grade
@@ -64,7 +64,23 @@ and documents fixed externally reachable validator ports (`--host 0.0.0.0
 address, unlimited approval, zero amount and `transferFrom` fee scenarios,
 adds a per-round metagraph refresh, and adds a Claude CLI solver backend plus
 a measured 10-round **local** AI-miner benchmark (see
-[Local AI-miner benchmark (v0.6.2)](#local-ai-miner-benchmark-v062) below).
+[Local AI-miner benchmark (v0.6.2 baseline, limited by function naming)](#local-ai-miner-benchmark-v062-baseline-limited-by-function-naming)
+below).
+
+**v0.6.3 (naming fairness)** makes grading name-blind: generated tasks rename
+admin/backdoor functions, public state-variable getters and events, but
+bytecode only carries 4-byte selectors and 32-byte event topic0 hashes, so a
+functionally perfect rebuild using different names was previously capped at
+0.40. Miners can now annotate their revealed source with
+`// @glassbox-fn 0x<original 4-byte selector> name(types)` /
+`// @glassbox-event 0x<original 32-byte topic0 hash> Name(types)` comment
+maps; the miner prompt gains bytecode-derived selector/topic0 hints (PUSH4
+and near-LOG PUSH32 scans, a local standard-signature table and an optional
+best-effort 4byte.directory lookup, disabled with `GLASSBOX_4BYTE_LOOKUP=0`);
+the local benchmark now finalizes the round and saves a real graded audit
+bundle (failing loudly otherwise); and the grader adds the missing
+`transferFrom`-to-`address(0)` check. See
+[v0.6.3 fixes (naming fairness)](#v063-fixes-naming-fairness) below.
 
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
@@ -90,11 +106,20 @@ gate, the revert-only baseline, and the planted-backdoor cap in this repo.
    snapshot, or a fresh private contract generated from a secret per-round
    seed (`--task generated`).
 2. Miners reconstruct Solidity that compiles and reproduces the original's
-   observable behaviour, including hidden admin paths.
+   observable behaviour, including hidden admin paths. Non-standard names are
+   fine: the miner may add `// @glassbox-fn` / `// @glassbox-event` comment
+   annotations mapping original selectors/topic0 hashes to its renamed
+   functions, public state-variable getters and events (see
+   [v0.6.3 fixes (naming fairness)](#v063-fixes-naming-fairness)); grading is
+   exactly as before when no annotations are present.
 3. Miners **commit** to their solution before seeing anyone else's:
    `commit = sha256(domain || lp(hotkey) || lp(round_id) || lp(salt) || lp(source))`
    where `lp(x) = u64_be(len(x)) || x`. Length-prefixing makes the encoding
-   unambiguous, and the hotkey is bound into the commitment.
+   unambiguous, and the hotkey is bound into the commitment. The selector map
+   is covered by the commit hash, so it can't be changed after the commit
+   deadline (any `@glassbox-fn`/`@glassbox-event` annotations live inside the
+   committed source; the commit hash is not completely cheat-proof by itself —
+   the 1-to-1 ABI/type matching rules and their tests stop dishonest maps).
 4. After the commit phase closes, miners **reveal** `(salt, source)`. The
    validator recomputes the commitment using the revealer's hotkey, round id
    and salt. A copied commit hash revealed under a different hotkey fails, as
@@ -150,7 +175,11 @@ emission_weight = total ** 3
   scores zero. A candidate whose normalised behaviour is zero earns nothing
   from ABI or readability.
 - **ABI F1 (10%)** — set F1 over 4-byte external function selectors derived
-  from the candidate ABI vs the original ABI.
+  from the candidate ABI vs the original ABI. When the revealed source carries
+  valid `@glassbox-fn` annotations, a mapped original selector counts as
+  matched and a mapped (renamed) candidate selector — including a renamed
+  public state-variable getter — is not an "extra" selector, so ABI F1 and the
+  extra-function cap are naming-independent when valid mappings exist.
 - **Readability (10%)** — deterministic lexical cleanliness metric: penalises
   leftover hex blobs, huge magic constants, single-letter and meaningless
   identifiers. Unlocked only when normalised behaviour is >= 0.95.
@@ -171,7 +200,10 @@ emission_weight = total ** 3
 - **Extra-function cap** — if a candidate defines public/external 4-byte
   selectors not present in the original ABI (invented extra functions), the
   total score is capped at **0.85**. ABI F1 itself is still the plain selector
-  F1; the cap is a separate penalty on the final total.
+  F1; the cap is a separate penalty on the final total. Validly mapped
+  candidate functions (via `@glassbox-fn` annotations) are not "extra";
+  extra functions that are neither mapped nor in the original ABI still
+  trigger the cap.
 
 ## Anti-cheat notes
 
@@ -287,6 +319,7 @@ artifacts/MysteryToken.runtime_task.json runtime bytecode + initial storage snap
 validator/anti_cheat.py                 Gate 0 AST + regex scanner
 validator/compiler.py                   Foundry/solc compile wrapper (solc 0.8.20, offline, AST + immutables)
 validator/abi_matcher.py                4-byte selector extraction + ABI F1
+validator/name_map.py                   @glassbox-fn / @glassbox-event annotation maps (validated)
 validator/differential_replay.py        isolated Anvil replay + tx return bytes + revert baseline + backdoor detection
 validator/sequence_generator.py         ABI-driven seeded call-sequence generator
 validator/generator.py                  procedural per-round private contract generator
@@ -792,7 +825,7 @@ This release implements five follow-up audit fixes:
 The self-deployed demonstration contract disclosure and the differential
 replay disclaimer below still apply unchanged.
 
-## Local AI-miner benchmark (v0.6.2)
+## Local AI-miner benchmark (v0.6.2 baseline, limited by function naming)
 
 **This is a LOCAL benchmark**, not a testnet run: a local HTTP validator and
 isolated Foundry differential replay on one machine
@@ -800,6 +833,15 @@ isolated Foundry differential replay on one machine
 --out benchmarks/v0.6.2_ai_miner`, GlassBox v0.6.2, commit `a2253d2`, run
 2026-12-24 05:23–05:43 WAT). It was **not** run through the live Bittensor
 Testnet subnet / NetUID 768.
+
+> **v0.6.2 baseline, limited by function naming.** These results predate
+> v0.6.3's annotation-map naming fix: the grader then replayed scenario steps
+> against the candidate using the ORIGINAL function signatures and compared
+> logs by the original event topic0 hashes, so a rebuild that used different
+> non-standard names for the admin/backdoor functions, public state-variable
+> getters or events had those calls reverted and its logs mismatched — which
+> alone can trigger the 0.40 backdoor cap. See the corrected interpretation
+> below.
 
 - **Solver:** the Claude CLI backend (`claude-cli`) reporting model
   `claude-sonnet-5-5`; task mode `generated`; reveal window 15.0s.
@@ -827,10 +869,20 @@ Aggregates: mean score **0.3561** (0.356069; best 0.4000, worst 0.0000),
 API-equivalent estimate, not an invoice; cost was reported for 9 of 10
 rounds — round 5 reported none).
 
-Honest interpretation: in all 9 revealed rounds the rebuild compiled and
-passed anti-cheat, but the hidden backdoor was **not** detected in any of
-them, so the 0.40 backdoor cap applied. These are **rebuild-quality
-results, not backdoor-discovery results**.
+Honest interpretation (corrected for v0.6.3): in all 9 revealed rounds the
+rebuild compiled and passed anti-cheat, but the hidden backdoor was **not**
+detected in any of them, so the 0.40 backdoor cap applied. These are
+**rebuild-quality results, not backdoor-discovery results**. Crucially,
+these v0.6.2 numbers were produced before the naming fix: the grader replayed
+steps with the original signatures and matched logs by the original event
+topic0 hashes, so a rebuild that renamed the generated admin/backdoor
+functions, public state-variable getters or events had its backdoor calls
+reverted / logs mismatched regardless of whether it found the backdoor. The
+missed backdoors may therefore be caused by that naming/selector mismatch,
+so the v0.6.2 numbers **can't prove the task is hard**. The tables above are
+kept unchanged for provenance; re-run the benchmark on v0.6.3 (which adds
+annotation maps, bytecode hints and the audit-saving fix) for a fair
+measurement.
 
 Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
 … `round_10.json`.
@@ -873,6 +925,100 @@ Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
    and `validator run` commands now pass `--host 0.0.0.0 --port 8091` (the CLI
    defaults remain `127.0.0.1` and ephemeral port `0`) and explain opening
    TCP port 8091 for external Bittensor miners.
+
+## v0.6.3 fixes (naming fairness)
+
+1. **In-source selector/topic0 annotation maps (`validator/name_map.py`).**
+   Bytecode only has 4-byte function selectors and 32-byte event topic0
+   hashes; generated tasks rename admin/backdoor functions, public
+   state-variable getters (auto-generated getter functions with their own
+   selectors) and events. Previously a functionally perfect rebuild with
+   different non-standard names failed ABI F1, had its renamed backdoor calls
+   reverted during replay, mismatched renamed event logs and was capped at
+   0.40. A miner can now add comment lines to its Solidity:
+
+   ```solidity
+   // @glassbox-fn 0x<original 4-byte selector> freezeWallet(address,bool)
+   // @glassbox-event 0x<original 32-byte topic0 hash> WalletFrozen(address,bool)
+   ```
+
+   A bare original function/event name is also accepted as the target when it
+   resolves unambiguously to one ABI entry. Because the annotations live
+   inside the committed source, the existing commitment
+   `sha256(domain || lp(hotkey) || lp(round_id) || lp(salt) || lp(source))`
+   covers the map. The selector map is covered by the commit hash, so it
+   can't be changed after the commit deadline. This is not a claim that the
+   commit hash is completely cheat-proof — what stops dishonest maps is the
+   strict validation below (and its tests):
+
+   - **1-to-1 bijection** — each original selector maps to at most one
+     rebuilt function and each rebuilt function is used at most once (same
+     for events); duplicate or conflicting entries are ignored and score
+     nothing.
+   - **Same input types** — the mapped function must exist in the compiled
+     candidate ABI with exactly the same canonical input types as the
+     original function. This includes public state-variable getters: their
+     auto-generated getters are ordinary ABI entries with their own selectors,
+     and the map applies to them both for ABI F1 matching and for behavioural
+     replay calls.
+   - **Same event shape** — a mapped event must exist in the compiled ABI
+     with exactly the same input types **and** the same indexed positions as
+     the original event.
+   - **Original ownership** — the original selector/topic0 must belong to the
+     task's original functions/events. Bad, malformed, mismatched, duplicate
+     or conflicting entries are ignored and score nothing; rejection reasons
+     appear only in the post-reveal audit bundle, never in miner-facing
+     responses before the round ends.
+
+   Grading effects: candidate replay executes each scenario step whose
+   original selector is mapped using the mapped candidate function's selector
+   with the same encoded args (the original chain keeps original selectors);
+   candidate event logs translate the mapped candidate topic0 back to the
+   original topic0 for comparison (indexed topic positions are unchanged
+   because indexed layout must match). ABI F1 and the 0.85 extra-selector cap
+   are naming-independent when valid mappings exist: a mapped original
+   selector counts as matched and a mapped candidate function is not an
+   "extra" selector; unmapped extra functions still trigger the 0.85 cap. When
+   no map entry exists for a function/event, normal name matching applies,
+   and without any annotations at all grading is exactly as before. The
+   annotation comments are plain comments, so they never trip the anti-cheat
+   scanner, and the parsed map plus per-entry validation status is included
+   in the post-reveal audit bundle for every reveal (live grading, audit
+   bundle and benchmark all propagate it).
+2. **Miner prompt bytecode hints.** `glassbox.miner.build_miner_prompt`
+   extracts 4-byte function selectors (PUSH4 scan) and 32-byte event topic0
+   hashes (PUSH32 values near `LOG0..LOG4`) from the public target bytecode
+   and matches them against a small local table of standard public signatures
+   (ERC-20, Ownable, Pausable, ...). An optional best-effort 4byte.directory
+   lookup (short ~2s total budget, silent offline fallback, disabled with
+   `GLASSBOX_4BYTE_LOOKUP=0`) adds possible public matches for unknown
+   selectors. The prompt includes the hints, explicitly mentions public state
+   variable getters and instructs the miner to emit `// @glassbox-fn 0x...`
+   and `// @glassbox-event 0x...` comment lines for renamed/non-standard
+   functions, getters and events. The public-only whitelist guarantee is
+   unchanged: only bytecode-derived selectors/topics and public signature
+   databases are used; private generated names never enter the prompt.
+3. **Benchmark audit saving fixed.** The local benchmark used to set
+   `stop_waiting` once the miner finished, so `serve_round` stopped early but
+   `protocol.audit_bundle` still refused with 409 ("audit bundle is published
+   only after the reveal deadline") — every saved round file had `"ok": false`
+   and `"reveals": []`. Now, when the benchmark ends a round early because
+   the miner finished or failed, the validator explicitly finalizes the round
+   (closes the reveal window) before grading and building the audit. The live
+   HTTP rule is unchanged: external `GET /round/{id}/audit` is still refused
+   before the reveal deadline unless the validator explicitly finalized the
+   round. The benchmark fails loudly (non-zero exit, clear message) if a
+   saved audit has `ok` false or any accepted reveal lacks a non-empty
+   `source`, and cross-checks against the miner's `reveal_status ==
+   "accepted"`.
+4. **`transferFrom`-to-`address(0)` check.** `validator/sequence_generator.py`
+   now runs a `transferFrom(holder, address(0), amount)` step with a proper
+   prior allowance plus owner/zero-address balance reads, catching a rebuild
+   that adds `require(to != address(0))` only in `transferFrom` (the
+   existing zero-address `transfer`/`approve` checks are unchanged).
+5. **Version 0.6.3** (`pyproject.toml`, `glassbox/__init__.py`,
+   `validator/__init__.py`) and this documentation update, including the
+   relabelled v0.6.2 benchmark baseline above.
 
 ## Status and roadmap
 

@@ -376,10 +376,19 @@ class ValidatorSession:
                 f"(commit {commit_window}s, reveal {reveal_window}s)"
             )
         wait_deadline = self.manager.round.reveal_deadline + 0.05
+        stopped_early = False
         while time.time() < wait_deadline:
             if stop_waiting is not None and stop_waiting.is_set():
+                stopped_early = True
                 break
             time.sleep(min(0.05, max(0.0, wait_deadline - time.time())))
+        if stopped_early:
+            # The caller (e.g. the local benchmark) ended the round early
+            # because its miner already revealed or failed: no further reveal
+            # can arrive, so the validator explicitly closes the reveal
+            # window. External GET /round/{id}/audit is still refused before
+            # the reveal deadline unless the validator finalized here.
+            self.manager.finalize_round(round_id)
 
         grades = {}
         scores_by_hotkey = {}
@@ -406,6 +415,14 @@ class ValidatorSession:
                 "gates_passed": b.gates_passed,
                 "violations": list(b.violations),
                 "emission_weight": b.emission_weight,
+                # Parsed @glassbox-fn / @glassbox-event annotation map with
+                # per-entry validation status (post-reveal audit only; never
+                # sent to miners before the round ends).
+                "name_map": (
+                    getattr(result, "name_map", None)
+                    if getattr(result, "name_map", None) is not None
+                    else {"present": False}
+                ),
             }
         weights = normalise_scores(scores_by_hotkey)
         self.manager.record_audit_scores(audit_scores)

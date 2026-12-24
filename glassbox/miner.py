@@ -19,6 +19,16 @@ Pluggable solver backends:
   payload via stdin. Same solc 0.8.20 + AST anti-cheat validation and repair
   loop as the ``llm`` backend; solver metadata (backend, model, attempts,
   elapsed seconds, errors) is recorded on the solver.
+
+The prompt (:func:`build_miner_prompt`) includes bytecode-derived hints
+extracted from the PUBLIC task bytecode only — 4-byte function selectors
+(PUSH4 scan) and 32-byte event topic0 hashes (PUSH32 values near LOG
+opcodes), matched against a local table of standard public signatures plus an
+optional best-effort 4byte.directory lookup (~2s budget, silent offline
+fallback, disabled with ``GLASSBOX_4BYTE_LOOKUP=0``) — and instructs the
+miner to emit ``// @glassbox-fn`` / ``// @glassbox-event`` annotation
+comments for renamed functions, public state variable getters and events.
+Private generated names never enter the prompt.
 """
 
 from __future__ import annotations
@@ -34,6 +44,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from validator import abi_matcher
 from validator.commit_reveal import compute_commit
 
 from .protocol import http_get_json, signed_post_json
@@ -41,6 +52,192 @@ from .protocol import http_get_json, signed_post_json
 DEFAULT_LLM_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_LLM_MODEL = "gpt-4o-mini"
 DEFAULT_DEADLINE_BUFFER_SECONDS = 25.0
+
+# Public signature databases used for bytecode hints. Only standard, publicly
+# documented signatures (ERC-20, Ownable, Pausable, ...) are listed here —
+# never a generated task's private names.
+FOURBYTE_DIRECTORY_URL = "https://www.4byte.directory/api/v1/signatures/"
+LOOKUP_BUDGET_SECONDS = 2.0
+MAX_REMOTE_LOOKUPS = 8
+
+# Standard public function signatures whose 4-byte selectors are computed
+# locally with keccak (no network needed).
+STANDARD_FUNCTION_SIGNATURES = (
+    "name()",
+    "symbol()",
+    "decimals()",
+    "totalSupply()",
+    "balanceOf(address)",
+    "transfer(address,uint256)",
+    "transferFrom(address,address,uint256)",
+    "approve(address,uint256)",
+    "allowance(address,address)",
+    "owner()",
+    "renounceOwnership()",
+    "transferOwnership(address)",
+    "mint(address,uint256)",
+    "burn(uint256)",
+    "burn(address,uint256)",
+    "paused()",
+    "pause()",
+    "unpause()",
+    "increaseAllowance(address,uint256)",
+    "decreaseAllowance(address,uint256)",
+    "nonces(address)",
+    "DOMAIN_SEPARATOR()",
+    "permit(address,address,uint256,uint256,uint8,bytes32,bytes32)",
+)
+
+# Standard public event signatures whose topic0 hashes are computed locally.
+STANDARD_EVENT_SIGNATURES = (
+    "Transfer(address,address,uint256)",
+    "Approval(address,address,uint256)",
+    "OwnershipTransferred(address,address)",
+    "Paused(address)",
+    "Unpaused(address)",
+)
+
+
+def _standard_tables() -> tuple[dict[str, str], dict[str, str]]:
+    """Return ({selector -> signature}, {topic0 -> event signature})."""
+    selectors = {
+        abi_matcher.selector_for_signature(sig): sig for sig in STANDARD_FUNCTION_SIGNATURES
+    }
+    topics = {
+        "0x" + abi_matcher.keccak256(sig.encode("utf-8")).hex(): sig
+        for sig in STANDARD_EVENT_SIGNATURES
+    }
+    return selectors, topics
+
+
+def _lookup_4byte_disabled() -> bool:
+    return os.environ.get("GLASSBOX_4BYTE_LOOKUP", "1").strip().lower() in (
+        "0",
+        "false",
+        "no",
+        "off",
+)
+
+
+def _lookup_4byte_signatures(
+    selectors: list[str],
+    *,
+    budget_seconds: float = LOOKUP_BUDGET_SECONDS,
+    timeout: float = 2.0,
+) -> dict[str, list[str]]:
+    """Best-effort public lookup of unknown selectors on 4byte.directory.
+
+    Silent offline fallback: any error (no network, timeout, bad payload)
+    simply skips that selector. Disabled entirely with
+    ``GLASSBOX_4BYTE_LOOKUP=0``. Bounded by a total wall-clock budget so
+    prompt building can never hang.
+    """
+    if _lookup_4byte_disabled() or not selectors:
+        return {}
+    found: dict[str, list[str]] = {}
+    deadline = time.time() + float(budget_seconds)
+    for selector in selectors[:MAX_REMOTE_LOOKUPS]:
+        remaining = deadline - time.time()
+        if remaining <= 0.05:
+            break
+        try:
+            request = urllib.request.Request(
+                f"{FOURBYTE_DIRECTORY_URL}?hex_signature={selector}",
+                headers={"User-Agent": "glassbox-miner"},
+            )
+            with urllib.request.urlopen(request, timeout=min(float(timeout), remaining)) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            signatures = [
+                str(item.get("text_signature"))
+                for item in data.get("results", [])
+                if item.get("text_signature")
+            ]
+            if signatures:
+                found[selector] = signatures[:4]
+        except Exception:  # silent offline fallback — never fail prompt building
+            continue
+    return found
+
+
+def build_bytecode_hints(task: dict) -> dict:
+    """Extract public-bytecode-only hints for the miner prompt.
+
+    Reads ONLY the public task payload's bytecode (creation or runtime):
+    4-byte function selectors (PUSH4 scan) and 32-byte event topic0 hashes
+    (PUSH32 values near LOG0..LOG4 opcodes). Selectors/topics are matched
+    against a small local table of standard public signatures, plus an
+    optional best-effort 4byte.directory lookup for unknown selectors.
+    Private generated names never enter this path.
+    """
+    task_type = task.get("type", "creation")
+    bytecode = (
+        task.get("runtime_bytecode", "")
+        if task_type == "runtime"
+        else task.get("creation_bytecode", "")
+    )
+    known_fns, known_events = _standard_tables()
+    selectors = sorted(abi_matcher.selectors_from_bytecode(str(bytecode)))
+    topics = sorted(abi_matcher.topics_from_bytecode(str(bytecode)))
+    unknown = [s for s in selectors if s not in known_fns]
+    remote = _lookup_4byte_signatures(unknown)
+    return {
+        "selectors": selectors,
+        "topics": topics,
+        "known_functions": known_fns,
+        "known_events": known_events,
+        "remote_matches": remote,
+    }
+
+
+def _hint_lines(task: dict) -> list[str]:
+    """Render the bytecode-hint + annotation-instruction prompt section."""
+    hints = build_bytecode_hints(task)
+    lines = [
+        "Bytecode hints (derived only from the public task bytecode above):",
+    ]
+    if hints["selectors"]:
+        lines.append(
+            "4-byte function selectors present in the bytecode "
+            "(public state variable getters have selectors too):"
+        )
+        for selector in hints["selectors"][:40]:
+            known = hints["known_functions"].get(selector)
+            if known:
+                lines.append(f"  {selector} -> {known} (standard signature)")
+            else:
+                remote = hints["remote_matches"].get(selector)
+                if remote:
+                    lines.append(
+                        f"  {selector} -> unknown; possible public matches: "
+                        + ", ".join(remote)
+                    )
+                else:
+                    lines.append(f"  {selector} -> unknown (not in the public signature table)")
+    else:
+        lines.append("No 4-byte function selectors could be extracted from the bytecode.")
+    if hints["topics"]:
+        lines.append("32-byte event topic0 hashes found near LOG opcodes:")
+        for topic in hints["topics"][:20]:
+            known = hints["known_events"].get(topic)
+            lines.append(f"  {topic} -> {known or 'unknown event signature'}")
+    else:
+        lines.append("No event topic0 hashes could be extracted from the bytecode.")
+    lines += [
+        "",
+        "If your rebuild uses different (non-standard) names for ANY function,",
+        "public state variable getter, or event, keep the behaviour identical and",
+        "add one comment line per renamed entry mapping the ORIGINAL bytecode",
+        "identifier to your renamed signature:",
+        "  // @glassbox-fn 0x<original 4-byte selector> yourFunctionName(canonical,types)",
+        "  // @glassbox-event 0x<original 32-byte topic0 hash> YourEventName(canonical,types)",
+        "A mapped function must take exactly the same argument types as the",
+        "original; a mapped event must have the same argument types and the same",
+        "indexed positions. Each original selector/topic maps to at most one of",
+        "your functions/events and each of your functions/events is used at most",
+        "once. Annotation comments must be plain comments (they are ignored by",
+        "the compiler and covered by your commit hash).",
+    ]
+    return lines
 
 
 class SolverError(RuntimeError):
@@ -58,7 +255,11 @@ def build_miner_prompt(task: dict) -> str:
     Only whitelisted public fields are read: task id, task type, creation
     bytecode, or runtime bytecode + storage snapshot + address/deployer.
     Ground-truth source, ABI, metadata and seeds are never included even if a
-    caller accidentally passes them in ``task``.
+    caller accidentally passes them in ``task``. The bytecode-hint section is
+    derived only from that public bytecode (4-byte selectors, event topic0
+    hashes) plus public signature databases (a local standard-signature table
+    and an optional best-effort 4byte.directory lookup, disabled with
+    ``GLASSBOX_4BYTE_LOOKUP=0``) — never from private generated names.
     """
     task_type = task.get("type", "creation")
     lines = [
@@ -86,6 +287,8 @@ def build_miner_prompt(task: dict) -> str:
         lines.append(
             f"Creation bytecode:\n0x{str(task.get('creation_bytecode', '')).removeprefix('0x')}"
         )
+    lines.append("")
+    lines += _hint_lines(task)
     return "\n".join(lines)
 
 

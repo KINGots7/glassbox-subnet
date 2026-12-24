@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glassbox-validator"
-version = "0.6.2"
+version = "0.6.3"
 description = "GlassBox v3: differential replay grading, Bittensor 11 subnet tooling, and an interactive web demo"
 requires-python = ">=3.11"
 dependencies = [

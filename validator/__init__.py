@@ -4,4 +4,4 @@ Milestone 1: local grading of Solidity rebuilds against raw EVM bytecode
 using isolated Anvil instances and multi-step differential replay.
 """
 
-__version__ = "0.6.2"
+__version__ = "0.6.3"

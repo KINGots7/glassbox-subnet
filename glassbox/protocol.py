@@ -243,6 +243,27 @@ class RoundManager:
                 "now": now,
             }
 
+    def finalize_round(self, round_id: int | None = None) -> bool:
+        """Validator-initiated early close of the active round's reveal window.
+
+        Used by the local benchmark once its (single) miner has finished or
+        failed: no further reveal can arrive, so the validator closes the
+        reveal window, grading runs and the audit bundle can be published
+        without waiting out the window. This is an explicit validator action
+        on the manager object — the external HTTP rule is unchanged:
+        ``GET /round/{id}/audit`` is still refused with 409 before the reveal
+        deadline unless the validator has finalized the round here.
+        """
+        with self._lock:
+            if self.round is None:
+                return False
+            if round_id is not None and str(round_id) != str(self.round.round_id):
+                return False
+            now = float(self.clock())
+            if now < self.round.reveal_deadline:
+                self.round.reveal_deadline = now - 0.001
+            return True
+
     def audit_bundle(self, round_id: int | None = None, grader=None) -> tuple[int, dict]:
         """Return the post-reveal audit bundle, or 404/409 before publication.
 
