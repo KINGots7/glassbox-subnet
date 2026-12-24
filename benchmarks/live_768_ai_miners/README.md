@@ -87,11 +87,11 @@ failures for this reveal.
 - Drand reveal round `35104866`, scheduled reveal 13:12:42 UTC =
   **14:12:42 WAT**.
 
-## On-chain reveal status
+## On-chain reveal status (confirmed)
 
-Checked at **14:05:47 WAT on Dec 24, 2026**: **still pending**.
+Earlier check at **14:05:47 WAT on Dec 24, 2026**: **still pending**.
 
-- Polling ran every ~56 s with `btcli query weights --netuid 768 --network test`
+- Polling ran every ~56 s with `btcli query weights --netuid 768 -network test`
   and `btcli query timelocked-weight-commits --netuid 768 --network test`,
   from 13:50:00 WAT (block 8731029) to 14:04:54 WAT (block 8731104).
 - Throughout, on-chain weights still showed the previous fixture round's
@@ -99,8 +99,33 @@ Checked at **14:05:47 WAT on Dec 24, 2026**: **still pending**.
   validator 0 -> miner 2 `0.06014714107473218`.
 - Pending timelocked commits: **1** (commit block 8731023, drand reveal round
   `35104866`), expected reveal **14:12:42 WAT**.
-- Expected on-chain weights after reveal, from the submitted weights:
-  UID 1 (Sonnet) about `0.0628`, UID 2 (Opus) about `0.9372`
-  (up to on-chain u16 quantisation). This is an expectation, not yet a
-  confirmed on-chain value.
 
+### Reveal confirmed
+
+Polling continued every ~40–50 s with the same two `btcli` queries, from
+14:07:48 WAT (block 8731120) to 14:13:39 WAT (block 8731149):
+
+- 14:12:49 WAT, block **8731145**: still the previous fixture values
+  (`0.93985 / 0.06015`), pending = 1.
+- **Reveal block 8731147** (block timestamp 13:13:12 UTC = **14:13:12 WAT**),
+  found by reading the stored weights at each block: block 8731146
+  (14:13:00 WAT) still had the old values, block 8731147 has the new ones.
+- **14:13:39 WAT, block 8731149: reveal first observed by polling.**
+  Pending timelocked commits: **0**. Final on-chain weights:
+  - validator 0 -> miner 1 (UID 1, **Sonnet**): `0.06276814827527029`
+  - validator 0 -> miner 2 (UID 2, **Opus**): `0.9372318517247297`
+- Re-confirmed at **14:14:21 WAT**: same weights, no pending timelocked
+  commits.
+
+The revealed on-chain weights match the submitted score^3 weights
+(`{1: 0.06276530446750445, 2: 0.9372346955324955}`) up to on-chain u16
+quantisation.
+
+| UID | Model | Score | Submitted weight | On-chain after reveal (block 8731147) |
+| --- | --- | --- | --- | --- |
+| 1 | Sonnet | 0.4000 | 0.062765 | 0.06276814827527029 |
+| 2 | Opus | 0.9850 | 0.937235 | 0.9372318517247297 |
+
+This is the **first live AI-miner round, one contract**: it shows real AI
+miners running on-chain end to end, but one contract cannot show which
+model is better overall.

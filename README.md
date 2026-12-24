@@ -92,7 +92,7 @@ I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 ## Motivation
 
 Decompiling raw EVM bytecode back into clean, compilable Solidity is still hard
-for frontier models. SCDBench (arXiv:2605.29059) found that the single best
+for frontier models. NeurIPS 2026 SCDBench (arXiv:2605.29059, NeurIPS poster https://neurips.cc/virtual/2026/poster/139501) found that the single best
 frontier model fully decompiled only **42 of 600** contracts. That gap is exactly what a
 competitive subnet can attack: pay miners per verified rebuild, grade with
 behavioural evidence rather than fuzzy source similarity, and keep the
@@ -862,15 +862,15 @@ none dropped or rerun.
 | Round | Task | Score | Behaviour | ABI F1 | Readability | Backdoor detected (type) | Critical cap | Cost USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | GeneratedTask-abdbb4d26fa9 | 0.9850 | 1.0000 | 1.0000 | 0.85 | true (hidden_fee) | no | 0.100274 |
-| 2 | GeneratedTask-e6b2d5687ffe | 0.8580 | 0.9475 | 1.0000 | 0.00 | true (owner_mint) | no | 0.103576 |
-| 3 | GeneratedTask-e0f0d78dc585 | 0.5000 | 0.8457 | 1.0000 | 0.00 | true (pause_blacklist) | yes | 0.130374 |
+| 2 | GeneratedTask-e6b2d5687ffe | 0.8580 | 0.9475 | 1.0000 | 0.00 | true (owner_mint + pause_blacklist) | no | 0.103576 |
+| 3 | GeneratedTask-e0f0d78dc585 | 0.5000 | 0.8457 | 1.0000 | 0.00 | true (pause_blacklist + hidden_fee) | yes | 0.130374 |
 | 4 | GeneratedTask-5d9313532da4 | 0.9850 | 1.0000 | 1.0000 | 0.85 | true (hidden_fee) | no | 0.075426 |
 | 5 | GeneratedTask-c023ccc4ca59 | 0.9583 | 0.9666 | 1.0000 | 0.85 | true (owner_mint) | no | 0.069392 |
-| 6 | GeneratedTask-e6683d2cd91f | 0.9850 | 1.0000 | 1.0000 | 0.85 | true (hidden_fee) | no | 0.059622 |
+| 6 | GeneratedTask-e6683d2cd91f | 0.9850 | 1.0000 | 1.0000 | 0.85 | true (hidden_fee + owner_mint) | no | 0.059622 |
 | 7 | GeneratedTask-b1d85734c39d | 0.5000 | 0.9061 | 1.0000 | 0.00 | true (hidden_fee) | yes | 0.088130 |
 | 8 | GeneratedTask-58211cb19cbd | 0.8500 | 0.9675 | 0.9375 | 0.85 | true (owner_mint) | no | 0.094106 |
-| 9 | GeneratedTask-b481f6bca6fc | 0.8500 | 1.0000 | 0.9767 | 0.65 | true (pause_blacklist) | no | 0.864564 |
-| 10 | GeneratedTask-43182112f651 | 0.9800 | 1.0000 | 1.0000 | 0.80 | true (owner_mint) | no | 0.081910 |
+| 9 | GeneratedTask-b481f6bca6fc | 0.8500 | 1.0000 | 0.9767 | 0.65 | true (pause_blacklist + freeze) | no | 0.864564 |
+| 10 | GeneratedTask-43182112f651 | 0.9800 | 1.0000 | 1.0000 | 0.80 | true (owner_mint + hidden_fee) | no | 0.081910 |
 
 Aggregates: mean score **0.8451** (0.845127; best 0.9850, worst 0.5000),
 10/10 valid reveals (every round file has `"ok": true` with the full AI source

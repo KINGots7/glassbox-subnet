@@ -122,7 +122,8 @@ line of syntax and grade to show the compile error handled gracefully.
 > decompiled only 42 of 600 contracts. GlassBox turns that gap into a
 > competitive, verifiable incentive loop. The demo contract is
 > self-deployed, the evidence is behavioural and bounded — not a formal
-> proof — and the testnet NetUID registration is the next milestone.
+> proof. GlassBox is live on Bittensor Testnet as NetUID 768, with miner
+> weights revealed on-chain.
 > Thanks for watching."
 
 ---
