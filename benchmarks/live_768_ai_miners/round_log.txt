@@ -1,0 +1,30 @@
+=== FIRST LIVE AI-MINER ROUND, ONE CONTRACT START 2026-12-24 13:41:04 WAT HEAD 3fe4a48; no --dry-run; --task generated --commit-window 360; validator hotkey=default (UID 0); UID 1 miner_a = Sonnet (--claude-model sonnet); UID 2 miner_b = Opus (--claude-model opus); --solver claude-cli --solver-timeout 300 ===
+PRE-COMMITTED ASSIGNMENT (written 2026-12-24 13:41:02 WAT, before launch)
+first live AI-miner round, one contract -- Testnet NetUID 768, tagged v0.6.3 (3fe4a48) from /workspace/glassbox-v063
+UID 1 (miner_a, 5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk) = Sonnet (--claude-model sonnet)
+UID 2 (miner_b, 5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47) = Opus   (--claude-model opus)
+Flags: validator --task generated --commit-window 360 --rounds 1; miners --solver claude-cli --solver-timeout 300 --rounds 1
+Publish whatever happens; no rerun unless the validator itself breaks.
+glassbox.__file__ /workspace/glassbox-v063/glassbox/__init__.py version 0.6.3
+[validator] connected to test netuid=768: 3 registered hotkeys
+[validator] validator hotkey: 5HWYjamPFjTZeMk3kLD3Z7BLQXHXV6ZcuWW4fSkXsuZDzgMe
+[validator] generated private task seed: 0x6fa11e74bf97f8d26bf8cbd76bbf48c615788c140f4b0051bec15eea793bf3f8 (published in the post-reveal audit bundle)
+[validator] sequence seed (secret until the reveal deadline): 0xfbe6746b3adcd1d45df87efb3d277eae8e523f2bac6a5d0e3244e9e04a3857ee
+[validator] round 1798116067: serving GeneratedTask-2ba5d0834af5 on http://127.0.0.1:8091 (commit 360.0s, reveal 60.0s)
+=== miners start 13:41:08 WAT ===
+[miner B opus] round 1798116067: hotkey=5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47 commit=accepted reveal=accepted
+[miner A sonnet] round 1798116067: hotkey=5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk commit=accepted reveal=accepted
+[validator] 
+[validator] | Hotkey                                           | UID | Score  | Score^3  | Weight   |
+[validator] | ------------------------------------------------ | --- | ------ | -------- | -------- |
+[validator] | 5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk | 1   | 0.4000 | 0.064000 | 0.062765 |
+[validator] | 5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47 | 2   | 0.9850 | 0.955672 | 0.937235 |
+[validator] 
+[validator] sequence_seed: 0xfbe6746b3adcd1d45df87efb3d277eae8e523f2bac6a5d0e3244e9e04a3857ee
+[validator] generator_seed: 0x6fa11e74bf97f8d26bf8cbd76bbf48c615788c140f4b0051bec15eea793bf3f8
+[validator] post-reveal audit bundle: task source + ABI + bytecode + seeds + 2 revealed source(s) with scores
+[validator] audit bundle exported to: /workspace/glassbox-notes/live_ai_audit/round_1798116067.json
+[validator] audit endpoint: http://127.0.0.1:8091/round/1798116067/audit
+[validator] computed weights (uid -> weight): {1: 0.06276530446750445, 2: 0.9372346955324955}
+[validator] submitted weights: ExtrinsicResult(success=True, message='Success', block_hash='0x239076696f1c346140762fa73093da123e9467532a3c9128a6f9ee07fe113bd0', extrinsic_id='8731023-0006', explorer_url=None, fee=τ0.000000000, events=[{'phase': 'ApplyExtrinsic', 'extrinsic_idx': 6, 'event': {'event_index': '076c', 'module_id': 'SubtensorModule', 'event_id': 'TimelockedWeightsCommitted', 'attributes': ('5HWYjamPFjTZeMk3kLD3Z7BLQXHXV6ZcuWW4fSkXsuZDzgMe', 768, '0x796c27a8f9441bfc0c268724d86125f57ddcf9032e8d56af53fe52c5bf2a331d', 35104866)}, 'event_index': 7, 'module_id': 'SubtensorModule', 'event_id': 'TimelockedWeightsCommitted', 'attributes': ('5HWYjamPFjTZeMk3kLD3Z7BLQXHXV6ZcuWW4fSkXsuZDzgMe', 768, '0x796c27a8f9441bfc0c268724d86125f57ddcf9032e8d56af53fe52c5bf2a331d', 35104866), 'topics': []}, {'phase': 'ApplyExtrinsic', 'extrinsic_idx': 6, 'event': {'event_index': '0600', 'module_id': 'TransactionPayment', 'event_id': 'TransactionFeePaid', 'attributes': {'who': '5CaCDbwqikZfVPt2FRdmhc9DUcZrsxbyWQvJrFZpN2cRE36q', 'actual_fee': 0, 'tip': 0}}, 'event_index': 6, 'module_id': 'TransactionPayment', 'event_id': 'TransactionFeePaid', 'attributes': {'who': '5CaCDbwqikZfVPt2FRdmhc9DUcZrsxbyWQvJrFZpN2cRE36q', 'actual_fee': 0, 'tip': 0}, 'topics': []}, {'phase': 'ApplyExtrinsic', 'extrinsic_idx': 6, 'event': {'event_index': '0000', 'module_id': 'System', 'event_id': 'ExtrinsicSuccess', 'attributes': {'dispatch_info': {'weight': {'ref_time': 1652216000, 'proof_size': 56809}, 'class': 'Normal', 'pays_fee': 'No'}}}, 'event_index': 0, 'module_id': 'System', 'event_id': 'ExtrinsicSuccess', 'attributes': {'dispatch_info': {'weight': {'ref_time': 1652216000, 'proof_size': 56809}, 'class': 'Normal', 'pays_fee': 'No'}}, 'topics': []}], error=None, data={'reveal_round': 35104866})
+=== END 2026-12-24 13:48:52 WAT ===
