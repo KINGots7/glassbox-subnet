@@ -89,6 +89,54 @@ double-cubing fix) is in
 
 I'm building this solo as Mohammed Oluwaseyi (Temp3st / GitHub `KINGots7`).
 
+## v0.7.0: `--difficulty hard`
+
+v0.7.0 adds a `--difficulty {standard,hard}` option to `glassbox validator
+run` / `validator serve` (with `--task generated`, including `--local-sim
+--sim-mode generated`), `glassbox benchmark-ai-miner` and `glassbox sim --mode
+generated`. **`standard` is the default everywhere** and is exactly the
+v0.6.3 behaviour: same compile settings, byte-identical original bytecode,
+same task generation and same scores, so v0.6.3 results stay reproducible.
+
+- **`hard`** compiles **only the private original contract** with
+  `via_ir = true` and `revert_strings = "strip"`. The public task bytecode
+  has no revert-reason strings (`"wallet limit"`, `"transfer cooldown"`,
+  `"transfers paused"`, ...) and uses the IR pipeline's dispatcher and code
+  layout. The generated source, ABI, task id and replay scenario are the
+  same as in standard mode.
+- **Miner rebuilds are compiled exactly as before** (the unchanged standard
+  profile), and **grading is unchanged**. The grader compares revert vs
+  non-revert, return data of successful calls, emitted logs and state. It
+  never compares revert-reason bytes, so a correct rebuild with normal
+  `require(..., "msg")` strings still matches a stripped original. In my
+  tests, the exact original source and a fully renamed rebuild with
+  `@glassbox-fn` / `@glassbox-event` maps both score 1.0 against hard-compiled
+  originals, across all four backdoor types.
+- **Audit and reproducibility.** Every round audit (`round_*.json`), the
+  benchmark's per-round JSON and `summary.json` record `"difficulty"`. The
+  task audit metadata also records `original_compile_settings`. A hard task
+  can be rebuilt with `generate_task(generator_seed,
+  sequence_seed=sequence_seed, difficulty="hard")`. Files written before
+  v0.7.0 have no `difficulty` field, and I read them as `standard`
+  (`glassbox.protocol.difficulty_of`).
+- `hard` needs a source the validator compiles itself, so it is rejected for
+  `--task creation` / `--task runtime` and together with `--task-pool`.
+- I also hardened the miner's public bytecode hints for both tiers. Selectors
+  are now found even when `0x63` bytes in earlier push data misalign the
+  scan, and leading-zero selectors pushed with PUSH3 are found too. Event
+  topic0 hashes are found when the push site jumps into a shared emit block
+  or internal helper. Under the legacy optimiser this includes topics loaded
+  from the code's data area via `CODECOPY`. The old hint outputs are always
+  a subset of the new ones.
+
+Hard-tier AI-miner benchmarks have not been run yet; no hard-tier numbers are
+published.
+
+```bash
+glassbox validator run --local-sim --sim-mode generated --difficulty hard
+glassbox benchmark-ai-miner --model sonnet --difficulty hard --out artifacts/ai_benchmark_hard
+```
+
 ## Motivation
 
 Decompiling raw EVM bytecode back into clean, compilable Solidity is still hard

@@ -34,6 +34,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from validator.compiler import DEFAULT_DIFFICULTY, normalise_difficulty
 from validator.generator import generate_task  # noqa: F401  (re-exported for callers/tests)
 from validator.grading import PROJECT_ROOT
 
@@ -303,9 +304,16 @@ def run_benchmark(
     poll_timeout: float = 120.0,
     round_interval: float = 0.0,
     announce: bool = True,
+    difficulty: str | None = DEFAULT_DIFFICULTY,
 ) -> dict:
-    """Run ``rounds`` real local commit-reveal rounds and write audit JSON files."""
+    """Run ``rounds`` real local commit-reveal rounds and write audit JSON files.
+
+    ``difficulty`` (v0.7.0, default ``standard`` = v0.6.3 behaviour) is
+    recorded in every round audit file, every per-round record and
+    ``summary.json``.
+    """
     rounds = max(1, int(rounds))
+    difficulty = normalise_difficulty(difficulty)
     started_at = _utc_now()
     # Capture provenance before any output is written.
     provenance = {
@@ -337,7 +345,9 @@ def run_benchmark(
         for index in range(1, rounds + 1):
             # Fresh secret generator seed + fresh secret sequence seed per
             # round (live default generated task mode).
-            original, task_public, task_id, audit_meta = load_task_bundle("generated")
+            original, task_public, task_id, audit_meta = load_task_bundle(
+                "generated", difficulty=difficulty
+            )
             round_id = index
             solver = solver_factory(index)
             runner = MinerRunner(
@@ -373,7 +383,7 @@ def run_benchmark(
             thread.start()
             if announce:
                 print(
-                    f"round {index}/{rounds}: task={task_id} "
+                    f"round {index}/{rounds}: task={task_id} difficulty={difficulty} "
                     f"(commit window {commit_window}s, reveal window {reveal_window}s)"
                 )
 
@@ -410,6 +420,7 @@ def run_benchmark(
             if "ok" not in audit_bundle:
                 audit_bundle["ok"] = True
             audit_bundle["round_index"] = index
+            audit_bundle["difficulty"] = difficulty
             audit_bundle["solver_metadata"] = solver_meta
             audit_bundle["miner_result"] = miner_result or {"error": miner_error}
             audit_bundle.update(provenance)
@@ -449,6 +460,7 @@ def run_benchmark(
             )
             record["generator_seed"] = getattr(original, "generator_seed", None)
             record["sequence_seed"] = getattr(original, "sequence_seed", None)
+            record["difficulty"] = difficulty
             per_round.append(record)
             if announce:
                 print(
@@ -506,6 +518,7 @@ def run_benchmark(
         "commit_window": float(commit_window),
         "reveal_window": float(reveal_window),
         "task_mode": "generated",
+        "difficulty": difficulty,
         "solver_name": solver_name,
         "models": models,
         "cost_usd_per_round": cost_per_round,
@@ -564,6 +577,7 @@ def run_benchmark_cli(args) -> int:
             deadline_buffer_seconds=float(getattr(args, "deadline_buffer_seconds", 25.0)),
             poll_timeout=float(getattr(args, "poll_timeout", 120.0)),
             round_interval=float(getattr(args, "round_interval", 0.0)),
+            difficulty=getattr(args, "difficulty", None) or DEFAULT_DIFFICULTY,
         )
     except Exception as exc:
         print(f"benchmark error: {exc}")

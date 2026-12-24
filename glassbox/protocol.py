@@ -317,12 +317,17 @@ class RoundManager:
                 "reveal_deadline": self.round.reveal_deadline,
                 "published_at": now,
                 "audit": dict(self.round.audit_meta),
+                # v0.7.0 task difficulty tier (missing in older bundles means
+                # "standard").
+                "difficulty": str(self.round.audit_meta.get("difficulty") or "standard"),
                 "reveals": reveals,
                 "reproducibility": (
                     "Reproduce the exact test sequence from the published ABI and "
                     "sequence_seed with validator.sequence_generator.generate_sequence, "
                     "then re-grade each revealed source with validator.grading.grade_source "
-                    "against the published task bytecode/ABI."
+                    "against the published task bytecode/ABI. A generated task's bytecode "
+                    "is rebuilt with validator.generator.generate_task(generator_seed, "
+                    "sequence_seed=sequence_seed, difficulty=difficulty)."
                 ),
             }
             return 200, bundle
@@ -599,3 +604,20 @@ def signed_post_json(
         return exc.code, _parse_http_response(exc.read())
     except (urllib.error.URLError, OSError) as exc:
         return 0, {"ok": False, "error": f"request failed: {exc}"}
+
+
+def difficulty_of(record: dict | None) -> str:
+    """Difficulty tier of a saved round audit bundle / benchmark summary.
+
+    Reads the top-level ``difficulty`` field, then the nested task ``audit``
+    metadata. Files written before v0.7.0 have neither and read as
+    ``"standard"`` (the only tier that existed).
+    """
+    from validator.compiler import normalise_difficulty
+
+    if not isinstance(record, dict):
+        return normalise_difficulty(None)
+    value = record.get("difficulty")
+    if value is None and isinstance(record.get("audit"), dict):
+        value = record["audit"].get("difficulty")
+    return normalise_difficulty(value)

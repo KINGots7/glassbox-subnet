@@ -17,6 +17,7 @@ import json
 import sys
 from pathlib import Path
 
+from validator.compiler import DEFAULT_DIFFICULTY, DIFFICULTIES
 from validator.grading import PROJECT_ROOT, load_or_export_original
 from validator.state_snapshot import (
     save_runtime_task,
@@ -28,6 +29,20 @@ from . import __version__
 from .miner import run_miner_cli
 from .simulation import format_sim_output, run_simulation
 from .validator_node import run_validator_cli
+
+
+def _add_difficulty_arg(parser: argparse.ArgumentParser, *, applies_to: str) -> None:
+    parser.add_argument(
+        "--difficulty",
+        choices=list(DIFFICULTIES),
+        default=DEFAULT_DIFFICULTY,
+        help=(
+            f"task difficulty for {applies_to} (default: {DEFAULT_DIFFICULTY} = v0.6.3 "
+            "compile settings). hard compiles ONLY the private original with via_ir and "
+            "stripped revert strings; miner rebuilds are compiled exactly as before and "
+            "grading is unchanged"
+        ),
+    )
 
 
 def _add_validator_common(parser: argparse.ArgumentParser, *, default_rounds: int) -> None:
@@ -126,6 +141,7 @@ def _add_validator_common(parser: argparse.ArgumentParser, *, default_rounds: in
         default="creation",
         help="task mode used with --local-sim",
     )
+    _add_difficulty_arg(parser, applies_to="--task generated (and --local-sim --sim-mode generated)")
     parser.add_argument("--sim-commit-window", type=float, default=0.5)
     parser.add_argument("--sim-reveal-window", type=float, default=0.7)
 
@@ -266,6 +282,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=0.0,
         help="pause seconds between rounds (default: 0)",
     )
+    _add_difficulty_arg(bench, applies_to="the generated benchmark tasks")
 
     # ---- sim ----
     sim = sub.add_parser("sim", help="local multi-miner commit-reveal + grading simulation")
@@ -286,6 +303,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--sequence-seed", default=None, help="secret seed for the test sequence generator")
     sim.add_argument("--audit-out", default=None, help="export the post-reveal audit bundle JSON to this file")
     sim.add_argument("--json", action="store_true", help="emit JSON summary instead of tables")
+    _add_difficulty_arg(sim, applies_to="--mode generated")
 
     # ---- grade ----
     grade = sub.add_parser("grade", help="grade Milestone 1 fixtures against a task")
@@ -387,6 +405,10 @@ def _run_demo(args) -> int:
 
 
 def _run_sim(args) -> int:
+    difficulty = getattr(args, "difficulty", DEFAULT_DIFFICULTY) or DEFAULT_DIFFICULTY
+    if difficulty != DEFAULT_DIFFICULTY and args.mode != "generated":
+        print(f"error: --difficulty {difficulty} requires --mode generated")
+        return 2
     modes = ["creation", "runtime"] if args.mode == "both" else [args.mode]
     results = []
     seed = args.seed
@@ -402,6 +424,7 @@ def _run_sim(args) -> int:
             seed=seed if mode == "generated" else None,
             sequence_seed=args.sequence_seed,
             audit_out=args.audit_out,
+            difficulty=difficulty if mode == "generated" else DEFAULT_DIFFICULTY,
         )
         results.append(result)
         if not args.json:
@@ -416,6 +439,7 @@ def _run_sim(args) -> int:
                 "weights": r["weights"],
                 "sequence_seed": r.get("sequence_seed"),
                 "generator_seed": r.get("generator_seed"),
+                "difficulty": r.get("difficulty", DEFAULT_DIFFICULTY),
                 "backdoor_type": r.get("backdoor_type"),
                 "audit_bundle": r.get("audit_bundle"),
             }

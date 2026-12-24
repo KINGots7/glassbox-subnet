@@ -24,6 +24,7 @@ import signal
 import time
 from pathlib import Path
 
+from validator.compiler import DEFAULT_DIFFICULTY, DIFFICULTY_STANDARD, normalise_difficulty
 from validator.generator import generate_task, new_secret_seed
 from validator.grading import (
     ARTIFACTS_DIR,
@@ -181,8 +182,13 @@ def load_task_bundle(
     seed_file: str | Path | None = None,
     generator_seed: str | None = None,
     sequence_seed: str | None = None,
+    difficulty: str | None = DEFAULT_DIFFICULTY,
 ):
     """Return (original_artifact, public_task_dict, task_id, audit_meta).
+
+    ``difficulty`` (v0.7.0, default ``standard``) selects how the generated
+    ORIGINAL is compiled; ``hard`` (via_ir + stripped revert strings) is only
+    available for ``generated`` tasks, whose source the validator compiles.
 
     Live-round behaviour: when ``sequence_seed`` is not supplied, a fresh
     cryptographically random secret sequence seed (``secrets.token_hex`` via
@@ -193,6 +199,12 @@ def load_task_bundle(
     published scores stay stable.
     """
     name = (task_name or "generated").lower()
+    difficulty = normalise_difficulty(difficulty)
+    if difficulty != DIFFICULTY_STANDARD and name != "generated":
+        raise ValueError(
+            f"--difficulty {difficulty} requires --task generated "
+            "(creation/runtime fixtures have fixed bytecode)"
+        )
     if sequence_seed is None:
         # Live rounds get a fresh secret sequence seed per call; it is held
         # private until the reveal deadline and published only in the
@@ -203,7 +215,7 @@ def load_task_bundle(
             seed_value = Path(seed_file).read_text(encoding="utf-8").strip()
         else:
             seed_value = str(seed or generator_seed) if (seed or generator_seed) else new_secret_seed()
-        task = generate_task(seed_value, sequence_seed=sequence_seed)
+        task = generate_task(seed_value, sequence_seed=sequence_seed, difficulty=difficulty)
         original = task.original_artifact()
         audit_meta = task.audit_meta()
         audit_meta.update(
@@ -452,6 +464,7 @@ class ValidatorSession:
             "weights": weights,
             "sequence_seed": active_seed,
             "generator_seed": getattr(original, "generator_seed", None),
+            "difficulty": normalise_difficulty(getattr(original, "difficulty", None)),
             "audit_bundle": audit_bundle,
             "audit_out": audit_path,
         }
@@ -633,6 +646,7 @@ def live_round_bundles(args, *, rounds: int):
         raise ValueError(policy_error)
 
     task_name = (getattr(args, "task", "generated") or "generated").lower()
+    difficulty = normalise_difficulty(getattr(args, "difficulty", None))
     fixed_sequence_seed = getattr(args, "sequence_seed", None)
     fixed_generator_seed = None
     if task_name == "generated":
@@ -649,6 +663,11 @@ def live_round_bundles(args, *, rounds: int):
     pool = None
     pool_dir = getattr(args, "task_pool", None)
     if pool_dir and task_name == "generated":
+        if difficulty != DIFFICULTY_STANDARD:
+            raise ValueError(
+                f"--task-pool cannot be combined with --difficulty {difficulty} "
+                "(pool bundles have fixed bytecode)"
+            )
         pool = load_task_pool(pool_dir)
 
     completed = 0
@@ -667,6 +686,7 @@ def live_round_bundles(args, *, rounds: int):
                 seed=fixed_generator_seed,
                 seed_file=None,
                 sequence_seed=fixed_sequence_seed,
+                difficulty=difficulty,
             )
         completed += 1
 
@@ -701,10 +721,34 @@ def _sleep_interruptible(seconds: float, stop: dict) -> None:
         time.sleep(min(0.1, max(0.0, deadline - time.time())))
 
 
+def difficulty_args_error(args) -> str | None:
+    """Validate ``--difficulty`` against the task options; None when valid."""
+    try:
+        difficulty = normalise_difficulty(getattr(args, "difficulty", None))
+    except ValueError as exc:
+        return f"error: {exc}"
+    if difficulty == DIFFICULTY_STANDARD:
+        return None
+    if getattr(args, "local_sim", False):
+        if (getattr(args, "sim_mode", "creation") or "creation") != "generated":
+            return f"error: --difficulty {difficulty} with --local-sim requires --sim-mode generated"
+        return None
+    if (getattr(args, "task", "generated") or "generated").lower() != "generated":
+        return f"error: --difficulty {difficulty} requires --task generated"
+    if getattr(args, "task_pool", None):
+        return f"error: --task-pool cannot be combined with --difficulty {difficulty}"
+    return None
+
+
 def run_validator_cli(args, *, metagraph_fetch=None) -> int:
+    difficulty_error = difficulty_args_error(args)
+    if difficulty_error:
+        print(difficulty_error)
+        return 2
     if getattr(args, "local_sim", False):
         mode = getattr(args, "sim_mode", "creation") or "creation"
         result = run_simulation(
+            difficulty=normalise_difficulty(getattr(args, "difficulty", None)),
             mode=mode,
             commit_window=float(getattr(args, "sim_commit_window", 0.5)),
             reveal_window=float(getattr(args, "sim_reveal_window", 0.7)),
@@ -799,6 +843,7 @@ def run_validator_cli(args, *, metagraph_fetch=None) -> int:
                     "(published in the post-reveal audit bundle)"
                 )
             print(f"sequence seed (secret until the reveal deadline): {original.sequence_seed}")
+            print(f"difficulty: {getattr(original, 'difficulty', DIFFICULTY_STANDARD)}")
             round_id = int(time.time()) if completed == 0 else round_id + 1
             result = session.serve_round(
                 original=original,

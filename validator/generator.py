@@ -150,6 +150,13 @@ class GeneratedTask:
     params: dict
     metadata: dict
     sequence_seed: str = DEFAULT_SEQUENCE_SEED
+    # v0.7.0 task difficulty tier: "standard" (v0.6.3 compile settings) or
+    # "hard" (original compiled with via_ir + stripped revert strings).
+    difficulty: str = compiler.DEFAULT_DIFFICULTY
+
+    @property
+    def original_compile_settings(self) -> dict:
+        return compiler.original_compile_settings(self.difficulty)
 
     def public_task(self) -> dict:
         return {
@@ -171,6 +178,11 @@ class GeneratedTask:
             "backdoor_type": self.backdoor_type,
             "backdoor_types": list(self.metadata.get("backdoor_types") or []),
             "params": dict(self.params),
+            # Reproducibility: generate_task(generator_seed,
+            # sequence_seed=sequence_seed, difficulty=difficulty) rebuilds
+            # this exact task and bytecode.
+            "difficulty": self.difficulty,
+            "original_compile_settings": self.original_compile_settings,
         }
 
     def original_artifact(self):
@@ -186,6 +198,7 @@ class GeneratedTask:
             source=self.source,
             generator_seed=self.seed,
             task_id=self.task_id,
+            difficulty=self.difficulty,
         )
 
     def scenario(self) -> list[dict]:
@@ -842,12 +855,20 @@ def generate_task(
     *,
     sequence_seed: str | None = None,
     include_backdoor: bool = True,
+    difficulty: str | None = compiler.DEFAULT_DIFFICULTY,
 ) -> GeneratedTask:
-    """Generate and compile a fresh private task from ``seed``."""
+    """Generate and compile a fresh private task from ``seed``.
+
+    ``difficulty`` only changes how the ORIGINAL contract is compiled
+    (``standard`` = v0.6.3 settings, ``hard`` = via_ir + stripped revert
+    strings); the generated source, ABI, task id and replay scenario are the
+    same for both tiers.
+    """
+    difficulty = compiler.normalise_difficulty(difficulty)
     seed = str(seed) if seed is not None else new_secret_seed()
     source, params = generate_source(seed, include_backdoor=include_backdoor)
     contract_name = params["contract_name"]
-    result = compiler.compile_source(source, file_stem=contract_name)
+    result = compiler.compile_original(source, contract_name, difficulty)
     if not result.ok:
         raise GeneratorError(
             f"generated contract failed to compile (seed={seed}): {result.error}"
@@ -892,4 +913,5 @@ def generate_task(
         params=params,
         metadata=metadata,
         sequence_seed=sequence_seed or DEFAULT_SEQUENCE_SEED,
+        difficulty=difficulty,
     )

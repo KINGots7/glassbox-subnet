@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from validator.commit_reveal import compute_commit
+from validator.compiler import DEFAULT_DIFFICULTY, DIFFICULTY_STANDARD, normalise_difficulty
 from validator.generator import generate_source, generate_task, new_secret_seed
 from validator.grading import (
     PROJECT_ROOT,
@@ -122,10 +123,19 @@ def run_simulation(
     seed: str | None = None,
     sequence_seed: str | None = None,
     audit_out: str | Path | None = None,
+    difficulty: str | None = DEFAULT_DIFFICULTY,
 ) -> dict:
-    """Run one full local round; returns rows, weights, grades, audit bundle and table text."""
+    """Run one full local round; returns rows, weights, grades, audit bundle and table text.
+
+    ``difficulty`` (v0.7.0, default ``standard``) applies to ``generated``
+    mode only: ``hard`` compiles the generated original with via_ir and
+    stripped revert strings.
+    """
     if mode not in ("creation", "runtime", "generated"):
         raise ValueError(f"unknown simulation mode: {mode!r}")
+    difficulty = normalise_difficulty(difficulty)
+    if difficulty != DIFFICULTY_STANDARD and mode != "generated":
+        raise ValueError(f"difficulty {difficulty!r} requires generated mode")
 
     fixture_dir = Path(fixture_dir) if fixture_dir else PROJECT_ROOT / "contracts" / "fixtures"
     generated_task = None
@@ -135,7 +145,9 @@ def run_simulation(
 
     if mode == "generated":
         generator_seed = str(seed) if seed is not None else new_secret_seed()
-        generated_task = generate_task(generator_seed, sequence_seed=sequence_seed)
+        generated_task = generate_task(
+            generator_seed, sequence_seed=sequence_seed, difficulty=difficulty
+        )
         original = generated_task.original_artifact()
         task_id = generated_task.task_id
         task_public = generated_task.public_task()
@@ -366,6 +378,7 @@ def run_simulation(
         "table": render_sim_table(rows),
         "sequence_seed": original.sequence_seed,
         "generator_seed": original.generator_seed,
+        "difficulty": difficulty,
         "backdoor_type": audit_meta.get("backdoor_type"),
         "audit_bundle": audit_bundle,
         "audit_out": str(audit_out) if audit_out else None,

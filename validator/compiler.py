@@ -20,6 +20,48 @@ from pathlib import Path
 
 SOLC_VERSION = "0.8.20"
 
+# Task difficulty tiers (v0.7.0). ``standard`` is the v0.6.3 behaviour and the
+# default everywhere. ``hard`` compiles ONLY the private original task contract
+# with ``via_ir = true`` and ``revert_strings = "strip"`` so the public
+# bytecode carries no revert-reason strings and uses the IR dispatcher/layout;
+# miner rebuilds are always compiled with the standard settings. Grading
+# compares revert vs non-revert plus state/return data of successful calls,
+# never revert-reason bytes, so stripping them does not change what a correct
+# rebuild must reproduce.
+DIFFICULTY_STANDARD = "standard"
+DIFFICULTY_HARD = "hard"
+DIFFICULTIES = (DIFFICULTY_STANDARD, DIFFICULTY_HARD)
+DEFAULT_DIFFICULTY = DIFFICULTY_STANDARD
+
+
+def normalise_difficulty(value) -> str:
+    """Return a validated difficulty name; ``None``/missing means standard.
+
+    Old audit/benchmark files without a ``difficulty`` field read as
+    ``standard``.
+    """
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return DEFAULT_DIFFICULTY
+    name = str(value).strip().lower()
+    if name not in DIFFICULTIES:
+        raise ValueError(f"unknown difficulty {value!r} (expected one of {', '.join(DIFFICULTIES)})")
+    return name
+
+
+def original_compile_settings(difficulty: str | None = DEFAULT_DIFFICULTY) -> dict:
+    """Solc settings used to compile the ORIGINAL task contract for a tier."""
+    name = normalise_difficulty(difficulty)
+    settings = {
+        "solc_version": SOLC_VERSION,
+        "optimizer": True,
+        "optimizer_runs": 200,
+        "via_ir": False,
+        "revert_strings": "default",
+    }
+    if name == DIFFICULTY_HARD:
+        settings.update({"via_ir": True, "revert_strings": "strip"})
+    return settings
+
 
 def foundry_bin(name: str) -> str:
     """Locate a Foundry binary (forge/cast/anvil).
@@ -53,6 +95,10 @@ class CompileResult:
     error: str = ""
     ast: dict | None = None
     immutable_references: dict = field(default_factory=dict)
+    # Compiler settings actually used ({"via_ir", "revert_strings", ...}) and
+    # the solc metadata settings reported by the artifact (e.g. ``viaIR``).
+    settings: dict = field(default_factory=dict)
+    metadata_settings: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -118,19 +164,62 @@ def mask_immutable_references(bytecode_hex: str, immutable_references: dict | No
     return bytes(data).hex()
 
 
-def compile_source(source: str, file_stem: str = "Candidate") -> CompileResult:
+def _foundry_toml(*, via_ir: bool = False, revert_strings: str | None = None) -> str:
+    """Foundry profile; with default arguments exactly the v0.6.3 profile."""
+    text = _FOUNDRY_TOML
+    if via_ir:
+        text += "via_ir = true\n"
+    if revert_strings and revert_strings != "default":
+        if revert_strings not in ("strip", "debug", "verboseDebug"):
+            raise ValueError(f"unsupported revert_strings setting {revert_strings!r}")
+        text += f'revert_strings = "{revert_strings}"\n'
+    return text
+
+
+def _artifact_metadata_settings(artifact: dict) -> dict:
+    meta = artifact.get("metadata")
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            return {}
+    if not isinstance(meta, dict):
+        return {}
+    settings = meta.get("settings")
+    return dict(settings) if isinstance(settings, dict) else {}
+
+
+def compile_source(
+    source: str,
+    file_stem: str = "Candidate",
+    *,
+    via_ir: bool = False,
+    revert_strings: str | None = None,
+) -> CompileResult:
     """Compile a single Solidity source file in a throwaway Foundry project.
 
     Uses the pinned solc version from the local Foundry cache; passes
     ``--offline`` so grading never touches the network. ``--ast`` makes forge
     embed the solc AST JSON in each artifact.
+
+    ``via_ir`` / ``revert_strings`` are used only for the original task
+    contract in ``--difficulty hard``; miner rebuilds are always compiled with
+    the defaults (the unchanged v0.6.3 profile).
     """
+    profile = _foundry_toml(via_ir=via_ir, revert_strings=revert_strings)
+    used_settings = {
+        "solc_version": SOLC_VERSION,
+        "optimizer": True,
+        "optimizer_runs": 200,
+        "via_ir": bool(via_ir),
+        "revert_strings": revert_strings or "default",
+    }
     safe_stem = re.sub(r"[^A-Za-z0-9_]", "_", file_stem) or "Candidate"
     tmpdir = Path(tempfile.mkdtemp(prefix="glassbox-compile-"))
     try:
         src_dir = tmpdir / "src"
         src_dir.mkdir(parents=True)
-        (tmpdir / "foundry.toml").write_text(_FOUNDRY_TOML, encoding="utf-8")
+        (tmpdir / "foundry.toml").write_text(profile, encoding="utf-8")
         source_file = src_dir / f"{safe_stem}.sol"
         source_file.write_text(source, encoding="utf-8")
 
@@ -182,6 +271,8 @@ def compile_source(source: str, file_stem: str = "Candidate") -> CompileResult:
                 deployed_bytecode=deployed,
                 ast=artifact.get("ast"),
                 immutable_references=dict(immutables or {}),
+                settings=used_settings,
+                metadata_settings=_artifact_metadata_settings(artifact),
             )
 
         return CompileResult(ok=False, error="no deployable contract found in source")
@@ -189,3 +280,17 @@ def compile_source(source: str, file_stem: str = "Candidate") -> CompileResult:
         return CompileResult(ok=False, error="forge build timed out")
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def compile_original(source: str, file_stem: str, difficulty: str | None = DEFAULT_DIFFICULTY) -> CompileResult:
+    """Compile the private ORIGINAL task contract for a difficulty tier."""
+    settings = original_compile_settings(difficulty)
+    if not settings["via_ir"] and settings["revert_strings"] == "default":
+        # Standard: byte-for-byte the v0.6.3 call.
+        return compile_source(source, file_stem=file_stem)
+    return compile_source(
+        source,
+        file_stem=file_stem,
+        via_ir=settings["via_ir"],
+        revert_strings=settings["revert_strings"],
+    )

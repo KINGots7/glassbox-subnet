@@ -33,6 +33,10 @@ class OriginalArtifact:
     source: str = ""
     generator_seed: str | None = None
     task_id: str = "MysteryToken"
+    # v0.7.0: difficulty tier the ORIGINAL was compiled with. Grading is the
+    # same for both tiers (revert vs non-revert, return data of successful
+    # calls, logs, state); only the original's bytecode differs.
+    difficulty: str = compiler.DEFAULT_DIFFICULTY
 
     @property
     def is_runtime(self) -> bool:
@@ -153,6 +157,10 @@ def task_audit_metadata(original: OriginalArtifact, *, sequence_seed: str | None
         "backdoor_types": backdoor_types,
         "metadata": dict(original.metadata),
         "scenario": scenario,
+        "difficulty": compiler.normalise_difficulty(getattr(original, "difficulty", None)),
+        "original_compile_settings": compiler.original_compile_settings(
+            getattr(original, "difficulty", None)
+        ),
     }
     if original.runtime_task is not None:
         meta.update(
