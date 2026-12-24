@@ -974,6 +974,47 @@ def _wallet_divergence_plan(
     return None
 
 
+def _wallet_rule_final_balance(
+    setup: int, divergence: int, metadata: dict, backdoor_types: list[str]
+) -> int:
+    """Recipient balance on the ORIGINAL after the three wallet-rule transfers."""
+
+    def net(amount: int) -> int:
+        fee = _fee_on(amount, metadata, backdoor_types)
+        burn = 0
+        if _features(metadata)["burn_on_transfer"]:
+            full, after = _burn_both_bases(amount, fee, metadata)
+            burn = full if burn_basis_of(metadata) == "full_amount" else after
+        return amount - fee - burn
+
+    balance = net(setup)
+    if wallet_limit_basis_of(metadata) == "after_fee":
+        balance += net(divergence)
+    return balance
+
+
+def _wallet_rule_refund_steps(
+    prefix: str,
+    group: str,
+    holder: str,
+    balance: int,
+    max_tx: int,
+    transfer_sig: str,
+    owner: tuple[str, str],
+) -> list[dict]:
+    """Send the recipient's tokens back so later sections still find the owner
+    funded (maxWallet can be half the supply). The owner is limit-exempt."""
+    steps: list[dict] = []
+    remaining = balance
+    while remaining > 0 and len(steps) < 6:
+        amount = min(remaining, max_tx) if max_tx > 0 else remaining
+        steps.append(
+            _step(f"{prefix}_refund_{len(steps)}", group, "tx", holder, transfer_sig, (owner, amount))
+        )
+        remaining -= amount
+    return steps
+
+
 def _transfer_rule_steps(
     sigs: set[str], metadata: dict, backdoor_types: list[str]
 ) -> list[dict]:
@@ -1063,6 +1104,86 @@ def _transfer_rule_steps(
                         total_supply_sig,
                         (),
                     )
+                )
+            # Repeating the divergence transfer exceeds the limit under BOTH
+            # bases (gina already holds setup + net under "after_fee"), so a
+            # rebuild that dropped the wallet limit is caught either way.
+            steps.append(
+                _step(
+                    "rule_wallet_over_limit_transfer",
+                    "rule_wallet_limit",
+                    "tx",
+                    "owner",
+                    transfer_sig,
+                    (gina, divergence_amount),
+                )
+            )
+            if balance_sig:
+                steps.append(
+                    _step(
+                        "rule_wallet_over_limit_bal_gina",
+                        "rule_wallet_limit",
+                        "view",
+                        "owner",
+                        balance_sig,
+                        (gina,),
+                    )
+                )
+            final_balance = _wallet_rule_final_balance(
+                setup_amount, divergence_amount, metadata, backdoor_types
+            )
+            steps += _wallet_rule_refund_steps(
+                "rule_wallet", "rule_wallet_limit", "gina", final_balance, max_tx, transfer_sig, owner
+            )
+            # Same three observations through transferFrom, with its own fresh
+            # recipient, so a rule that is wrong only there is caught too.
+            if approve_sig and transfer_from_sig:
+                alice = ("acct", "alice")
+                fresh = ("acct", "iris")
+                steps.append(
+                    _step(
+                        "rule_wallet_from_approve",
+                        "rule_wallet_limit_from",
+                        "tx",
+                        "owner",
+                        approve_sig,
+                        (alice, setup_amount + 2 * divergence_amount),
+                    )
+                )
+                for label, amount in (
+                    ("setup", setup_amount),
+                    ("divergence", divergence_amount),
+                    ("over_limit", divergence_amount),
+                ):
+                    steps.append(
+                        _step(
+                            f"rule_wallet_from_{label}",
+                            "rule_wallet_limit_from",
+                            "tx",
+                            "alice",
+                            transfer_from_sig,
+                            (owner, fresh, amount),
+                        )
+                    )
+                    if balance_sig:
+                        steps.append(
+                            _step(
+                                f"rule_wallet_from_bal_{label}",
+                                "rule_wallet_limit_from",
+                                "view",
+                                "owner",
+                                balance_sig,
+                                (fresh,),
+                            )
+                        )
+                steps += _wallet_rule_refund_steps(
+                    "rule_wallet_from",
+                    "rule_wallet_limit_from",
+                    "iris",
+                    final_balance,
+                    max_tx,
+                    transfer_sig,
+                    owner,
                 )
 
     # --- (2) burn basis: full amount vs post-fee amount ---

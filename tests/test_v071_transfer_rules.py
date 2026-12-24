@@ -79,10 +79,10 @@ def _find_params(predicate, label: str, limit: int = 6000) -> tuple[str, dict]:
 # because the swapped rebuild's balances/totalSupply diverge from the
 # original). Exact and renamed rebuilds stay at 1.0.
 WALLET_SWAP_BEHAVIOUR: dict[tuple[str, str], float] = {
-    ("before_fee", "after_fee"): 0.874718,
-    ("before_fee", "full_amount"): 0.874718,
-    ("after_fee", "after_fee"): 0.871079,
-    ("after_fee", "full_amount"): 0.871079,
+    ("before_fee", "after_fee"): 0.874007,
+    ("before_fee", "full_amount"): 0.874007,
+    ("after_fee", "after_fee"): 0.867009,
+    ("after_fee", "full_amount"): 0.867009,
 }
 WALLET_SWAP_TOTAL: dict[tuple[str, str], float] = {
     ("before_fee", "after_fee"): 0.5,
@@ -91,10 +91,10 @@ WALLET_SWAP_TOTAL: dict[tuple[str, str], float] = {
     ("after_fee", "full_amount"): 0.5,
 }
 BURN_SWAP_BEHAVIOUR: dict[tuple[str, str], float] = {
-    ("before_fee", "after_fee"): 0.708239,
-    ("before_fee", "full_amount"): 0.708239,
-    ("after_fee", "after_fee"): 0.744651,
-    ("after_fee", "full_amount"): 0.744651,
+    ("before_fee", "after_fee"): 0.696764,
+    ("before_fee", "full_amount"): 0.696764,
+    ("after_fee", "after_fee"): 0.691187,
+    ("after_fee", "full_amount"): 0.691187,
 }
 BURN_SWAP_TOTAL: dict[tuple[str, str], float] = {
     ("before_fee", "after_fee"): 0.5,
@@ -481,6 +481,21 @@ def _score_table() -> str:
             f"{_fmt(row.get('burn_other_behaviour'), row.get('burn_other_total')):<22}"
         )
     out.append("")
+    header3 = (
+        f"{'broken case':<38} {'class':<12} {'exact b/t':<19} "
+        f"{'broken b/t':<19}"
+    )
+    out.append("(h) broken wallet-rule rebuilds (wallet_limit_basis=after_fee)")
+    out.append(header3)
+    out.append("-" * len(header3))
+    for (case, contract_class) in sorted(BROKEN_REBUILD_SCORES):
+        row = BROKEN_REBUILD_SCORES[(case, contract_class)]
+        out.append(
+            f"{case:<38} {contract_class:<12} "
+            f"{_fmt(row['exact_behaviour'], row['exact_total']):<19} "
+            f"{_fmt(row['broken_behaviour'], row['broken_total']):<19}"
+        )
+    out.append("")
     out.append(
         "Notes: totals of 0.5 on swapped rebuilds are the conservation "
         "critical-invariant cap (balances/totalSupply diverge). 'other-burn-basis' "
@@ -533,10 +548,10 @@ CLASS_PREDICATES = {
 # Pinned exact wallet-swap scores (burn basis pinned to "after_fee"; it is
 # irrelevant on these classes, see test_burn_basis_irrelevant_without_fee).
 CLASS_WALLET_SWAP: dict[tuple[str, str], tuple[float, float]] = {
-    ("wallet+fee (no burn)", "before_fee"): (0.914457, 0.5),
-    ("wallet+fee (no burn)", "after_fee"): (0.916091, 0.5),
-    ("wallet+burn (no fee)", "before_fee"): (0.870178, 0.5),
-    ("wallet+burn (no fee)", "after_fee"): (0.871326, 0.5),
+    ("wallet+fee (no burn)", "before_fee"): (0.933775, 0.5),
+    ("wallet+fee (no burn)", "after_fee"): (0.928347, 0.5),
+    ("wallet+burn (no fee)", "before_fee"): (0.878171, 0.5),
+    ("wallet+burn (no fee)", "after_fee"): (0.906161, 0.5),
 }
 
 
@@ -1058,6 +1073,205 @@ def test_hard_bytecode_strips_revert_strings_for_every_combo(combo_tasks):
 
 
 # --------------------------------------------------------------------------
+# h. Broken rebuilds: textual mutation of the generated wallet-limit check
+#    (real Foundry compilation + real Anvil replay)
+# --------------------------------------------------------------------------
+
+_FUNC_HEADER = re.compile(r"\bfunction\s+([A-Za-z_]\w*)\s*\(")
+_WALLET_CHECK = re.compile(
+    r'^(?P<line_indent>[ \t]*)if \((?P<recipient>[A-Za-z_]\w*) != owner\) \{ '
+    r'require\(balanceOf\[(?P=recipient)\] \+ (?P<checked>[A-Za-z_]\w*) <= '
+    r'(?P<state>[A-Za-z_]\w*), "wallet limit"\); \}[ \t]*(?:\r?\n|$)',
+    re.MULTILINE,
+)
+
+
+def _brace_span(source: str, open_index: int) -> tuple[int, int]:
+    depth = 0
+    for i in range(open_index, len(source)):
+        ch = source[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return open_index, i + 1
+    raise AssertionError("unbalanced braces in generated source")
+
+
+def _function_spans(source: str) -> list[tuple[str, int, int]]:
+    spans: list[tuple[str, int, int]] = []
+    for match in _FUNC_HEADER.finditer(source):
+        open_index = source.find("{", match.end())
+        if open_index == -1:
+            continue
+        _open, end = _brace_span(source, open_index)
+        spans.append((match.group(1), match.start(), end))
+    return spans
+
+
+def _enclosing_function(
+    spans: list[tuple[str, int, int]], index: int
+) -> tuple[str, int, int]:
+    containing = [span for span in spans if span[1] <= index < span[2]]
+    if not containing:
+        raise AssertionError(f"offset {index} is not inside any function")
+    return min(containing, key=lambda span: span[2] - span[1])
+
+
+def _wallet_check_occurrences(source: str) -> list[tuple[str, re.Match]]:
+    spans = _function_spans(source)
+    occurrences: list[tuple[str, re.Match]] = []
+    for match in _WALLET_CHECK.finditer(source):
+        name, _start, _end = _enclosing_function(spans, match.start())
+        occurrences.append((name, match))
+    return occurrences
+
+
+def _resolve_wallet_check(source: str, path: str) -> tuple[str, re.Match]:
+    """Return (source, wallet-check match) for the transfer/transferFrom path.
+
+    The generator emits separate ``transfer`` and ``transferFrom`` bodies. If
+    a contract instead routes both through one shared internal helper, the
+    helper is duplicated and the requested path is redirected to the copy, so
+    only that path's check is targeted by the mutation.
+    """
+    assert path in ("transfer", "transferFrom")
+    occurrences = _wallet_check_occurrences(source)
+    names = {name for name, _match in occurrences}
+    if len(occurrences) == 2 and names == {"transfer", "transferFrom"}:
+        matches = {name: match for name, match in occurrences}
+        return source, matches[path]
+    if len(occurrences) == 1:
+        shared = next(iter(names))
+    else:
+        raise AssertionError(
+            "expected wallet-limit checks in transfer and transferFrom "
+            f"(or one shared helper), found {occurrences and sorted(names)}"
+        )
+    spans = {name: (name, start, end) for name, start, end in _function_spans(source)}
+    assert "transfer" in spans and "transferFrom" in spans
+    new_name = f"{shared}__{path}Path"
+    while new_name in spans:
+        new_name += "_"
+    _name, sh_start, sh_end = spans[shared]
+    shared_text = source[sh_start:sh_end]
+    header = _FUNC_HEADER.search(shared_text)
+    assert header is not None and header.group(1) == shared
+    dup_text = (
+        shared_text[: header.start(1)] + new_name + shared_text[header.end(1):]
+    )
+    _t_name, t_start, t_end = spans[path]
+    target_block = source[t_start:t_end]
+    call = re.search(rf"\b{re.escape(shared)}\s*\(", target_block)
+    assert call is not None, f"{path} does not call shared helper {shared}"
+    ident_start = t_start + call.start()
+    ident_end = ident_start + len(shared)
+    source = source[:ident_start] + new_name + source[ident_end:]
+    spans_after = {name: (name, start, end) for name, start, end in _function_spans(source)}
+    _name, sh_start2, sh_end2 = spans_after[shared]
+    source = source[:sh_end2] + "\n" + dup_text + source[sh_end2:]
+    matches = {name: match for name, match in _wallet_check_occurrences(source)}
+    assert shared in matches and new_name in matches
+    return source, matches[new_name]
+
+
+def _mutate_wallet_check(source: str, path: str, mode: str) -> str:
+    """Textually mutate the wallet-limit check of ``transfer`` or ``transferFrom``.
+
+    ``delete`` removes the check; ``gross`` rewrites the after-fee (net) check
+    to the before-fee (gross amount) rule.
+    """
+    assert mode in ("delete", "gross")
+    mutated, match = _resolve_wallet_check(source, path)
+    if mode == "delete":
+        return mutated[: match.start()] + mutated[match.end():]
+    fn_name, fn_start, fn_end = _enclosing_function(
+        _function_spans(mutated), match.start()
+    )
+    block = mutated[fn_start:fn_end]
+    net_def = re.search(r"\buint256\s+net\s*=\s*([A-Za-z_]\w*)\s*-", block)
+    assert net_def is not None, f"could not find gross amount in {fn_name}"
+    gross = net_def.group(1)
+    if gross == match.group("checked"):
+        raise AssertionError(
+            f"{path} wallet check is already on the gross amount {gross}"
+        )
+    start, end = match.span("checked")
+    return mutated[:start] + gross + mutated[end:]
+
+
+BROKEN_REBUILD_SCORES: dict[tuple[str, str], dict[str, float]] = {}
+
+BROKEN_CLASSES = {
+    "fee+burn": (_has_fee_burn_wallet, "v071-broken-triple"),
+    "wallet+fee": (_wallet_fee_no_burn, "v071-broken-wallet-fee"),
+}
+
+
+def _run_broken_rebuild(case: str, contract_class: str, path: str, mode: str) -> None:
+    predicate, label = BROKEN_CLASSES[contract_class]
+    seed, _params = _find_params(predicate, label)
+    rules = {"wallet_limit_basis": "after_fee", "burn_basis": "after_fee"}
+    task = generate_task(seed, difficulty="hard", transfer_rules=rules)
+    assert task.params["wallet_limit_basis"] == "after_fee"
+    assert task.params["burn_basis"] == "after_fee"
+    assert task.transfer_rules()["wallet_limit_applies"] is True
+    original = task.original_artifact()
+
+    # The exact rebuild scores 1.0/1.0 with all gates passed.
+    exact = grade_source("ExactOriginal", task.source, original)
+    assert exact.breakdown.gates_passed, exact.breakdown.violations
+    assert exact.breakdown.behaviour == pytest.approx(1.0), exact.breakdown.to_dict()
+    assert exact.breakdown.total == pytest.approx(1.0), exact.breakdown.to_dict()
+
+    broken_source = _mutate_wallet_check(task.source, path, mode)
+    assert broken_source != task.source
+    comp = compiler.compile_source(broken_source, file_stem="BrokenWalletRule")
+    assert comp.ok, comp.error
+
+    broken = grade_source("BrokenWalletRule", broken_source, original)
+    assert broken.breakdown.behaviour < 1.0, broken.breakdown.to_dict()
+    assert broken.breakdown.total == pytest.approx(0.50), broken.breakdown.to_dict()
+
+    BROKEN_REBUILD_SCORES[(case, contract_class)] = {
+        "exact_behaviour": exact.breakdown.behaviour,
+        "exact_total": exact.breakdown.total,
+        "broken_behaviour": broken.breakdown.behaviour,
+        "broken_total": broken.breakdown.total,
+    }
+    print(
+        f"\n{case} [{contract_class}]: exact "
+        f"{exact.breakdown.behaviour:.6f}/{exact.breakdown.total:.6f} "
+        f"broken {broken.breakdown.behaviour:.6f}/{broken.breakdown.total:.6f}"
+    )
+
+
+@pytest.mark.parametrize("contract_class", list(BROKEN_CLASSES))
+def test_broken_rebuild_wallet_check_deleted_from_transfer_only(contract_class):
+    """(a) Deleting the wallet check from transfer only loses points."""
+    _run_broken_rebuild(
+        "a: delete transfer wallet check", contract_class, "transfer", "delete"
+    )
+
+
+@pytest.mark.parametrize("contract_class", list(BROKEN_CLASSES))
+def test_broken_rebuild_transfer_from_uses_before_fee_rule_only(contract_class):
+    """(b) transferFrom checks the gross amount while transfer keeps net."""
+    _run_broken_rebuild(
+        "b: transferFrom gross rule only", contract_class, "transferFrom", "gross"
+    )
+
+
+@pytest.mark.parametrize("contract_class", list(BROKEN_CLASSES))
+def test_broken_rebuild_wallet_check_deleted_from_transfer_from_only(contract_class):
+    """(c) Deleting the wallet check from transferFrom only loses points."""
+    _run_broken_rebuild(
+        "c: delete transferFrom wallet check", contract_class, "transferFrom", "delete"
+    )
+
+
+# --------------------------------------------------------------------------
 # z. Score table (must stay the LAST test in this file)
 # --------------------------------------------------------------------------
 
@@ -1077,3 +1291,4 @@ def test_score_table_summary():
             handle.write(table + "\n")
     assert len(SCORES) == 4
     assert len([k for k in CLASS_SCORES if k[0] != "burn only (no fee)"]) == 4
+    assert len(BROKEN_REBUILD_SCORES) == 6
