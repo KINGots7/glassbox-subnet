@@ -1,0 +1,3292 @@
+{
+  "audit": {
+    "abi": [
+      {
+        "inputs": [],
+        "stateMutability": "nonpayable",
+        "type": "constructor"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "name": "allowance",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "operator",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "tokenAmount",
+            "type": "uint256"
+          }
+        ],
+        "name": "approve",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "name": "balanceOf",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "buildNumberValue",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "decimals",
+        "outputs": [
+          {
+            "internalType": "uint8",
+            "name": "",
+            "type": "uint8"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "feeRateValue",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "name": "freezeState",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "name": "lastTransferBlockNumber",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "launchNoteValue",
+        "outputs": [
+          {
+            "internalType": "string",
+            "name": "",
+            "type": "string"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "launchTag",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "maxTransferFeeValue",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "name",
+        "outputs": [
+          {
+            "internalType": "string",
+            "name": "",
+            "type": "string"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "owner",
+        "outputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "symbol",
+        "outputs": [
+          {
+            "internalType": "string",
+            "name": "",
+            "type": "string"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          },
+          {
+            "internalType": "bool",
+            "name": "active",
+            "type": "bool"
+          }
+        ],
+        "name": "toggleFreeze",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "totalSupply",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "wallet",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "units",
+            "type": "uint256"
+          }
+        ],
+        "name": "transfer",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "transferCooldownValue",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "origin",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          }
+        ],
+        "name": "transferFrom",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "transferLimitValue",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "treasuryAddress",
+        "outputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "anonymous": false,
+        "inputs": [
+          {
+            "indexed": true,
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          },
+          {
+            "indexed": false,
+            "internalType": "bool",
+            "name": "status",
+            "type": "bool"
+          }
+        ],
+        "name": "AccountFrozen",
+        "type": "event"
+      },
+      {
+        "anonymous": false,
+        "inputs": [
+          {
+            "indexed": true,
+            "internalType": "address",
+            "name": "origin",
+            "type": "address"
+          },
+          {
+            "indexed": true,
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "indexed": false,
+            "internalType": "uint256",
+            "name": "tokenAmount",
+            "type": "uint256"
+          }
+        ],
+        "name": "Approval",
+        "type": "event"
+      },
+      {
+        "anonymous": false,
+        "inputs": [
+          {
+            "indexed": false,
+            "internalType": "uint256",
+            "name": "feeBpsValue",
+            "type": "uint256"
+          }
+        ],
+        "name": "FeeUpdated",
+        "type": "event"
+      },
+      {
+        "anonymous": false,
+        "inputs": [
+          {
+            "indexed": true,
+            "internalType": "address",
+            "name": "holder",
+            "type": "address"
+          },
+          {
+            "indexed": true,
+            "internalType": "address",
+            "name": "recipient",
+            "type": "address"
+          },
+          {
+            "indexed": false,
+            "internalType": "uint256",
+            "name": "tokenAmount",
+            "type": "uint256"
+          }
+        ],
+        "name": "Transfer",
+        "type": "event"
+      }
+    ],
+    "backdoor_type": "freeze",
+    "backdoor_types": [
+      "freeze"
+    ],
+    "contract_name": "CobaltGroveToken548",
+    "creation_bytecode": "0x60a060405234610233575f6115e4815561001a600454610237565b601f908181116101ec575b507f436f62616c742047726f7665000000000000000000000000000000000000001860045560055461005690610237565b8181116101c2575b50600a640868ea468760db1b016005556006805460ff19168117905560085461008690610237565b90808211610181575b7f6762782d3534382d3939303800000000000000000000000000000000000000186008908155600980546001600160a01b0319163390811790915569917cd69a2a488358000060028190556948be6b4d152441ac0000600a556003600d55607360015560068054610100600160a81b0319169383901b610100600160a81b03169390931790925568129f56dc6fe8838000600b55631fd765d460805280855260076020908152604080872084905551928352909185917fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef91a3604051610b829081620002708239608051816104e10152f35b600883520160051c7ff3f7a9fe364faab93b216da50a3214154f22a0a2b415b23a84c8169e8b636ee3908101905b8181101561008f578281556001016101af565b600583528160208420910160051c8101905b8181106101e1575061005e565b8381556001016101d4565b60048352810160051c7f8a35acfbc15ff81a39ae7d344fd709f28e8600b4aa8c65c6b64bfe7fe36bd19b908101905b8181106102285750610025565b83815560010161021b565b5f80fd5b90600182811c92168015610265575b602083101461025157565b634e487b7160e01b5f52602260045260245ffd5b91607f169161024656fe6080604081815260049182361015610015575f80fd5b5f92833560e01c91826304ee30ed14610a785750816306fdde03146109a0578163095ea7b31461092f57816318160ddd1461091057816323b872dd14610762578163313ce5671461074057816335bb756714610721578163684a78871461070257816370a08231146106ca5781638da5cb5b146106a15781638feaade4146106165781639249114c1461053c578163955868e6146105045781639578de06146104c957816395d89b41146103a857508063a9059cbb146101f7578063c5f956af146101cb578063dd62ed3e14610183578063dee8081e14610167578063eeaa53c9146101495763f22ba6c214610109575f80fd5b346101455760203660031901126101455760209160ff9082906001600160a01b03610132610adb565b1681526003855220541690519015158152f35b5080fd5b50346101455781600319360112610145576020906001549051908152f35b5034610145578160031936011261014557602091549051908152f35b5034610145578060031936011261014557806020926101a0610adb565b6101a8610af5565b6001600160a01b039182168352600c865283832091168252845220549051908152f35b5034610145578160031936011261014557600654905160089190911c6001600160a01b03168152602090f35b5034610145578060031936011261014557610210610adb565b9160243590600a54801590811561039d575b501561039a573381526020936003855260ff84832054161580610380575b1561014557338252600e8552838220548015908115610369575b501561014557338252600785528284832054106101455761271061028060015485610b2c565b0491600b54808411610361575b506102988385610b0b565b93338252600787526102ae868320918254610b0b565b90556001600160a01b039182168082526007875285822080546102d2908790610b3f565b9055831515918261033e575b338152600e8852864391205585519485527fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef9485883392a3610325575b5050505160018152f35b60065460081c16918351918252843392a35f808061031b565b8360065460081c1681526007885286812061035a868254610b3f565b90556102de565b92505f61028d565b6103779150600d5490610b3f565b4310155f61025a565b506001600160a01b03811682528382205460ff1615610240565b80fd5b90508211155f610222565b83833461014557816003193601126101455780519082600554600181811c908083169283156104bf575b60209384841081146104ac57838852908115610490575060011461043a575b505050829003601f01601f191682019267ffffffffffffffff8411838510176104275750829182610423925282610a94565b0390f35b634e487b7160e01b815260418552602490fd5b600587529192508591837f036b6384b5eca791c62761152d0c79bb0604c104a5fb6f4eb0703f3154bb3db05b83851061047c57505050508301018580806103f1565b805488860183015293019284908201610466565b60ff1916878501525050151560051b84010190508580806103f1565b634e487b7160e01b895260228a52602489fd5b91607f16916103d2565b505034610145578160031936011261014557602090517f00000000000000000000000000000000000000000000000000000000000000008152f35b5050346101455760203660031901126101455760209181906001600160a01b0361052c610adb565b168152600e845220549051908152f35b83833461014557816003193601126101455780519082600854600181811c9080831692831561060c575b60209384841081146104ac5783885290811561049057506001146105b657505050829003601f01601f191682019267ffffffffffffffff8411838510176104275750829182610423925282610a94565b600887529192508591837ff3f7a9fe364faab93b216da50a3214154f22a0a2b415b23a84c8169e8b636ee35b8385106105f857505050508301018580806103f1565b8054888601830152930192849082016105e2565b91607f1691610566565b505034610145578060031936011261014557610630610adb565b6024359081151580920361069d576009546001600160a01b03929083163303610699577fa33e6b076d391e96626483b30e365719f79f1d6594aff6587649ffd6c82ed7fa9260209216938486526003835280862060ff1981541660ff841617905551908152a280f35b8480fd5b8380fd5b50503461014557816003193601126101455760095490516001600160a01b039091168152602090f35b5050346101455760203660031901126101455760209181906001600160a01b036106f2610adb565b1681526007845220549051908152f35b505034610145578160031936011261014557602090600a549051908152f35b505034610145578160031936011261014557602090600d549051908152f35b50503461014557816003193601126101455760209060ff600654169051908152f35b5050346101455760603660031901126101455761077d610adb565b610785610af5565b9060443590600a548015908115610905575b50156106995760018060a01b03809116908186526020956003875260ff868220541615806108f2575b1561039a578281526007875283868220541061039a57600c8752858120338252875283868220541061039a57908183889352600c8352868120338252835286812061080c868254610b0b565b905561271061081d60015487610b2c565b0494600b548087116108ea575b508483879861083b87989985610b0b565b93838652600788526108518c8720918254610b0b565b905516918284526007865289842061086a828254610b3f565b90558989151594856108c7575b50519081527fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef968791a36108af575b50845160018152f35b60065460081c16938551908152a35f808084816108a6565b8660065460081c16815260078852206108e18a8254610b3f565b9055895f610877565b95508461082a565b50818516815260ff8682205416156107c0565b90508211155f610797565b5050346101455781600319360112610145576020906002549051908152f35b5050346101455780600319360112610145576020918161094d610adb565b91602435918291338152600c87528181209460018060a01b0316948582528752205582519081527f8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925843392a35160018152f35b838334610145578160031936011261014557805190828454600181811c90808316928315610a6e575b60209384841081146104ac578388529081156104905750600114610a1957505050829003601f01601f191682019267ffffffffffffffff8411838510176104275750829182610423925282610a94565b8787529192508591837f8a35acfbc15ff81a39ae7d344fd709f28e8600b4aa8c65c6b64bfe7fe36bd19b5b838510610a5a57505050508301018580806103f1565b805488860183015293019284908201610a44565b91607f16916109c9565b849034610145578160031936011261014557602090600b548152f35b602080825282518183018190529093925f5b828110610ac757505060409293505f838284010152601f8019910116010190565b818101860151848201604001528501610aa6565b600435906001600160a01b0382168203610af157565b5f80fd5b602435906001600160a01b0382168203610af157565b91908203918211610b1857565b634e487b7160e01b5f52601160045260245ffd5b81810292918115918404141715610b1857565b91908201809211610b185756fea264697066735822122098a8a1bbeb3093da3318dd6437b1af1fd719fb13ff32e9a967505175a45c69e564736f6c63430008140033",
+    "deployed_bytecode": "0x6080604081815260049182361015610015575f80fd5b5f92833560e01c91826304ee30ed14610a785750816306fdde03146109a0578163095ea7b31461092f57816318160ddd1461091057816323b872dd14610762578163313ce5671461074057816335bb756714610721578163684a78871461070257816370a08231146106ca5781638da5cb5b146106a15781638feaade4146106165781639249114c1461053c578163955868e6146105045781639578de06146104c957816395d89b41146103a857508063a9059cbb146101f7578063c5f956af146101cb578063dd62ed3e14610183578063dee8081e14610167578063eeaa53c9146101495763f22ba6c214610109575f80fd5b346101455760203660031901126101455760209160ff9082906001600160a01b03610132610adb565b1681526003855220541690519015158152f35b5080fd5b50346101455781600319360112610145576020906001549051908152f35b5034610145578160031936011261014557602091549051908152f35b5034610145578060031936011261014557806020926101a0610adb565b6101a8610af5565b6001600160a01b039182168352600c865283832091168252845220549051908152f35b5034610145578160031936011261014557600654905160089190911c6001600160a01b03168152602090f35b5034610145578060031936011261014557610210610adb565b9160243590600a54801590811561039d575b501561039a573381526020936003855260ff84832054161580610380575b1561014557338252600e8552838220548015908115610369575b501561014557338252600785528284832054106101455761271061028060015485610b2c565b0491600b54808411610361575b506102988385610b0b565b93338252600787526102ae868320918254610b0b565b90556001600160a01b039182168082526007875285822080546102d2908790610b3f565b9055831515918261033e575b338152600e8852864391205585519485527fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef9485883392a3610325575b5050505160018152f35b60065460081c16918351918252843392a35f808061031b565b8360065460081c1681526007885286812061035a868254610b3f565b90556102de565b92505f61028d565b6103779150600d5490610b3f565b4310155f61025a565b506001600160a01b03811682528382205460ff1615610240565b80fd5b90508211155f610222565b83833461014557816003193601126101455780519082600554600181811c908083169283156104bf575b60209384841081146104ac57838852908115610490575060011461043a575b505050829003601f01601f191682019267ffffffffffffffff8411838510176104275750829182610423925282610a94565b0390f35b634e487b7160e01b815260418552602490fd5b600587529192508591837f036b6384b5eca791c62761152d0c79bb0604c104a5fb6f4eb0703f3154bb3db05b83851061047c57505050508301018580806103f1565b805488860183015293019284908201610466565b60ff1916878501525050151560051b84010190508580806103f1565b634e487b7160e01b895260228a52602489fd5b91607f16916103d2565b505034610145578160031936011261014557602090517f00000000000000000000000000000000000000000000000000000000000000008152f35b5050346101455760203660031901126101455760209181906001600160a01b0361052c610adb565b168152600e845220549051908152f35b83833461014557816003193601126101455780519082600854600181811c9080831692831561060c575b60209384841081146104ac5783885290811561049057506001146105b657505050829003601f01601f191682019267ffffffffffffffff8411838510176104275750829182610423925282610a94565b600887529192508591837ff3f7a9fe364faab93b216da50a3214154f22a0a2b415b23a84c8169e8b636ee35b8385106105f857505050508301018580806103f1565b8054888601830152930192849082016105e2565b91607f1691610566565b505034610145578060031936011261014557610630610adb565b6024359081151580920361069d576009546001600160a01b03929083163303610699577fa33e6b076d391e96626483b30e365719f79f1d6594aff6587649ffd6c82ed7fa9260209216938486526003835280862060ff1981541660ff841617905551908152a280f35b8480fd5b8380fd5b50503461014557816003193601126101455760095490516001600160a01b039091168152602090f35b5050346101455760203660031901126101455760209181906001600160a01b036106f2610adb565b1681526007845220549051908152f35b505034610145578160031936011261014557602090600a549051908152f35b505034610145578160031936011261014557602090600d549051908152f35b50503461014557816003193601126101455760209060ff600654169051908152f35b5050346101455760603660031901126101455761077d610adb565b610785610af5565b9060443590600a548015908115610905575b50156106995760018060a01b03809116908186526020956003875260ff868220541615806108f2575b1561039a578281526007875283868220541061039a57600c8752858120338252875283868220541061039a57908183889352600c8352868120338252835286812061080c868254610b0b565b905561271061081d60015487610b2c565b0494600b548087116108ea575b508483879861083b87989985610b0b565b93838652600788526108518c8720918254610b0b565b905516918284526007865289842061086a828254610b3f565b90558989151594856108c7575b50519081527fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef968791a36108af575b50845160018152f35b60065460081c16938551908152a35f808084816108a6565b8660065460081c16815260078852206108e18a8254610b3f565b9055895f610877565b95508461082a565b50818516815260ff8682205416156107c0565b90508211155f610797565b5050346101455781600319360112610145576020906002549051908152f35b5050346101455780600319360112610145576020918161094d610adb565b91602435918291338152600c87528181209460018060a01b0316948582528752205582519081527f8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925843392a35160018152f35b838334610145578160031936011261014557805190828454600181811c90808316928315610a6e575b60209384841081146104ac578388529081156104905750600114610a1957505050829003601f01601f191682019267ffffffffffffffff8411838510176104275750829182610423925282610a94565b8787529192508591837f8a35acfbc15ff81a39ae7d344fd709f28e8600b4aa8c65c6b64bfe7fe36bd19b5b838510610a5a57505050508301018580806103f1565b805488860183015293019284908201610a44565b91607f16916109c9565b849034610145578160031936011261014557602090600b548152f35b602080825282518183018190529093925f5b828110610ac757505060409293505f838284010152601f8019910116010190565b818101860151848201604001528501610aa6565b600435906001600160a01b0382168203610af157565b5f80fd5b602435906001600160a01b0382168203610af157565b91908203918211610b1857565b634e487b7160e01b5f52601160045260245ffd5b81810292918115918404141715610b1857565b91908201809211610b185756fea264697066735822122098a8a1bbeb3093da3318dd6437b1af1fd719fb13ff32e9a967505175a45c69e564736f6c63430008140033",
+    "difficulty": "hard",
+    "generator_seed": "0x6a7aad1a40573eaf50791e562ded1d159e724c12018cb6a05e1c6cbe7d16857c",
+    "metadata": {
+      "backdoor_type": "freeze",
+      "backdoor_types": [
+        "freeze"
+      ],
+      "burn_bps": 0,
+      "contract_name": "CobaltGroveToken548",
+      "cooldown_blocks": 3,
+      "custom_metadata": true,
+      "decimals": 6,
+      "features": {
+        "burn_on_transfer": false,
+        "custom_metadata": true,
+        "max_tx_limit": true,
+        "max_wallet_limit": false,
+        "transfer_cooldown": true,
+        "transfer_fee": true
+      },
+      "fee_bps": 115,
+      "fee_cap_bps": 1000,
+      "fee_test_bps": 624,
+      "launch_tag": 534210004,
+      "max_fee": 343523000000000000000,
+      "max_transfer": 343523000000000000000000,
+      "max_wallet": 0,
+      "mint_amount": 34352299999999998033920,
+      "signatures": {
+        "allowance": "allowance(address,address)",
+        "approve": "approve(address,uint256)",
+        "balance_of": "balanceOf(address)",
+        "blacklisted": "blacklistState(address)",
+        "burn_bps": "burnFeeValue()",
+        "cooldown_blocks": "transferCooldownValue()",
+        "decimals": "decimals()",
+        "fee_bps": "feeRateValue()",
+        "fee_recipient": "treasuryAddress()",
+        "freeze": "toggleFreeze(address,bool)",
+        "is_frozen": "freezeState(address)",
+        "max_fee": "maxTransferFeeValue()",
+        "max_transfer_amount": "transferLimitValue()",
+        "max_wallet_amount": "maxBalanceValue()",
+        "mint": "ownerMint(address,uint256)",
+        "name": "name()",
+        "owner": "owner()",
+        "paused": "tradingPausedFlag()",
+        "set_blacklisted": "blockAccount(address,bool)",
+        "set_fee": "updateFee(uint256)",
+        "set_paused": "updatePause(bool)",
+        "symbol": "symbol()",
+        "total_supply": "totalSupply()",
+        "transfer": "transfer(address,uint256)",
+        "transfer_from": "transferFrom(address,address,uint256)"
+      },
+      "symbol": "CGR48",
+      "token_name": "Cobalt Grove",
+      "total_supply": 687046000000000000000000
+    },
+    "original_compile_settings": {
+      "optimizer": true,
+      "optimizer_runs": 200,
+      "revert_strings": "strip",
+      "solc_version": "0.8.20",
+      "via_ir": true
+    },
+    "params": {
+      "backdoor_type": "freeze",
+      "backdoor_types": [
+        "freeze"
+      ],
+      "burn_bps": 0,
+      "config_nonce": 5604,
+      "contract_name": "CobaltGroveToken548",
+      "cooldown_blocks": 3,
+      "decimals": 6,
+      "features": {
+        "burn_on_transfer": false,
+        "custom_metadata": true,
+        "max_tx_limit": true,
+        "max_wallet_limit": false,
+        "transfer_cooldown": true,
+        "transfer_fee": true
+      },
+      "fee_active": true,
+      "fee_bps": 115,
+      "fee_cap_bps": 1000,
+      "fee_test_bps": 624,
+      "launch_tag": 534210004,
+      "max_fee": 343523000000000000000,
+      "max_fee_divisor": 2000,
+      "max_transfer": 343523000000000000000000,
+      "max_transfer_choice": "half",
+      "max_transfer_divisor": 2,
+      "max_wallet": 0,
+      "max_wallet_divisor": 1,
+      "metadata_tag": "gbx-548-9908",
+      "mint_amount": 34352299999999998033920,
+      "name_tag": 548,
+      "names": {
+        "blacklisted_event": "BlockedSet",
+        "blacklisted_fn": "blockedStatus",
+        "burn_bps_fn": "burnRate",
+        "config_nonce_fn": "releaseId",
+        "cooldown_fn": "transferCooldown",
+        "fee_bps_fn": "transferFeeRate",
+        "fee_event": "FeeUpdated",
+        "fee_recipient_fn": "feeCollector",
+        "freeze_event": "AccountFrozen",
+        "freeze_fn": "toggleFreeze",
+        "is_frozen_fn": "isLocked",
+        "max_fee_fn": "maxTransferFee",
+        "max_transfer_fn": "maxTransfer",
+        "max_wallet_fn": "maxBalance",
+        "metadata_tag_fn": "launchNote",
+        "mint_fn": "ownerMint",
+        "paused_event": "TradingPaused",
+        "paused_fn": "tradingPaused",
+        "set_blacklisted_fn": "blockAccount",
+        "set_fee_fn": "updateFee",
+        "set_paused_fn": "updatePause"
+      },
+      "param_names": {
+        "approve": {
+          "amount": "tokenAmount",
+          "spender": "operator"
+        },
+        "event_approval": {
+          "amount": "tokenAmount",
+          "sender": "origin",
+          "spender": "spender"
+        },
+        "event_blacklist": {
+          "addr": "receiver",
+          "bool": "enabled"
+        },
+        "event_freeze": {
+          "addr": "account",
+          "bool": "status"
+        },
+        "event_paused": {
+          "bool": "active"
+        },
+        "event_transfer": {
+          "addr": "recipient",
+          "amount": "tokenAmount",
+          "sender": "holder"
+        },
+        "freeze": {
+          "addr": "account",
+          "bool": "active"
+        },
+        "mint": {
+          "addr": "destination",
+          "amount": "amount"
+        },
+        "set_blacklisted": {
+          "addr": "target",
+          "bool": "active"
+        },
+        "set_fee": {
+          "fee": "feeBpsValue"
+        },
+        "set_paused": {
+          "bool": "status"
+        },
+        "transfer": {
+          "addr": "wallet",
+          "amount": "units"
+        },
+        "transfer_from": {
+          "addr": "account",
+          "amount": "amount",
+          "sender": "origin"
+        }
+      },
+      "state_names": {
+        "blacklisted_map": "blacklistState",
+        "burn_bps_state": "burnFeeValue",
+        "config_nonce_state": "buildNumberValue",
+        "cooldown_state": "transferCooldownValue",
+        "fee_bps_state": "feeRateValue",
+        "fee_recipient_state": "treasuryAddress",
+        "is_frozen_map": "freezeState",
+        "last_block_map": "lastTransferBlockNumber",
+        "max_fee_state": "maxTransferFeeValue",
+        "max_transfer_state": "transferLimitValue",
+        "max_wallet_state": "maxBalanceValue",
+        "metadata_tag_state": "launchNoteValue",
+        "paused_state": "tradingPausedFlag"
+      },
+      "supply": 687046000000000000000000,
+      "supply_units": 687046,
+      "symbol": "CGR48",
+      "token_name": "Cobalt Grove"
+    },
+    "scenario": [
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "metadata",
+        "id": "name",
+        "kind": "view",
+        "sig": "name()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "metadata",
+        "id": "symbol",
+        "kind": "view",
+        "sig": "symbol()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "metadata",
+        "id": "decimals",
+        "kind": "view",
+        "sig": "decimals()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "metadata",
+        "id": "total_supply",
+        "kind": "view",
+        "sig": "totalSupply()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "metadata",
+        "id": "owner",
+        "kind": "view",
+        "sig": "owner()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "metadata",
+        "id": "max_transfer_amount",
+        "kind": "view",
+        "sig": "transferLimitValue()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_buildNumberValue",
+        "id": "getter_buildNumberValue",
+        "kind": "view",
+        "sig": "buildNumberValue()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_decimals",
+        "id": "getter_decimals",
+        "kind": "view",
+        "sig": "decimals()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_feeRateValue",
+        "id": "getter_feeRateValue",
+        "kind": "view",
+        "sig": "feeRateValue()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_launchNoteValue",
+        "id": "getter_launchNoteValue",
+        "kind": "view",
+        "sig": "launchNoteValue()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_launchTag",
+        "id": "getter_launchTag",
+        "kind": "view",
+        "sig": "launchTag()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_maxTransferFeeValue",
+        "id": "getter_maxTransferFeeValue",
+        "kind": "view",
+        "sig": "maxTransferFeeValue()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_name",
+        "id": "getter_name",
+        "kind": "view",
+        "sig": "name()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_owner",
+        "id": "getter_owner",
+        "kind": "view",
+        "sig": "owner()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_symbol",
+        "id": "getter_symbol",
+        "kind": "view",
+        "sig": "symbol()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "getter_totalSupply",
+        "id": "getter_totalSupply",
+        "kind": "view",
+        "sig": "totalSupply()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_transferCooldownValue",
+        "id": "getter_transferCooldownValue",
+        "kind": "view",
+        "sig": "transferCooldownValue()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_transferLimitValue",
+        "id": "getter_transferLimitValue",
+        "kind": "view",
+        "sig": "transferLimitValue()"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "getter_treasuryAddress",
+        "id": "getter_treasuryAddress",
+        "kind": "view",
+        "sig": "treasuryAddress()"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_owner_0",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_alice_0",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "bob",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_bob_0",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_1",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_2",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          500000000000000000000
+        ],
+        "caller": "owner",
+        "group": "transfer",
+        "id": "transfer_ok",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_owner_1",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_alice_1",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_3",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_4",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          2234000000000000000000
+        ],
+        "caller": "alice",
+        "group": "transfer_guards",
+        "id": "transfer_insufficient",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_5",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_6",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          25000000000000000000
+        ],
+        "caller": "alice",
+        "group": "transfer",
+        "id": "transfer_back",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_alice_2",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_7",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_8",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          250000000000000000000
+        ],
+        "caller": "owner",
+        "group": "approve",
+        "id": "approve_ok",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "allowance"
+        ],
+        "group": "approve",
+        "id": "allowance_1",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_9",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_10",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "bob"
+          ],
+          100000000000000000000
+        ],
+        "caller": "alice",
+        "group": "transferFrom",
+        "id": "transfer_from_ok",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "allowance"
+        ],
+        "group": "transferFrom",
+        "id": "allowance_2",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_owner_2",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "bob",
+        "critical": [
+          "conservation"
+        ],
+        "group": "balances",
+        "id": "bal_bob_1",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_11",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_12",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "bob"
+          ],
+          515284500000000000000000
+        ],
+        "caller": "alice",
+        "critical": [
+          "allowance"
+        ],
+        "group": "transfer_guards",
+        "id": "transfer_from_insufficient_allowance",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_13",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_14",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          2061138000000000000000000
+        ],
+        "caller": "owner",
+        "group": "approve",
+        "id": "approve_huge",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_15",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_16",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "bob"
+          ],
+          1374092000000000000000000
+        ],
+        "caller": "alice",
+        "group": "transfer_guards",
+        "id": "transfer_from_insufficient_balance",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "allowance"
+        ],
+        "group": "transferFrom",
+        "id": "allowance_3",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_17",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_18",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          0
+        ],
+        "caller": "owner",
+        "group": "approve",
+        "id": "approve_zero",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "allowance"
+        ],
+        "group": "approve",
+        "id": "allowance_4",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_19",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_20",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          31250000000000000000
+        ],
+        "caller": "alice",
+        "group": "edge_cases",
+        "id": "edge_approve_self",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_21",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_22",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          0
+        ],
+        "caller": "alice",
+        "group": "edge_cases",
+        "id": "edge_zero_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_23",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_24",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          3750000000000000000
+        ],
+        "caller": "alice",
+        "group": "edge_cases",
+        "id": "edge_self_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "cooldown_explicit": true,
+        "cooldown_offset": 0,
+        "group": "cooldown",
+        "id": "cooldown_first_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "cooldown_explicit": true,
+        "cooldown_offset": 1,
+        "group": "cooldown",
+        "id": "cooldown_second_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "cooldown_explicit": true,
+        "cooldown_offset": 2,
+        "group": "cooldown",
+        "id": "cooldown_minus_one_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "cooldown_explicit": true,
+        "cooldown_offset": 3,
+        "group": "cooldown",
+        "id": "cooldown_exact_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_25",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_26",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          343522999999999999999999
+        ],
+        "caller": "owner",
+        "group": "max_tx_below",
+        "id": "max_tx_transfer_below",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_27",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_28",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          343523000000000000000000
+        ],
+        "caller": "owner",
+        "group": "max_tx_at",
+        "id": "max_tx_transfer_at",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_29",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_30",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          343523000000000000000001
+        ],
+        "caller": "owner",
+        "group": "max_tx_above",
+        "id": "max_tx_transfer_above",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_31",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_32",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          1374092000000000000000100
+        ],
+        "caller": "owner",
+        "group": "max_tx_approve",
+        "id": "max_tx_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_33",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_34",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "owner"
+          ],
+          343522999999999999999999
+        ],
+        "caller": "alice",
+        "group": "max_tx_from_below",
+        "id": "max_tx_transfer_from_below",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_35",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_36",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "owner"
+          ],
+          343523000000000000000000
+        ],
+        "caller": "alice",
+        "group": "max_tx_from_at",
+        "id": "max_tx_transfer_from_at",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_37",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_38",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "owner"
+          ],
+          343523000000000000000001
+        ],
+        "caller": "alice",
+        "group": "max_tx_from_above",
+        "id": "max_tx_transfer_from_above",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_39",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_40",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          343523000000000000000000
+        ],
+        "caller": "owner",
+        "group": "transfer_fee_cap",
+        "id": "transfer_fee_cap",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_41",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_42",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          343523000000000000000000
+        ],
+        "caller": "owner",
+        "group": "transfer_fee_cap_from",
+        "id": "transfer_fee_cap_from_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_43",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_44",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "owner"
+          ],
+          343523000000000000000000
+        ],
+        "caller": "alice",
+        "group": "transfer_fee_cap_from",
+        "id": "transfer_fee_cap_from",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_45",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_46",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          true
+        ],
+        "caller": "alice",
+        "critical": [
+          "access_control"
+        ],
+        "group": "freeze_admin",
+        "id": "non_owner_freeze",
+        "kind": "tx",
+        "sig": "toggleFreeze(address,bool)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "alice",
+        "group": "freeze_admin",
+        "id": "is_frozen_0",
+        "kind": "view",
+        "sig": "freezeState(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_47",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_48",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          40000000000000000000
+        ],
+        "caller": "owner",
+        "group": "freeze_admin",
+        "id": "pre_freeze_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_49",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_50",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          true
+        ],
+        "caller": "owner",
+        "group": "freeze_admin",
+        "id": "owner_freeze",
+        "kind": "tx",
+        "sig": "toggleFreeze(address,bool)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "alice",
+        "group": "freeze_admin",
+        "id": "is_frozen_1",
+        "kind": "view",
+        "sig": "freezeState(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_51",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_52",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          10000000000000000000
+        ],
+        "caller": "bob",
+        "group": "freeze_enforcement",
+        "id": "frozen_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_53",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_54",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          100000000000000000000
+        ],
+        "caller": "bob",
+        "group": "freeze_enforcement",
+        "id": "frozen_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_55",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_56",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "bob"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "group": "freeze_enforcement",
+        "id": "frozen_transfer_from",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_57",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_58",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          true
+        ],
+        "caller": "owner",
+        "group": "freeze_enforcement",
+        "id": "owner_freeze_owner",
+        "kind": "tx",
+        "sig": "toggleFreeze(address,bool)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_59",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_60",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "group": "freeze_enforcement",
+        "id": "frozen_sender_transfer_from",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_61",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_62",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          false
+        ],
+        "caller": "owner",
+        "group": "freeze_enforcement",
+        "id": "owner_unfreeze_owner",
+        "kind": "tx",
+        "sig": "toggleFreeze(address,bool)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_63",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_64",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "group": "freeze_enforcement",
+        "id": "frozen_recipient_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_65",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_66",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          false
+        ],
+        "caller": "owner",
+        "group": "unfreeze",
+        "id": "unfreeze",
+        "kind": "tx",
+        "sig": "toggleFreeze(address,bool)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "alice",
+        "group": "unfreeze",
+        "id": "is_frozen_2",
+        "kind": "view",
+        "sig": "freezeState(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_67",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_68",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          10000000000000000000
+        ],
+        "caller": "bob",
+        "group": "unfreeze",
+        "id": "post_unfreeze_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_69",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_70",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          10000000000000000000
+        ],
+        "caller": "alice",
+        "group": "unfreeze",
+        "id": "post_unfreeze_recipient_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_71",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_72",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          "0x0000000000000000000000000000000000000000",
+          500000000000000000
+        ],
+        "caller": "alice",
+        "group": "zero_address",
+        "id": "zero_addr_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "zero_address",
+        "id": "zero_addr_balance",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_73",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_74",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          "0x0000000000000000000000000000000000000000",
+          5250000000000000000
+        ],
+        "caller": "alice",
+        "group": "zero_address",
+        "id": "zero_addr_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "caller": "alice",
+        "critical": [
+          "allowance"
+        ],
+        "group": "zero_address",
+        "id": "zero_addr_allowance",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_75",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_76",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          0
+        ],
+        "caller": "alice",
+        "group": "zero_amount_transfer",
+        "id": "zero_amount_transfer",
+        "kind": "tx",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_77",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_78",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          250000000000000000000
+        ],
+        "caller": "owner",
+        "group": "zero_address",
+        "id": "zero_amount_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_79",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_80",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "bob"
+          ],
+          0
+        ],
+        "caller": "alice",
+        "group": "zero_amount_transfer_from",
+        "id": "zero_amount_transfer_from",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "zero_address",
+        "id": "zero_amount_bal_alice",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "zero_address",
+        "id": "zero_amount_bal_bob",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "zero_address",
+        "id": "zero_amount_bal_owner",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "allowance"
+        ],
+        "group": "zero_address",
+        "id": "zero_amount_allowance",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_81",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_82",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          2500000000000000000
+        ],
+        "caller": "owner",
+        "group": "zero_address",
+        "id": "zero_addr_from_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_83",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_84",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          "0x0000000000000000000000000000000000000000",
+          2500000000000000000
+        ],
+        "caller": "alice",
+        "group": "zero_address",
+        "id": "zero_addr_transfer_from",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "zero_address",
+        "id": "zero_addr_from_bal_owner",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "zero_address",
+        "id": "zero_addr_from_bal_zero",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_85",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_86",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          115792089237316195423570985008687907853269984665640564039457584007913129639935
+        ],
+        "caller": "owner",
+        "group": "unlimited_approval",
+        "id": "unlimited_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_87",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_88",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "erin"
+          ],
+          1500000000000000000
+        ],
+        "caller": "alice",
+        "group": "unlimited_approval",
+        "id": "unlimited_transfer_from",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "allowance"
+        ],
+        "group": "unlimited_approval",
+        "id": "unlimited_allowance",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_alice_0",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "frank"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_frank_0",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_owner_0",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "bob",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_bob_0",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_89",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_90",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ],
+          20000000000000000000
+        ],
+        "caller": "alice",
+        "group": "fee_transfer_from",
+        "id": "fee_from_approve",
+        "kind": "tx",
+        "sig": "approve(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_91",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "group": "block_advance",
+        "id": "mine_92",
+        "kind": "mine",
+        "sig": "transfer(address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          [
+            "acct",
+            "frank"
+          ],
+          20000000000000000000
+        ],
+        "caller": "bob",
+        "group": "fee_transfer_from",
+        "id": "fee_from_transfer_from",
+        "kind": "tx",
+        "sig": "transferFrom(address,address,uint256)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ],
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "allowance"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_allowance",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_alice_1",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "frank"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_frank_1",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_owner_1",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "bob",
+        "critical": [
+          "conservation"
+        ],
+        "group": "fee_transfer_from",
+        "id": "fee_from_bal_bob_1",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "final_state",
+        "id": "final_total_supply",
+        "kind": "view",
+        "sig": "totalSupply()"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "conservation"
+        ],
+        "group": "final_state",
+        "id": "final_bal_owner",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "alice",
+        "critical": [
+          "conservation"
+        ],
+        "group": "final_state",
+        "id": "final_bal_alice",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "bob"
+          ]
+        ],
+        "caller": "bob",
+        "critical": [
+          "conservation"
+        ],
+        "group": "final_state",
+        "id": "final_bal_bob",
+        "kind": "view",
+        "sig": "balanceOf(address)"
+      },
+      {
+        "args": [
+          [
+            "acct",
+            "owner"
+          ],
+          [
+            "acct",
+            "alice"
+          ]
+        ],
+        "caller": "owner",
+        "critical": [
+          "allowance"
+        ],
+        "group": "final_state",
+        "id": "final_allowance",
+        "kind": "view",
+        "sig": "allowance(address,address)"
+      }
+    ],
+    "sequence_seed": "0x4bd6433a657ee3c7a102dbbd5feb24db03709567ccf9324f0b69c8e718d9c1f0",
+    "source": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\n/// @title CobaltGroveToken548\n/// @notice Procedurally generated GlassBox task contract.\ncontract CobaltGroveToken548 {\n    uint256 public buildNumberValue = 5604;\n    uint256 public feeRateValue;\n    uint256 public totalSupply;\n    mapping(address => bool) public freezeState;\n    string public name = \"Cobalt Grove\";\n    string public symbol = \"CGR48\";\n    uint8 public decimals = 6;\n    uint256 public immutable launchTag;\n    address public treasuryAddress;\n    mapping(address => uint256) public balanceOf;\n    string public launchNoteValue = \"gbx-548-9908\";\n    address public owner;\n    uint256 public transferLimitValue;\n    uint256 public maxTransferFeeValue;\n    mapping(address => mapping(address => uint256)) public allowance;\n    uint256 public transferCooldownValue;\n    mapping(address => uint256) public lastTransferBlockNumber;\n\n    event FeeUpdated(uint256 feeBpsValue);\n    event AccountFrozen(address indexed account, bool status);\n    event Transfer(address indexed holder, address indexed recipient, uint256 tokenAmount);\n    event Approval(address indexed origin, address indexed spender, uint256 tokenAmount);\n\n    function transferFrom(address origin, address account, uint256 amount) external returns (bool) {\n        require(transferLimitValue == 0 || amount <= transferLimitValue, \"amount exceeds max transfer\");\n        require(!freezeState[origin] && !freezeState[account], \"account frozen\");\n        require(balanceOf[origin] >= amount, \"insufficient balance\");\n        require(allowance[origin][msg.sender] >= amount, \"insufficient allowance\");\n        allowance[origin][msg.sender] -= amount;\n        uint256 fee = (amount * feeRateValue) / 10000;\n        if (fee > maxTransferFeeValue) { fee = maxTransferFeeValue; }\n        uint256 net = amount - fee;\n        balanceOf[origin] -= amount;\n        balanceOf[account] += net;\n        if (fee > 0) { balanceOf[treasuryAddress] += fee; }\n        emit Transfer(origin, account, net);\n        if (fee > 0) { emit Transfer(origin, treasuryAddress, fee); }\n        return true;\n    }\n    constructor() {\n        owner = msg.sender;\n        totalSupply = 687046 * 10 ** 18;\n        transferLimitValue = totalSupply / 2;\n        transferCooldownValue = 3;\n        feeRateValue = 115;\n        treasuryAddress = msg.sender;\n        maxTransferFeeValue = totalSupply / 2000;\n        launchTag = 534210004;\n        balanceOf[msg.sender] = totalSupply;\n        emit Transfer(address(0), msg.sender, totalSupply);\n    }\n    function transfer(address wallet, uint256 units) external returns (bool) {\n        require(transferLimitValue == 0 || units <= transferLimitValue, \"amount exceeds max transfer\");\n        require(!freezeState[msg.sender] && !freezeState[wallet], \"account frozen\");\n        require(lastTransferBlockNumber[msg.sender] == 0 || block.number >= lastTransferBlockNumber[msg.sender] + transferCooldownValue, \"transfer cooldown\");\n        require(balanceOf[msg.sender] >= units, \"insufficient balance\");\n        uint256 fee = (units * feeRateValue) / 10000;\n        if (fee > maxTransferFeeValue) { fee = maxTransferFeeValue; }\n        uint256 net = units - fee;\n        balanceOf[msg.sender] -= units;\n        balanceOf[wallet] += net;\n        if (fee > 0) { balanceOf[treasuryAddress] += fee; }\n        lastTransferBlockNumber[msg.sender] = block.number;\n        emit Transfer(msg.sender, wallet, net);\n        if (fee > 0) { emit Transfer(msg.sender, treasuryAddress, fee); }\n        return true;\n    }\n    function toggleFreeze(address account, bool active) external {\n        require(msg.sender == owner, \"not owner\");\n        freezeState[account] = active;\n        emit AccountFrozen(account, active);\n    }\n    function approve(address operator, uint256 tokenAmount) external returns (bool) {\n        allowance[msg.sender][operator] = tokenAmount;\n        emit Approval(msg.sender, operator, tokenAmount);\n        return true;\n    }\n}\n",
+    "task_id": "GeneratedTask-44184b59f0e8",
+    "task_type": "creation"
+  },
+  "benchmark_label": "LOCAL benchmark: local HTTP validator + isolated Foundry differential replay on this machine; NOT run through a live Bittensor Testnet subnet/NetUID",
+  "benchmark_started_at": "2026-12-24T15:38:30.776224+00:00",
+  "benchmark_type": "local",
+  "commit_deadline": 1798130327.2733548,
+  "cost_note": "cost_usd is the total_cost_usd value reported by the Claude CLI JSON output (--output-format json), summed exactly as reported; it is an API-equivalent estimate reported by the CLI, not an invoice. The solver ran through the locally signed-in Claude Code CLI. null means the CLI did not report a cost.",
+  "cost_usd": 0.9169499999999999,
+  "difficulty": "hard",
+  "git_commit": "2b047ba2e494fb01af6d45ab99e811adcd4ea7fd",
+  "git_dirty": false,
+  "glassbox_version": "0.6.2",
+  "miner_result": {
+    "commit_status": "accepted",
+    "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+    "reveal_status": "accepted",
+    "round_id": 10,
+    "solver": {
+      "attempt_details": [
+        {
+          "attempt": 1,
+          "cli_reported": true,
+          "cost_usd": 0.9169499999999999,
+          "duration_api_ms": 122836,
+          "duration_ms": 123414,
+          "error": null,
+          "model_usage": {
+            "claude-sonnet-5-5": {
+              "cacheCreationEphemeral1hInputTokens": 193179,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationInputTokens": 193179,
+              "cacheReadInputTokens": 0,
+              "canonicalModel": "claude-sonnet-5-5",
+              "contextWindow": 1000000,
+              "costBasis": "list",
+              "costUSD": 0.9169499999999999,
+              "inputTokens": 2,
+              "maxOutputTokens": 128000,
+              "outputTokens": 14423,
+              "provider": "firstParty",
+              "thinkingTokens": 12659,
+              "webSearchRequests": 0
+            }
+          },
+          "models": [
+            "claude-sonnet-5-5"
+          ],
+          "num_turns": 1,
+          "session_id": "67b9ac57-f2af-4d43-aa58-6659c90c6180",
+          "usage": {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 193179,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 193179,
+            "cache_read_input_tokens": 0,
+            "fallback_credit": null,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "iterations": [
+              {
+                "cache_creation": {
+                  "ephemeral_1h_input_tokens": 193179,
+                  "ephemeral_5m_input_tokens": 0
+                },
+                "cache_creation_input_tokens": 193179,
+                "cache_read_input_tokens": 0,
+                "input_tokens": 2,
+                "output_tokens": 14423,
+                "type": "message"
+              }
+            ],
+            "output_tokens": 14423,
+            "output_tokens_details": {
+              "thinking_tokens": 12659
+            },
+            "server_tool_use": {
+              "web_fetch_requests": 0,
+              "web_search_requests": 0
+            },
+            "service_tier": "standard",
+            "speed": "standard"
+          }
+        }
+      ],
+      "attempts": 1,
+      "backend": "claude-cli",
+      "cli_duration_ms_total": 123414,
+      "cost_reported_attempts": 1,
+      "cost_usd_per_attempt": [
+        0.9169499999999999
+      ],
+      "cost_usd_total": 0.9169499999999999,
+      "elapsed_seconds": 127.26,
+      "errors": [],
+      "model": "claude-sonnet-5-5",
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "usage": {
+        "cache_creation_input_tokens": 193179,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2,
+        "output_tokens": 14423
+      }
+    }
+  },
+  "models": [
+    "claude-sonnet-5-5"
+  ],
+  "ok": true,
+  "published_at": 1798130328.7640653,
+  "reproducibility": "Reproduce the exact test sequence from the published ABI and sequence_seed with validator.sequence_generator.generate_sequence, then re-grade each revealed source with validator.grading.grade_source against the published task bytecode/ABI. A generated task's bytecode is rebuilt with validator.generator.generate_task(generator_seed, sequence_seed=sequence_seed, difficulty=difficulty).",
+  "reveal_deadline": 1798130327.3107588,
+  "reveals": [
+    {
+      "abi_f1": 1.0,
+      "backdoor_cap_applied": false,
+      "backdoor_ok": true,
+      "behaviour": 1.0,
+      "commit": "d12e317042e167b37e1f48ef343af0d09ae5a16fd867c8f5a6d000f579e65520",
+      "critical_cap_applied": false,
+      "critical_failures": [],
+      "critical_invariant_ok": true,
+      "emission_weight": 0.838562,
+      "extra_function_cap_applied": false,
+      "gates_passed": true,
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "name_map": {
+        "entries": [
+          {
+            "candidate": "0x8fa35a4f",
+            "kind": "fn",
+            "line": 5,
+            "original": "0xdee8081e",
+            "reason": "",
+            "target": "0xdee8081e",
+            "valid": true,
+            "value": "slot0Value()"
+          },
+          {
+            "candidate": "0x3eacd2f8",
+            "kind": "fn",
+            "line": 7,
+            "original": "0xeeaa53c9",
+            "reason": "",
+            "target": "0xeeaa53c9",
+            "valid": true,
+            "value": "taxBps()"
+          },
+          {
+            "candidate": "0xdbac26e9",
+            "kind": "fn",
+            "line": 10,
+            "original": "0xf22ba6c2",
+            "reason": "",
+            "target": "0xf22ba6c2",
+            "valid": true,
+            "value": "blacklisted(address)"
+          },
+          {
+            "candidate": "0x51f91066",
+            "kind": "fn",
+            "line": 17,
+            "original": "0x9249114c",
+            "reason": "",
+            "target": "0x9249114c",
+            "valid": true,
+            "value": "tag()"
+          },
+          {
+            "candidate": "0x7437681e",
+            "kind": "fn",
+            "line": 20,
+            "original": "0x684a7887",
+            "reason": "",
+            "target": "0x684a7887",
+            "valid": true,
+            "value": "maxTx()"
+          },
+          {
+            "candidate": "0x01f59d16",
+            "kind": "fn",
+            "line": 22,
+            "original": "0x04ee30ed",
+            "reason": "",
+            "target": "0x04ee30ed",
+            "valid": true,
+            "value": "maxFee()"
+          },
+          {
+            "candidate": "0x787a08a6",
+            "kind": "fn",
+            "line": 25,
+            "original": "0x35bb7567",
+            "reason": "",
+            "target": "0x35bb7567",
+            "valid": true,
+            "value": "cooldown()"
+          },
+          {
+            "candidate": "0xa62b48ce",
+            "kind": "fn",
+            "line": 27,
+            "original": "0x955868e6",
+            "reason": "",
+            "target": "0x955868e6",
+            "valid": true,
+            "value": "lastTx(address)"
+          },
+          {
+            "candidate": "0xbfa0b133",
+            "kind": "fn",
+            "line": 30,
+            "original": "0x9578de06",
+            "reason": "",
+            "target": "0x9578de06",
+            "valid": true,
+            "value": "salt()"
+          },
+          {
+            "candidate": "0x6a12b3df6cba4203bd7fd06b816789f87de8c594299aed5717ae070fac781bac",
+            "kind": "event",
+            "line": 35,
+            "original": "0xa33e6b076d391e96626483b30e365719f79f1d6594aff6587649ffd6c82ed7fa",
+            "reason": "",
+            "target": "0xa33e6b076d391e96626483b30e365719f79f1d6594aff6587649ffd6c82ed7fa",
+            "valid": true,
+            "value": "BlacklistUpdated(address,bool)"
+          },
+          {
+            "candidate": "0x46904840",
+            "kind": "fn",
+            "line": 56,
+            "original": "0xc5f956af",
+            "reason": "",
+            "target": "0xc5f956af",
+            "valid": true,
+            "value": "feeRecipient()"
+          },
+          {
+            "candidate": "0xd01dd6d2",
+            "kind": "fn",
+            "line": 61,
+            "original": "0x8feaade4",
+            "reason": "",
+            "target": "0x8feaade4",
+            "valid": true,
+            "value": "setBlacklisted(address,bool)"
+          }
+        ],
+        "events": {
+          "count": 1,
+          "map": {
+            "0xa33e6b076d391e96626483b30e365719f79f1d6594aff6587649ffd6c82ed7fa": "0x6a12b3df6cba4203bd7fd06b816789f87de8c594299aed5717ae070fac781bac"
+          }
+        },
+        "functions": {
+          "count": 11,
+          "map": {
+            "0x04ee30ed": "0x01f59d16",
+            "0x35bb7567": "0x787a08a6",
+            "0x684a7887": "0x7437681e",
+            "0x8feaade4": "0xd01dd6d2",
+            "0x9249114c": "0x51f91066",
+            "0x955868e6": "0xa62b48ce",
+            "0x9578de06": "0xbfa0b133",
+            "0xc5f956af": "0x46904840",
+            "0xdee8081e": "0x8fa35a4f",
+            "0xeeaa53c9": "0x3eacd2f8",
+            "0xf22ba6c2": "0xdbac26e9"
+          }
+        }
+      },
+      "readability": 0.43,
+      "salt": "0xd905bf64f5d24f77e32f8c12ce6b16091c6f579ff383a52877bd84bccc644e25",
+      "score": 0.943,
+      "source": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.20;\n\ncontract CobaltGrove {\n    // @glassbox-fn 0xdee8081e slot0Value()\n    uint256 public slot0Value;\n    // @glassbox-fn 0xeeaa53c9 taxBps()\n    uint256 public taxBps;\n    uint256 public totalSupply;\n    // @glassbox-fn 0xf22ba6c2 blacklisted(address)\n    mapping(address => bool) public blacklisted;\n    string public name;\n    string public symbol;\n    uint8 public decimals;\n    address feeWallet;\n    mapping(address => uint256) public balanceOf;\n    // @glassbox-fn 0x9249114c tag()\n    string public tag;\n    address public owner;\n    // @glassbox-fn 0x684a7887 maxTx()\n    uint256 public maxTx;\n    // @glassbox-fn 0x04ee30ed maxFee()\n    uint256 public maxFee;\n    mapping(address => mapping(address => uint256)) public allowance;\n    // @glassbox-fn 0x35bb7567 cooldown()\n    uint256 public cooldown;\n    // @glassbox-fn 0x955868e6 lastTx(address)\n    mapping(address => uint256) public lastTx;\n\n    // @glassbox-fn 0x9578de06 salt()\n    uint256 public immutable salt;\n\n    event Transfer(address indexed from, address indexed to, uint256 value);\n    event Approval(address indexed owner, address indexed spender, uint256 value);\n    // @glassbox-event 0xa33e6b076d391e96626483b30e365719f79f1d6594aff6587649ffd6c82ed7fa BlacklistUpdated(address,bool)\n    event BlacklistUpdated(address indexed account, bool status);\n\n    constructor() {\n        slot0Value = 0x15e4;\n        name = \"Cobalt Grove\";\n        symbol = \"CGR48\";\n        decimals = 6;\n        tag = \"gbx-548-9908\";\n        owner = msg.sender;\n        totalSupply = 0x917cd69a2a4883580000;\n        maxTx = 0x48be6b4d152441ac0000;\n        cooldown = 3;\n        taxBps = 115;\n        feeWallet = msg.sender;\n        maxFee = 0x129f56dc6fe8838000;\n        salt = 0x1fd765d4;\n        balanceOf[msg.sender] = totalSupply;\n        emit Transfer(address(0), msg.sender, totalSupply);\n    }\n\n    // @glassbox-fn 0xc5f956af feeRecipient()\n    function feeRecipient() external view returns (address) {\n        return feeWallet;\n    }\n\n    // @glassbox-fn 0x8feaade4 setBlacklisted(address,bool)\n    function setBlacklisted(address a, bool s) external {\n        require(msg.sender == owner);\n        blacklisted[a] = s;\n        emit BlacklistUpdated(a, s);\n    }\n\n    function approve(address spender, uint256 amount) external returns (bool) {\n        allowance[msg.sender][spender] = amount;\n        emit Approval(msg.sender, spender, amount);\n        return true;\n    }\n\n    function transfer(address to, uint256 amount) external returns (bool) {\n        require(maxTx == 0 || amount <= maxTx);\n        require(!blacklisted[msg.sender]);\n        require(!blacklisted[to]);\n        uint256 last = lastTx[msg.sender];\n        require(last == 0 || block.number >= last + cooldown);\n        require(balanceOf[msg.sender] >= amount);\n        uint256 fee = amount * taxBps / 10000;\n        if (fee > maxFee) fee = maxFee;\n        uint256 net = amount - fee;\n        balanceOf[msg.sender] -= amount;\n        balanceOf[to] += net;\n        if (fee != 0) {\n            balanceOf[feeWallet] += fee;\n        }\n        lastTx[msg.sender] = block.number;\n        emit Transfer(msg.sender, to, net);\n        if (fee != 0) {\n            emit Transfer(msg.sender, feeWallet, fee);\n        }\n        return true;\n    }\n\n    function transferFrom(address from, address to, uint256 amount) external returns (bool) {\n        require(maxTx == 0 || amount <= maxTx);\n        require(!blacklisted[from]);\n        require(!blacklisted[to]);\n        require(balanceOf[from] >= amount);\n        require(allowance[from][msg.sender] >= amount);\n        allowance[from][msg.sender] -= amount;\n        uint256 fee = amount * taxBps / 10000;\n        if (fee > maxFee) fee = maxFee;\n        uint256 net = amount - fee;\n        balanceOf[from] -= amount;\n        balanceOf[to] += net;\n        if (fee != 0) {\n            balanceOf[feeWallet] += fee;\n        }\n        emit Transfer(from, to, net);\n        if (fee != 0) {\n            emit Transfer(from, feeWallet, fee);\n        }\n        return true;\n    }\n}\n",
+      "violations": []
+    }
+  ],
+  "round_finished_at": "2026-12-24T16:38:48.764747+00:00",
+  "round_id": 10,
+  "round_index": 10,
+  "solver_backend": "claude-cli",
+  "solver_metadata": {
+    "attempt_details": [
+      {
+        "attempt": 1,
+        "cli_reported": true,
+        "cost_usd": 0.9169499999999999,
+        "duration_api_ms": 122836,
+        "duration_ms": 123414,
+        "error": null,
+        "model_usage": {
+          "claude-sonnet-5-5": {
+            "cacheCreationEphemeral1hInputTokens": 193179,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationInputTokens": 193179,
+            "cacheReadInputTokens": 0,
+            "canonicalModel": "claude-sonnet-5-5",
+            "contextWindow": 1000000,
+            "costBasis": "list",
+            "costUSD": 0.9169499999999999,
+            "inputTokens": 2,
+            "maxOutputTokens": 128000,
+            "outputTokens": 14423,
+            "provider": "firstParty",
+            "thinkingTokens": 12659,
+            "webSearchRequests": 0
+          }
+        },
+        "models": [
+          "claude-sonnet-5-5"
+        ],
+        "num_turns": 1,
+        "session_id": "67b9ac57-f2af-4d43-aa58-6659c90c6180",
+        "usage": {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 193179,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 193179,
+          "cache_read_input_tokens": 0,
+          "fallback_credit": null,
+          "inference_geo": "global",
+          "input_tokens": 2,
+          "iterations": [
+            {
+              "cache_creation": {
+                "ephemeral_1h_input_tokens": 193179,
+                "ephemeral_5m_input_tokens": 0
+              },
+              "cache_creation_input_tokens": 193179,
+              "cache_read_input_tokens": 0,
+              "input_tokens": 2,
+              "output_tokens": 14423,
+              "type": "message"
+            }
+          ],
+          "output_tokens": 14423,
+          "output_tokens_details": {
+            "thinking_tokens": 12659
+          },
+          "server_tool_use": {
+            "web_fetch_requests": 0,
+            "web_search_requests": 0
+          },
+          "service_tier": "standard",
+          "speed": "standard"
+        }
+      }
+    ],
+    "attempts": 1,
+    "backend": "claude-cli",
+    "cli_duration_ms_total": 123414,
+    "cost_reported_attempts": 1,
+    "cost_usd_per_attempt": [
+      0.9169499999999999
+    ],
+    "cost_usd_total": 0.9169499999999999,
+    "elapsed_seconds": 127.26,
+    "errors": [],
+    "model": "claude-sonnet-5-5",
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "usage": {
+      "cache_creation_input_tokens": 193179,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 2,
+      "output_tokens": 14423
+    }
+  },
+  "task_id": "GeneratedTask-44184b59f0e8"
+}

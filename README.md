@@ -1099,6 +1099,8 @@ run once, not rerun.
 My reviewer modelling of each mistake alone: the selector typo alone scores
 0.40, and the wallet-limit bug alone scores 0.50.
 
+The v0.6.3 miner hints omitted this selector for both miners, because it starts with a zero byte. Fixed in v0.7.0. The wallet-limit bug alone would still have capped Sonnet at 0.50.
+
 This is **one contract**, so it cannot show which model is better overall. It
 shows that AI miners can run on-chain end to end, with commit, reveal and
 weights all verified on NetUID 768.
