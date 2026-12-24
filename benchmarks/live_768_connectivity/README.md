@@ -112,9 +112,9 @@ sources are the same fixture rebuilds as this morning.
 - Audit bundle: `ok: true`, **2** reveals with full source
   (UID 1: 2400 chars; UID 2: 1964 chars).
 
-## On-chain reveal status (pending at time of writing)
+## On-chain reveal status (confirmed)
 
-Last check at **11:43:45 WAT on Dec 24, 2026**, block **8730398**:
+Earlier check at **11:43:45 WAT on Dec 24, 2026**, block **8730398** (before the reveal):
 
 - On-chain weights still show this morning's values:
   validator 0 -> miner 1: `0.9997406639004149`,
@@ -124,13 +124,28 @@ Last check at **11:43:45 WAT on Dec 24, 2026**, block **8730398**:
 - Polling ran every ~60–70 s from 11:19:30 WAT (block 8730277) to 11:43 WAT
   (block 8730395); no change.
 
-**Not yet verified on-chain.** After ~11:49 WAT, re-check
-`btcli query weights --netuid 768 --network test`; the expected revealed
-values are about **0.9399 (UID 1) / 0.0601 (UID 2)**.
+### Reveal confirmed
+
+Polling continued every ~40–45 s (`btcli query weights --netuid 768
+--network test` and `btcli query timelocked-weight-commits`), from
+11:45:51 WAT (block 8730409) to 11:49:45 WAT:
+
+- 11:48:58 WAT, block **8730424**: still this morning's values, pending = 1.
+- **11:49:45 WAT, block 8730428: revealed.** Pending timelocked commits:
+  **0**. On-chain weights:
+  - validator 0 -> miner 1 (UID 1): `0.9398528589252678`
+  - validator 0 -> miner 2 (UID 2): `0.06014714107473218`
+- Re-confirmed at **11:49:51 WAT**, block **8730430**: same weights,
+  no pending timelocked commits.
+
+The revealed on-chain weights match the submitted score^3 weights
+(`0.939850 / 0.060150`) up to on-chain u16 quantisation. The
+double-cubing bug from this morning (which left `0.99974 / 0.00026`
+on-chain) is **fixed in v0.6.3**.
 
 ## Before and after
 
 | Round | Code | Submitted weights (UID 1 / UID 2) | On-chain after reveal |
 | --- | --- | --- | --- |
 | Morning, `8729017-0006` | v0.6.2 `cea860d` | 0.999738 / 0.000262 (double-cubed) | 0.99974 / 0.00026 |
-| Repeat, `8730270-0009` | v0.6.3 `6e52f35` | 0.939850 / 0.060150 | pending (expected ~0.9399 / ~0.0601) |
+| Repeat, `8730270-0009` | v0.6.3 `6e52f35` | 0.939850 / 0.060150 | 0.93985 / 0.06015 (revealed, block 8730428) |
