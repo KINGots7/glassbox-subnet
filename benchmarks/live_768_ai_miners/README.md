@@ -8,6 +8,8 @@ Claude Code CLI), solving the same freshly generated private contract.
 Because it is **one contract**, it shows that AI miners can run on-chain
 end to end; it **cannot** show which model is better overall.
 
+The published contract rebuilds exactly from its seed, so anyone can check the task.
+
 ## Pre-committed miner assignment (logged before launch, 13:41:02 WAT)
 
 | UID | Miner hotkey | Hotkey name | Model |
@@ -65,13 +67,43 @@ python -m glassbox miner run --validator-url http://127.0.0.1:8091 \
 | 1 | Sonnet | accepted / accepted | **0.4000** | 4,771 | false | 0.800055 | 0.95 | 0.0 | backdoor cap, critical cap (21 conservation failures), extra-function cap |
 | 2 | Opus | accepted / accepted | **0.9850** | 5,380 | true | 1.0 | 1.0 | 0.85 | none |
 
-Observation from the saved Sonnet source (for review, not a re-grade):
-Sonnet's rebuild does contain the pause and blacklist logic, but its
-`@glassbox-fn 0x00af2a11 setBlacklist(address,bool)` name-map entry is
-recorded as invalid (`"target selector is not in the original ABI"`), i.e.
-the blacklist setter's selector was labelled with the wrong original
-selector. The grader recorded `backdoor_ok: false` and 21 conservation
-failures for this reveal.
+## What Sonnet got wrong (two mistakes)
+
+Observations from the saved sources (`audit.source` = original,
+`reveals[0].source` = Sonnet), for review, not a re-grade. The grader recorded
+`backdoor_ok: false` and 21 conservation failures for this reveal.
+
+**(a) Mistyped selector in the name map.** Sonnet's rebuild does contain the
+pause and blacklist logic, but its
+`// @glassbox-fn 0x00af2a11 setBlacklist(address,bool)` entry uses
+`0x00af2a11` instead of `0x000af2a1`. The entry is recorded as invalid
+(`"target selector is not in the original ABI"`), so the blacklist function
+was not recognised.
+
+**(b) A real security bug in the wallet-limit check.** The original contract
+checks the **recipient**:
+
+```solidity
+if (target != owner) { require(balanceOf[target] + tokenAmount <= walletLimitValue, "wallet limit"); }
+```
+
+Sonnet's rebuild (in `_move(from, to, amount)`) checks the **sender**:
+
+```solidity
+if (from != owner) { require(balanceOf[to] + amount <= maxWallet, "wallet limit"); }
+```
+
+That is `from != owner` where it should be `to != owner`. Effect: the owner can
+push anyone past the wallet limit, and holders cannot send tokens back to the
+owner while the owner holds more than the limit. It compiles and looks right
+at a glance, with one wrong word, but GlassBox's behaviour tests caught it and
+it was paid less on-chain.
+
+My reviewer modelling of each mistake alone: the selector typo alone scores
+0.40, and the wallet-limit bug alone scores 0.50.
+
+**Best demo moment:** one wrong word, invisible at a glance, caught by GlassBox
+and paid about 0.0628 versus about 0.9372 on-chain.
 
 ## Weights
 

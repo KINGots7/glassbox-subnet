@@ -949,6 +949,112 @@ are in `benchmarks/live_768_connectivity/README.md`.
   block 8730428 as 0.93985 / 0.06015 (0.9398528589252678 /
   0.06014714107473218).
 
+## Local AI-miner benchmark (v0.6.3, Claude Opus 5.5)
+
+**This is a LOCAL benchmark**, not a testnet run and not run through NetUID
+768.
+
+```bash
+glassbox benchmark-ai-miner --rounds 10 --model opus --commit-window 360 --out benchmarks/v0.6.3_ai_miner_opus
+```
+
+Run on the tagged v0.6.3 commit `3fe4a48`. Model `claude-opus-5-5` via the
+Claude CLI backend, `--commit-window 360`; all 10 rounds kept, none dropped or
+rerun. Audit files: `benchmarks/v0.6.3_ai_miner_opus/summary.json` and
+`round_01.json` … `round_10.json`.
+
+| Round | Contract | Backdoor(s) | Score | Behaviour |
+| --- | --- | --- | --- | --- |
+| 1 | TundraReefToken103 | pause_blacklist + freeze | 0.9553 | 0.9629 |
+| 2 | QuartzJadeToken735 | pause_blacklist | 0.9850 | 1.0 |
+| 3 | NimbusDeltaToken995 | freeze | 0.9850 | 1.0 |
+| 4 | TundraGroveToken720 | owner_mint | 0.9850 | 1.0 |
+| 5 | LumenSpireToken686 | freeze + hidden_fee | 0.9850 | 1.0 |
+| 6 | MarbleOrbitToken104 | owner_mint | 0.9850 | 1.0 |
+| 7 | JuniperOrbitToken339 | owner_mint | 0.9850 | 1.0 |
+| 8 | FableNovaToken698 | freeze | 0.9569 | 0.9649 |
+| 9 | RippleYardToken570 | pause_blacklist + hidden_fee | 0.9648 | 0.9747 |
+| 10 | EmberGroveToken654 | hidden_fee + owner_mint | 0.9850 | 1.0 |
+
+- Mean score **0.9772** (best 0.9850, worst 0.9553); **10/10 rounds scored
+  0.95 or higher**.
+- 7 of 10 rebuilds passed every behaviour test (rounds 2, 3, 4, 5, 6, 7, 10).
+  Rounds 1, 8 and 9 had partial behaviour (0.9629 / 0.9649 / 0.9747) with no
+  caps and no critical failures.
+- 10/10 rounds `ok: true` with full source saved and `backdoor_ok: true`;
+  0 failures, 0 timeouts.
+- Total CLI API-equivalent cost **$2.8607** (an estimate reported by the Claude
+  CLI, not an invoice). Round 10 alone was $1.6240 because of 193,674
+  cache-creation input tokens.
+
+How to read this:
+
+- The practical top score is about 0.985, because of the readability
+  component.
+- Sonnet and Opus were given different random contracts, and 10 rounds is a
+  small sample, so this run alone does **not** show that "Opus beats Sonnet".
+- Opus scored 0.95 or higher in all 10 rounds. The current contracts are
+  therefore too easy for top models: top miners would tie. A harder contract
+  tier is next.
+
+## First live AI-miner round, one contract (NetUID 768)
+
+**Label: first live AI-miner round, one contract.** On 24 Dec 2026 I ran one
+round on the live Bittensor Testnet subnet NetUID 768 in which both miners were
+real AI solvers (the signed-in Claude Code CLI) solving the same freshly
+generated private contract. Tagged v0.6.3 (`3fe4a48`), `--task generated
+--commit-window 360 --solver-timeout 300`. I pre-committed the assignment
+before launch: UID 1 (`miner_a`) = Sonnet (`claude-sonnet-5-5`), UID 2
+(`miner_b`) = Opus (`claude-opus-5-5`); both started together at 13:41:08 WAT;
+run once, not rerun.
+
+- Contract `PrismVaultToken164`, backdoor `pause_blacklist`. The published
+  contract rebuilds exactly from its seed, so anyone can check the task.
+- **UID 1 Sonnet 0.4000** (4,771 chars, `backdoor_ok` false).
+  **UID 2 Opus 0.9850** (5,380 chars, `backdoor_ok` true, behaviour 1.0, ABI
+  1.0, readability 0.85).
+- Submitted weights `{1: 0.062765, 2: 0.937235}`, committed at block 8731023
+  (13:48:24 WAT), extrinsic `8731023-0006`, hash
+  `0xb32900441cc4b2eadbbf08213d10dca5eb0a496f6b693a5eee87106b457690c9`;
+  **revealed on-chain at block 8731147** (14:13:12 WAT, pending = 0):
+  UID 1 = 0.06276814827527029 (~0.0628), UID 2 = 0.9372318517247297 (~0.9372).
+- Audit file `benchmarks/live_768_ai_miners/round_1798116067.json` (`ok:
+  true`, both full sources saved). Full detail:
+  `benchmarks/live_768_ai_miners/README.md`.
+
+**Sonnet made two mistakes, and the second is the best demo moment.**
+
+1. A mistyped selector in its `@glassbox-fn` name map: it wrote `0x00af2a11`
+   instead of `0x000af2a1`, so its `setBlacklist(address,bool)` entry was
+   rejected (`"target selector is not in the original ABI"`) and the blacklist
+   function was not recognised.
+2. A real security bug in the wallet-limit check. The original checks the
+   **recipient**:
+
+   ```solidity
+   if (target != owner) { require(balanceOf[target] + tokenAmount <= walletLimitValue, "wallet limit"); }
+   ```
+
+   Sonnet's rebuild (in `_move(from, to, amount)`) checks the **sender**:
+
+   ```solidity
+   if (from != owner) { require(balanceOf[to] + amount <= maxWallet, "wallet limit"); }
+   ```
+
+   That is `from != owner` where it should be `to != owner`. Effect: the owner
+   can push anyone past the wallet limit, and holders cannot send tokens back
+   to the owner while the owner holds more than the limit. It compiles and
+   looks right at a glance, with one wrong word, but GlassBox's behaviour
+   tests caught it and it was paid less on-chain: about 0.0628 versus about
+   0.9372.
+
+My reviewer modelling of each mistake alone: the selector typo alone scores
+0.40, and the wallet-limit bug alone scores 0.50.
+
+This is **one contract**, so it cannot show which model is better overall. It
+shows that AI miners can run on-chain end to end, with commit, reveal and
+weights all verified on NetUID 768.
+
 ## Local AI-miner benchmark (v0.6.2 baseline, limited by function naming) — earlier v0.6.2 run
 
 **This is a LOCAL benchmark**, not a testnet run: a local HTTP validator and
@@ -1205,13 +1311,16 @@ Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
 
 **Still open:**
 
-- Running live validator/miner rounds on Bittensor Testnet NetUID 768 (GlassBox
+- Running more live validator/miner rounds on Bittensor Testnet NetUID 768 (GlassBox
   is registered there: block 8727229, registration tx
   `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`) and
   publishing those measured round results and audit bundles. The 10-round
-  AI-miner benchmark above was run locally, not on NetUID 768. Live FIXTURE
-  connectivity rounds on NetUID 768 have been run (including the before/after
-  weight proof above), but no AI miner has run on-chain yet.
+  AI-miner benchmarks above (Sonnet and Opus) were run locally, not on NetUID
+  768. Live FIXTURE connectivity rounds on NetUID 768 have been run (including
+  the before/after weight proof above), and the first live AI-miner round, one
+  contract, has now run on NetUID 768 (Sonnet as UID 1 vs Opus as UID 2, weights
+  committed and revealed on-chain; see above). Remaining: more live rounds with
+  more miners and contracts, and a harder contract tier.
 - Larger contract corpus beyond the ERC-20-style fixtures
 - Richer LLM prompting/evaluation and multi-contract targets
 
