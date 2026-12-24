@@ -109,9 +109,9 @@ emission_weight = total ** 3
 before the commit phase closes, then reveal `(salt, source)`. Length-prefixing
 makes the encoding unambiguous and the hotkey is bound into the commitment.
 The selector map is covered by the commit hash, so it can't be changed after
-the commit deadline (the `@glassbox-fn`/`@glassbox-event` annotations live in
-the committed source; the 1-to-1 ABI/type matching rules and their tests stop
-dishonest maps — the commit hash is not completely cheat-proof by itself).
+the commit deadline. The `@glassbox-fn`/`@glassbox-event` annotations live in
+the committed source, and the 1-to-1 ABI/type matching rules and their tests
+stop dishonest maps.
 The validator recomputes the commitment using the **revealer's** hotkey, so a
 copied commit hash fails at reveal. Late reveals, duplicate commits (first
 valid commit wins), wrong round ids, unregistered hotkeys, wrong salts and

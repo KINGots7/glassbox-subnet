@@ -19,9 +19,8 @@ unambiguously to one entry of the **original** task ABI:
 Because the annotations live inside the committed source, the existing
 commitment ``sha256(domain || lp(hotkey) || lp(round_id) || lp(salt) ||
 lp(source))`` covers the map. The selector map is covered by the commit hash,
-so it can't be changed after the commit deadline. This is not a claim that the
-commit hash is completely cheat-proof; what stops dishonest maps is the strict
-validation below:
+so it can't be changed after the commit deadline. What stops dishonest maps is
+the strict validation below:
 
 * **1-to-1 bijection** — each original selector maps to at most one rebuilt
   function and each rebuilt function is used at most once (same for events);

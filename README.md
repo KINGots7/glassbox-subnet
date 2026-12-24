@@ -117,9 +117,9 @@ gate, the revert-only baseline, and the planted-backdoor cap in this repo.
    where `lp(x) = u64_be(len(x)) || x`. Length-prefixing makes the encoding
    unambiguous, and the hotkey is bound into the commitment. The selector map
    is covered by the commit hash, so it can't be changed after the commit
-   deadline (any `@glassbox-fn`/`@glassbox-event` annotations live inside the
-   committed source; the commit hash is not completely cheat-proof by itself —
-   the 1-to-1 ABI/type matching rules and their tests stop dishonest maps).
+   deadline. Any `@glassbox-fn`/`@glassbox-event` annotations live inside the
+   committed source, and the 1-to-1 ABI/type matching rules and their tests
+   stop dishonest maps.
 4. After the commit phase closes, miners **reveal** `(salt, source)`. The
    validator recomputes the commitment using the revealer's hotkey, round id
    and salt. A copied commit hash revealed under a different hotkey fails, as
@@ -947,9 +947,8 @@ Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
    inside the committed source, the existing commitment
    `sha256(domain || lp(hotkey) || lp(round_id) || lp(salt) || lp(source))`
    covers the map. The selector map is covered by the commit hash, so it
-   can't be changed after the commit deadline. This is not a claim that the
-   commit hash is completely cheat-proof — what stops dishonest maps is the
-   strict validation below (and its tests):
+   can't be changed after the commit deadline. What stops dishonest maps is
+   the strict validation below (and its tests):
 
    - **1-to-1 bijection** — each original selector maps to at most one
      rebuilt function and each rebuilt function is used at most once (same
