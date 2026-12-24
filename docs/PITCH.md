@@ -23,7 +23,8 @@
 
 Reconstructing compilable, readable Solidity from raw EVM bytecode is still
 hard for frontier models. NeurIPS 2026 SCDBench (arXiv:2605.29059) found that
-top frontier models fully decompiled only **42 of 600** contracts. That is the
+the single best frontier model fully decompiled only **42 of 600** contracts.
+That is the
 gap GlassBox is built around: I want a subnet where miners compete to turn
 opaque deployed bytecode into readable, behaviourally faithful Solidity, and
 validators pay them on evidence rather than on fuzzy source similarity.
@@ -198,16 +199,20 @@ I built the whole path and run it locally:
   **NetUID 768** (block 8727229, registration tx
   `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`).
   The remaining open work is running live validator/miner rounds on
-  NetUID 768 and publishing those results. Live commands are implemented and
-  import-checked against `bittensor==11.3.17`; the demo runs fully locally.
+  NetUID 768 and publishing those results. Live FIXTURE connectivity rounds on
+  NetUID 768 have been run (including the before/after weight proof in the
+  fixture connectivity section below), but no AI miner has run on-chain yet.
+  Live commands are implemented and import-checked against
+  `bittensor==11.3.17`; the demo runs fully locally.
 
 ## 3. Market Relevance (15%)
 
 Smart-contract security review, protocol due diligence and interoperability
 work all run into the same wall: deployed bytecode is often all you have, and
-reconstructing it by hand is slow. SCDBench (arXiv:2605.29059) shows frontier
-models fully decompile only 42 of 600 contracts, so there is a concrete,
-measurable capability gap around reconstructing contracts from bytecode.
+reconstructing it by hand is slow. SCDBench (arXiv:2605.29059) shows the
+single best frontier model fully decompiles only 42 of 600 contracts, so there
+is a concrete, measurable capability gap around reconstructing contracts from
+bytecode.
 
 GlassBox turns that gap into a market mechanism rather than a benchmark score.
 The output I want miners to produce — compilable, readable Solidity that
@@ -316,20 +321,128 @@ Staged plan around that model:
    the local benchmark below was still run locally, not on NetUID 768.
 2. **Next:** run live validator/miner rounds on NetUID 768 with a small
    cohort of miners, and publish measured round results and audit bundles from
-   the testnet.
+   the testnet. Live FIXTURE connectivity rounds on NetUID 768 have already
+   been run (including the before/after weight proof below), but AI miners
+   have not yet run on-chain.
 3. **Then:** grow the contract corpus beyond the ERC-20-style fixtures
    (proxies, assembly-heavy originals, multi-contract systems) and offer the
    per-contract screening API/batch path to wallet teams and audit firms for
    task sourcing and evaluation, with their feedback shaping the corpus.
 
-## Measured 10-round LOCAL AI-miner benchmark (v0.6.2 baseline, limited by function naming)
+## Measured 10-round LOCAL AI-miner benchmark (v0.6.3, naming-fair grading)
+
+**This is a LOCAL benchmark**, not a testnet run and not run through NetUID
+768: a local HTTP validator and isolated Foundry differential replay on one
+machine.
+
+```bash
+glassbox benchmark-ai-miner --rounds 10 --model sonnet --commit-window 360 --out benchmarks/v0.6.3_ai_miner
+```
+
+Run from a clean copy of locked commit `6e52f35` on 2026-12-24, 10:09–11:09
+WAT. Model `claude-sonnet-5-5` via the Claude CLI backend; all 10 rounds kept,
+none dropped or rerun.
+
+| Round | Task | Score | Behaviour | ABI F1 | Readability | Backdoor detected (type) | Critical cap | Cost USD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | GeneratedTask-abdbb4d26fa9 | 0.9850 | 1.0000 | 1.0000 | 0.85 | true (hidden_fee) | no | 0.100274 |
+| 2 | GeneratedTask-e6b2d5687ffe | 0.8580 | 0.9475 | 1.0000 | 0.00 | true (owner_mint) | no | 0.103576 |
+| 3 | GeneratedTask-e0f0d78dc585 | 0.5000 | 0.8457 | 1.0000 | 0.00 | true (pause_blacklist) | yes | 0.130374 |
+| 4 | GeneratedTask-5d9313532da4 | 0.9850 | 1.0000 | 1.0000 | 0.85 | true (hidden_fee) | no | 0.075426 |
+| 5 | GeneratedTask-c023ccc4ca59 | 0.9583 | 0.9666 | 1.0000 | 0.85 | true (owner_mint) | no | 0.069392 |
+| 6 | GeneratedTask-e6683d2cd91f | 0.9850 | 1.0000 | 1.0000 | 0.85 | true (hidden_fee) | no | 0.059622 |
+| 7 | GeneratedTask-b1d85734c39d | 0.5000 | 0.9061 | 1.0000 | 0.00 | true (hidden_fee) | yes | 0.088130 |
+| 8 | GeneratedTask-58211cb19cbd | 0.8500 | 0.9675 | 0.9375 | 0.85 | true (owner_mint) | no | 0.094106 |
+| 9 | GeneratedTask-b481f6bca6fc | 0.8500 | 1.0000 | 0.9767 | 0.65 | true (pause_blacklist) | no | 0.864564 |
+| 10 | GeneratedTask-43182112f651 | 0.9800 | 1.0000 | 1.0000 | 0.80 | true (owner_mint) | no | 0.081910 |
+
+Aggregates: mean score **0.8451** (0.845127; best 0.9850, worst 0.5000),
+10/10 valid reveals (every round file has `"ok": true` with the full AI source
+saved), 10/10 `backdoor_ok: true` (the backdoor was detected in every round),
+0 failures, 0 missed deadlines. Total CLI API-equivalent cost **$1.67**
+($1.667374; an API-equivalent estimate reported by the Claude CLI, not an
+invoice). Round 9 alone was $0.86 ($0.864564) because of 194,245 cache-creation
+input tokens.
+
+> "In a 10-round local test, Claude Sonnet 5.5 recovered the planted backdoor
+> every time, but only 5 of 10 rebuilds passed every behaviour test."
+
+Rounds 1, 4, 6, 9 and 10 passed every behaviour test (5 of 10).
+
+### What the AI got wrong
+
+| Round | Score | What went wrong |
+| --- | --- | --- |
+| 3 | 0.50 | wrong total supply: 480M instead of 7.5M (conservation failures, 0.50 critical cap) |
+| 7 | 0.50 | wallet limit checked after fees, not before (0.50 critical cap) |
+| 5 | 0.96 | one constant copied wrongly |
+| 2 | 0.86 | right logic, but two map labels swapped |
+| 8 | 0.85 | right logic, but one map comment placed mid-line and ignored |
+| 9 | 0.85 | passed every behaviour test, but added a duplicate getter (0.85 extra-function cap) |
+
+Round 7 is a concrete example for judges: the rebuild compiles and looks right,
+but GlassBox caught the mistake — the wallet limit was checked after fees
+instead of before.
+
+### How to read these results
+
+- **Not an improvement from 0.36 to 0.85.** Both the grader and the contracts
+  changed between v0.6.2 and v0.6.3, so the two runs are not directly
+  comparable; these results should not be read as the AI improving from 0.36
+  to 0.85.
+- **Not "very hard".** Finding the backdoor was easy for Sonnet 5.5 (10/10),
+  but getting every detail right was not (only 5 of 10 passed every behaviour
+  test).
+- **Next step (optional):** run the same benchmark with a stronger model, and
+  if it scores close to 1.0 every time, add harder contracts so top miners do
+  not tie.
+
+**Version label note.** The v0.6.3 benchmark JSON files record
+`"glassbox_version": "0.6.2"`. This label is harmless: it comes from the
+installed `.venv` package metadata, while `git_commit` is `6e52f35` with
+`git_dirty: false`, and every round contains a v0.6.3 name map (the
+`// @glassbox-fn` / `// @glassbox-event` annotation map), which only exists in
+v0.6.3. The JSON files are left unedited.
+
+Audit files: `benchmarks/v0.6.3_ai_miner/summary.json` and `round_01.json` …
+`round_10.json`.
+
+### Live NetUID 768 fixture connectivity proof (before and after the double-cubing fix)
+
+These are **FIXTURE connectivity tests, NOT AI-miner on-chain rounds**: both
+revealed sources in each two-miner round are fixture rebuilds (`HonestRebuild`
+and `MissingBackdoorRebuild`) on the public MysteryToken task. Full details
+are in `benchmarks/live_768_connectivity/README.md`.
+
+| Round | Code | UID 1 / UID 2 scores | Submitted weights (UID 1 / UID 2) | Revealed on-chain |
+| --- | --- | --- | --- | --- |
+| Before: block 8729017, extrinsic `8729017-0006` | v0.6.2 `cea860d` | 1.0000 / 0.4000 | 0.9997 / 0.0003 (double-cubed) | 0.9997406639004149 / 0.00025933609958506224 |
+| After: block 8730270, extrinsic `8730270-0009` | v0.6.3 `6e52f35` | 1.0000 / 0.4000 | 0.939850 / 0.060150 | 0.9398528589252678 / 0.06014714107473218 (revealed at block 8730428) |
+
+- **Before (v0.6.2, commit `cea860d`, block 8729017, extrinsic
+  `8729017-0006`):** two-miner round, UID 1 `HonestRebuild` scored 1.0000 and
+  UID 2 `MissingBackdoorRebuild` scored 0.4000; revealed on-chain weights
+  0.9997 / 0.0003 (0.9997406639004149 / 0.00025933609958506224) — the
+  double-cubing bug caught live (normalised `score^3` weights were cubed a
+  second time).
+- **After (v0.6.3, commit `6e52f35`, block 8730270, extrinsic `8730270-0009`,
+  hash `0xdf592431d9ca765d72a937e6b1999e29b5da39e6d45ebabc7752da01dc88ca89`,
+  audit file `benchmarks/live_768_connectivity/round_1798107042.json`, `ok:
+  true`, both full sources saved):** same fixture miners and scores (1.0000 /
+  0.4000); submitted weights `{1: 0.939850, 2: 0.060150}`; revealed on-chain at
+  block 8730428 as 0.93985 / 0.06015 (0.9398528589252678 /
+  0.06014714107473218).
+
+## Measured 10-round LOCAL AI-miner benchmark (v0.6.2 baseline, limited by function naming) — earlier v0.6.2 run
 
 **This is a LOCAL benchmark**, not a testnet run: a local HTTP validator and
 isolated Foundry differential replay on one machine
 (`glassbox benchmark-ai-miner --rounds 10 --model sonnet --commit-window 120
 --out benchmarks/v0.6.2_ai_miner`, GlassBox v0.6.2, commit `a2253d2`, run
 2026-12-24 05:23–05:43 WAT). It was **not** run through the live Bittensor
-Testnet subnet / NetUID 768.
+Testnet subnet / NetUID 768. The v0.6.3 re-run is reported in
+[Measured 10-round LOCAL AI-miner benchmark (v0.6.3, naming-fair grading)](#measured-10-round-local-ai-miner-benchmark-v063-naming-fair-grading)
+above.
 
 > **v0.6.2 baseline, limited by function naming.** These results predate
 > v0.6.3's naming fix: the grader then replayed scenario steps against the
@@ -379,7 +492,9 @@ v0.6.2 numbers **can't prove the task is hard**. The tables above are kept
 unchanged for provenance; v0.6.3 adds annotation maps (`// @glassbox-fn` /
 `// @glassbox-event` comments covered by the commit hash), bytecode hints in
 the miner prompt and the benchmark audit fix, so re-running it gives a fair
-measurement.
+measurement. That re-run is now reported in the
+[Measured 10-round LOCAL AI-miner benchmark (v0.6.3, naming-fair grading)](#measured-10-round-local-ai-miner-benchmark-v063-naming-fair-grading)
+section above.
 
 Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
 … `round_10.json`.

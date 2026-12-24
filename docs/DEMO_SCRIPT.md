@@ -118,11 +118,12 @@ line of syntax and grade to show the compile error handled gracefully.
 **On screen:** Back to the top of the dashboard, badge and disclaimer visible.
 
 **Say:**
-> "NeurIPS 2026 SCDBench found frontier models fully decompiled only 42 of
-> 600 contracts. GlassBox turns that gap into a competitive, verifiable
-> incentive loop. The demo contract is self-deployed, the evidence is
-> behavioural and bounded — not a formal proof — and the testnet NetUID
-> registration is the next milestone. Thanks for watching."
+> "NeurIPS 2026 SCDBench found the single best frontier model fully
+> decompiled only 42 of 600 contracts. GlassBox turns that gap into a
+> competitive, verifiable incentive loop. The demo contract is
+> self-deployed, the evidence is behavioural and bounded — not a formal
+> proof — and the testnet NetUID registration is the next milestone.
+> Thanks for watching."
 
 ---
 
