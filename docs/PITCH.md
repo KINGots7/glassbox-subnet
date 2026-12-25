@@ -311,7 +311,7 @@ Buyers need the best answer for each contract, not loyalty to one model. In my f
 | Stage | What happens | Move on when |
 |---|---|---|
 | **1. Now** | Generated token contracts, live on testnet as NetUID 768 (registered at block 8727229, tx `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`). The current release is v0.7.2, with a standard and a hard tier | Done: commit, reveal, grading and on-chain weights have all worked live |
-| **2. Outside miners (started)** | Open NetUID 768 to miners I don't control, and publish their rounds. On December 25, 2026, the first outside miner, KOL2016, a fellow hackathon participant, completed a full hard-tier round | At least 5 independent miners over 50 published rounds |
+| **2. Outside miners (started)** | Open NetUID 768 to miners I don't control, and publish their rounds. On December 25, 2026, the first outside miner, KOL2016, a fellow hackathon participant, completed a full hard-tier round. The same day, a second outside miner, OoJae, a fellow hackathon participant, scored 0.9550 on another hard-tier contract | At least 5 independent miners over 50 published rounds |
 | **3. Practice on known contracts** | Use real contracts whose source is already public, with that source kept out of the task, to measure how well the grader handles real code | Results are published, including failures |
 | **4. Pilot** | Rebuild contracts without public source that an audit firm chooses and is allowed to review. Private reports, with every untested part listed | 2 firms say the reports saved them time, and at least 1 agrees to pay |
 | **5. Mainnet** | Paid jobs alongside the private exam contracts | Pilot income and running costs are measured |
