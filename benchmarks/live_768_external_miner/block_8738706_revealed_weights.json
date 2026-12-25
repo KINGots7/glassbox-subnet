@@ -1,0 +1,64 @@
+{
+  "blocks": [
+    {
+      "block": 8738706,
+      "block_hash": "0xad01b9745550cb41667e28cbbbb66c74d6f16086810ece3174b9de5953770ba7",
+      "weights_768_0": [
+        [
+          3,
+          3721
+        ],
+        [
+          4,
+          65535
+        ]
+      ],
+      "weight_events": [
+        {
+          "module": "SubtensorModule",
+          "event": "WeightsSet",
+          "attrs": [
+            768,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "event": "TimelockedWeightsRevealed",
+          "attrs": [
+            768,
+            "5HWYjamPFjTZeMk3kLD3Z7BLQXHXV6ZcuWW4fSkXsuZDzgMe"
+          ]
+        }
+      ]
+    },
+    {
+      "block": 8738707,
+      "block_hash": "0xd6fc32926e63fc5db08dc426af4db38110cffc49a4180b59039e7d5222b82aa7",
+      "weights_768_0": [
+        [
+          5,
+          65535
+        ]
+      ],
+      "weight_events": [
+        {
+          "module": "SubtensorModule",
+          "event": "WeightsSet",
+          "attrs": [
+            768,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "event": "TimelockedWeightsRevealed",
+          "attrs": [
+            768,
+            "5HWYjamPFjTZeMk3kLD3Z7BLQXHXV6ZcuWW4fSkXsuZDzgMe"
+          ]
+        }
+      ]
+    }
+  ]
+}

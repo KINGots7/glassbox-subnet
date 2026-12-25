@@ -143,13 +143,14 @@ listing them openly.
   earn more by sending the same answer from several hotkeys. Identical answers
   now share one payment. Since v0.8.0, answers are grouped by
   their compiled bytecode, so renamed variables or other comments no longer get
-  around it. Answers that compile differently (e.g. asking an AI for ten
-  different rewrites) still can, so a reward redesign is still needed.
+  around it. Answers that compile differently (for example, by adding an unused variable or asking an AI for ten
+  rewrites) still can, so a reward redesign is still needed.
 - **Known limit: flat cap plateau.** Under the 0.40 backdoor cap and the 0.50
   critical-invariant cap, better rebuilds earn nothing extra once they hit the
   cap. Moving to a multiplicative cap factor (`score × 0.40`) is planned for the
   next grading version, so published benchmark scores stay consistent for now.
 - **Known limit: weak solo finisher.** When only one miner finishes a round with a low score, it still receives weight 1.0. Since v0.8.0, a 10-round average fixes most of this, because the answer will compete with other miners' recent rounds. It will still happen when nobody else has scored recently. Burning the unpaid part is a possible next step. [Swift Bot Labs measured](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/emission/README.md) that, since 15 December 2026, withheld miner pay no longer lowers a subnet's share of emissions. I haven't tested what a burn would do to the subnet's price.
+- [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci) retested v0.8.0. All nine of their earlier edits now share one payment, and the average survives a restart.
 
 ## 2. Technical Execution (25%)
 
@@ -332,7 +333,7 @@ Buyers need the best answer for each contract, not loyalty to one model. In my f
 | Stage | What happens | Move on when |
 |---|---|---|
 | **1. Now** | Generated token contracts, live on testnet as NetUID 768 (registered at block 8727229, tx `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`). The current release is v0.7.2, with a standard and a hard tier | Done: commit, reveal, grading and on-chain weights have all worked live |
-| **2. Outside miners (started)** | Open NetUID 768 to miners I don't control, and publish their rounds. On December 25, 2026, the first outside miner, KOL2016, a fellow hackathon participant, completed a full hard-tier round. The same day, a second outside miner, OoJae, a fellow hackathon participant, scored 0.9550 on another hard-tier contract. Later that day, both competed on the same contract. OoJae scored 0.9700 and was assigned 94.6% of the submitted weight. KOL2016 scored 0.3728 and was assigned 5.4% | At least 5 independent miners over 50 published rounds |
+| **2. Outside miners (started)** | Open NetUID 768 to miners I don't control, and publish their rounds. On December 25, 2026, the first outside miner, KOL2016, a fellow hackathon participant, completed a full hard-tier round. The same day, a second outside miner, OoJae, a fellow hackathon participant, scored 0.9550 on another hard-tier contract. Later that day, both competed on the same contract. OoJae scored 0.9700 and was given 94.6% of the weight. KOL2016 scored 0.3728 and was given 5.4%. The split was revealed on-chain at block 8,738,706. A third outside miner, Swift Bot Labs, who also audited the scoring, completed a hard-tier round the same day. | At least 5 independent miners over 50 published rounds |
 | **3. Practice on known contracts** | Use real contracts whose source is already public, with that source kept out of the task, to measure how well the grader handles real code | Results are published, including failures |
 | **4. Pilot** | Rebuild contracts without public source that an audit firm chooses and is allowed to review. Private reports, with every untested part listed | 2 firms say the reports saved them time, and at least 1 agrees to pay |
 | **5. Mainnet** | Paid jobs alongside the private exam contracts | Pilot income and running costs are measured |

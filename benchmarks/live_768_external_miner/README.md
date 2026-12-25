@@ -37,4 +37,18 @@ Later on December 25, 2026, both independent outside miners competed live on the
   - **UID 3 — [KOL2016](https://github.com/KOL2016/subnet-red-team-kit)** (`5G99mTig95CCpz8CPed1zUaKDwUG3ujbt8CSQ3ZrfHfTQkVF`, fellow hackathon participant): score **`0.3728`** (`0.372837`; `behaviour: 0.382713`, `abi_f1: 0.666667`, `readability: 0.0`, `backdoor_ok: false`, `gates_passed: true`) → `score³ = 0.051827` → **weight `0.053735` (5.4%)**
 - **Commit / reveal timing:** round opened 13:55:54 UTC (14:55:54 WAT); external commits received at 13:56:03 UTC (14:56:03 WAT) and 13:57:10 UTC (14:57:10 WAT); graded at 14:02:59 UTC (15:02:59 WAT) on `v0.7.3` Railway validator (`https://glassbox-validator-production.up.railway.app`).
 - **On-chain weights:** committed on Bittensor Testnet NetUID `768` at 14:03:29 UTC (15:03:29 WAT), extrinsic `8738596-0007`, block hash `0x089b62d90a3b05e1bcf3a3444dfd86da971acf5500c90245d435b7cb18f81d0f`, timelocked reveal round `35135104` (`{3: 0.053735, 4: 0.946265}`).
+- **Revealed on-chain:** at block `8,738,706` (block hash `0xad01b9745550cb41667e28cbbbb66c74d6f16086810ece3174b9de5953770ba7`), validator UID 0's stored row `Weights[768][0]` read `[[3, 3721], [4, 65535]]` (5.37% UID 3 / 94.63% UID 4), with `TimelockedWeightsRevealed` and `WeightsSet(768, 0)`. The split was revealed on-chain at block 8,738,706, then replaced one block later, at block `8,738,707`, by Swift Bot Labs' earlier round (extrinsic `8738431-0007`), whose stored row read `[[5, 65535]]`. Both blocks are recorded in [`block_8738706_revealed_weights.json`](./block_8738706_revealed_weights.json).
 - **Unedited audit bundle:** [`round_1798205628.json`](./round_1798205628.json)
+
+## Round 1798204974 — UID 5 (Swift Bot Labs)
+
+Earlier the same day, a third outside miner (UID 5) completed a full hard-tier round on NetUID 768. It scored 0.9700 and was the only miner to finish that round. UID 5 (`5GBPCddV4DmpdGsTUdi2ZaYEpuLMYhCjTcsxpmBQgWsU3MH5`) is [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci), who also audited GlassBox's scoring and had read its code.
+
+- **Round ID:** `1798204974`
+- **Task:** `GeneratedTask-24d0c95423dd` (`--difficulty hard`)
+- **Miner:** UID 5 (`5GBPCddV4DmpdGsTUdi2ZaYEpuLMYhCjTcsxpmBQgWsU3MH5`), [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci), who also audited GlassBox's scoring and had read its code
+- **Round timing:** opened 13:22:54 UTC (14:22:54 WAT); commit received 13:23:46 UTC (14:23:46 WAT); reveal received 13:28:54 UTC (14:28:54 WAT); graded 13:29:59 UTC (14:29:59 WAT) on the Railway validator (`https://glassbox-validator-production.up.railway.app`)
+- **Score:** `0.9700` (`score³ = 0.912673`), from the validator's grading log for this round
+- **Submitted weights:** `{5: 1.0}`. UID 5 was the only miner to finish that round, so weight `1.0` shows it completed and was graded, rather than outscoring another miner.
+- **On-chain weights:** committed on Bittensor Testnet NetUID `768` at 13:30:29 UTC (14:30:29 WAT), extrinsic `8738431-0007`, block `8,738,431`, block hash `0x44b26385362ac7b3c339cfc857f6c0f6f1b8b25db9cc41d7cd6becc7d52954a6`, timelocked reveal round `35135106`. This commit was revealed on-chain at block `8,738,707`, 12 seconds after the head-to-head round `1798205628` was revealed at block `8,738,706`, and replaced it in the stored weight row.
+- **Audit bundle:** the unedited bundle is saved on the Railway volume at `/data/audit-bundles/round_1798204974.json`. It is not copied into this folder yet, because the live `/round/1798204974/audit` endpoint no longer serves it after the validator restart and the volume file could not be read from here.

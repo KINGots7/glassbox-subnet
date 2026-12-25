@@ -48,7 +48,7 @@ One wrong word, and the owner can push anyone past the limit.
 
 Miners can choose their own function names without losing points, by adding a short comment that maps each one to the original.
 
-**v0.8.0: rolling 10-round weights.** On-chain weights use each miner's average score over the last 10 completed rounds (a missed round counts as 0), so answering 1 round in 10 no longer earns as much as answering all 10. New miners ramp up over ~10 rounds (about 3.7 hours, at one round every 22 minutes). Same-source grouping now compares compiled creation bytecode (solc metadata stripped), so renamed variables, comments or contract names no longer count as new answers (idea and audit: Swift Bot Labs).
+**v0.8.0: rolling 10-round weights.** On-chain weights use each miner's average score over the last 10 completed rounds (a missed round counts as 0). Rounds that nobody answers aren't counted, so a miner that stops keeps its weight until others score, then loses it over the next 10 scored rounds. Answering 1 round in 10 no longer earns as much as answering all 10. New miners ramp up over ~10 rounds (about 3.7 hours, at one round every 22 minutes). Same-source grouping now compares compiled creation bytecode (solc metadata stripped), so renamed variables, comments or contract names no longer count as new answers (idea and audit: Swift Bot Labs).
 
 ## Results so far
 
@@ -56,10 +56,11 @@ Miners can choose their own function names without losing points, by adding a sh
 
 | Round | Miners | Scores | Proof |
 |---|---|---|---|
-| Dec 25, 2026: first head-to-head between outside miners, hard tier, v0.7.3 | OoJae and KOL2016, both fellow hackathon participants | 0.9700 and 0.3728, submitted weights 94.6% and 5.4% | Extrinsic `8738596-0007`, [audit files](benchmarks/live_768_external_miner/) |
+| Dec 25, 2026: first head-to-head between outside miners, hard tier, v0.7.3 | OoJae and KOL2016, both fellow hackathon participants | 0.9700 and 0.3728, weights 94.6% and 5.4%, revealed at block 8,738,706 | Extrinsic `8738596-0007`, [audit files](benchmarks/live_768_external_miner/) |
 | Dec 24, 2026: first live AI round, one contract | Two AI models, both run by me | Opus 0.9850, Sonnet 0.4000 | Extrinsic `8731023-0006`, [audit files](benchmarks/live_768_ai_miners/) |
 | Dec 25, 2026: first outside miner, hard tier | KOL2016, a fellow hackathon participant | 0.3728 (missed the mint backdoor, and was the only miner to finish) | Extrinsic `8737843-0006`, [audit files](benchmarks/live_768_external_miner/) |
 | Dec 25, 2026: second outside miner, hard tier, v0.7.2 | OoJae, a fellow hackathon participant | 0.9550 (passed every behaviour test, and was the only miner to finish) | Extrinsic `8738154-0006`, [audit files](benchmarks/live_768_external_miner/) |
+| Dec 25, 2026: third outside miner, hard tier | [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci), also my outside auditor | 0.9700 (only miner to finish that round) | Extrinsic `8738431-0007`, [audit files](benchmarks/live_768_external_miner/) |
 
 **Local benchmarks (not on testnet)**
 

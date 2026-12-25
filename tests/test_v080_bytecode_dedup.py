@@ -410,7 +410,7 @@ def test_live_round_groups_renamed_copy_by_compiled_key():
 
 # --- f. published grades and weights unchanged ------------------------------
 
-def test_all_66_published_grades_still_reproduce():
+def test_all_published_grades_still_reproduce():
     _published_grades_check()
 
 
@@ -424,4 +424,6 @@ def test_published_round_weights_unchanged_by_compiled_keys():
         keys = {hk: answer_group_key(src, compile_source(src, file_stem="GeneratedTask")) for hk, src in sources.items()}
         checked += len(keys)
         assert normalise_scores(scores, sources=sources, keys=keys) == normalise_scores(scores), label
-    assert checked == 66
+    grades = [r for _, reveals in _published_rounds() for r in reveals]
+    assert len(grades) >= 66
+    assert checked == len(grades)

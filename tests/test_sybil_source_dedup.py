@@ -192,7 +192,7 @@ def _published_rounds():
 def test_all_published_grades_reproduce():
     """The 63 grades Swift Bot Labs checked at 08c45fe, plus OoJae's round 1798200323."""
     grades = [r for _, reveals in _published_rounds() for r in reveals]
-    assert len(grades) == 66
+    assert len(grades) >= 66
     for r in grades:
         total = compute_score(
             anti_cheat_ok=r["gates_passed"] is not False,
