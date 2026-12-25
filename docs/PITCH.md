@@ -209,21 +209,34 @@ I built the whole path and run it locally:
 
 ## 3. Market Relevance (15%)
 
-Smart-contract security review, protocol due diligence and interoperability
-work all run into the same wall: deployed bytecode is often all you have, and
-reconstructing it by hand is slow. NeurIPS 2026 SCDBench (arXiv:2605.29059, NeurIPS poster https://neurips.cc/virtual/2026/poster/139501) shows the
-single best frontier model fully decompiles only 42 of 600 contracts, so there
-is a concrete, measurable capability gap around reconstructing contracts from
-bytecode.
+**When a contract hides its source code, the people using it can't read what it does. Attackers increasingly can.**
 
-GlassBox turns that gap into a market mechanism rather than a benchmark score.
-The output I want miners to produce — compilable, readable Solidity that
-matches observed behaviour — is directly useful for audits, source recovery,
-documentation of deployed protocols, and security research. Differential
-replay keeps the grading target objective and behavioural, and the backdoor
-cap makes hidden admin paths first-class rather than an afterthought. I have
-not invented market-size, revenue or user numbers; the claim I am making is
-the specific, cited decompilation gap and the concrete grading artifact.
+Chainalysis linked at least **$36.7 million** in losses to four exploits of unverified contracts in about six months, as [reported in June 2026](https://cointelegraph.com/news/ai-powered-attackers-stole-367m-from-unverified-defi-contracts-chainalysis). The largest was Truebit, at [$26.2 million](https://www.crowdfundinsider.com/2026/06/284959-ai-is-accelerating-discovery-of-defi-and-smart-contract-attack-vectors-and-exploits-report-reveals/). Chainalysis also says better decompilers and AI are helping attackers read raw bytecode.
+
+AI isn't reliable at this yet. In [SCDBench](https://neurips.cc/virtual/2026/poster/139501), a NeurIPS 2026 study, the best single model fully decompiled only 42 of 600 contracts.
+
+Defenders need the same ability as attackers, plus one thing attackers don't: **a reason to trust the result.** An AI rebuild can compile, look clean and still be wrong. In my first live AI-miner round, one wrong word (`from` instead of `to`) let the contract owner push anyone past the wallet limit. A person skimming that code could easily miss it. GlassBox's tests caught it.
+
+So GlassBox doesn't only produce readable code. Every rebuild comes with evidence:
+
+- the readable Solidity;
+- the results of running it and the original through the same transactions;
+- a check on whether the owner's hidden powers were rebuilt, such as minting, freezing, fees and pausing;
+- the full test record, so anyone can repeat the grading.
+
+### Why I start with private, generated contracts
+
+Every contract GlassBox grades today is generated. That is deliberate, and it is also the main limit I need to move past.
+
+- **Fair:** each contract is new. The generator is public, but its secret seed isn't released until answers are in, so there is no published source to look up.
+- **Measurable:** I know exactly which rules and backdoors are inside, so I can tell when a miner misses one. With a stranger's contract, nobody has that answer sheet.
+- **Safe:** nobody's money depends on a contract made for a test.
+
+These contracts are the exam. Real contracts are the job. The exam shows which miners are good enough to trust with the job.
+
+### Why I test behaviour
+
+Matching the original byte for byte is the strongest proof when it's possible, but it can depend on the exact compiler, settings and code layout. A rebuild can do the same thing in different bytes. GlassBox pays for code that behaves the same and is readable, and uses hidden tests to look for differences. This is strong evidence, not a mathematical proof. A secret trigger on one exact value can still slip through.
 
 ## 4. Bittensor Suitability (10%)
 
@@ -277,59 +290,46 @@ artifact.
 
 ## 6. Go-To-Market (10%)
 
-GlassBox sells **decompilation and backdoor screening of deployed EVM
-bytecode** to two concrete paying buyer groups, on a per-contract pricing
-model:
+GlassBox has no paying customers yet. This is the plan.
 
-1. **Crypto wallets (transaction-simulation / pre-sign security warning
-   layers).** Wallets and wallet-adjacent signing tools need to explain what a
-   contract call will do before a user signs it, and to flag hidden admin
-   powers (freeze, fee skim, owner mint, pause/blacklist). GlassBox's output —
-   readable Solidity plus behavioural evidence from differential replay — feeds
-   those pre-sign warning layers and contract-risk labels. Pricing is
-   **per contract** through an on-demand API (submit an address or bytecode,
-   receive the reconstruction, replay evidence and backdoor screening report)
-   or a batch screening contract for a set of deployed addresses.
-2. **Smart-contract security and audit firms.** Audit shops reconstruct
-   unverified or partially verified deployed contracts during due diligence,
-   incident response and pre-audit scoping. GlassBox offers **per-contract
-   batch decompilation and backdoor screening** as an on-demand API or batch
-   job: the same artifact miners produce (compilable, readable Solidity with
-   behavioural replay evidence and an audit bundle) is the deliverable an
-   analyst can review. Pricing is per contract or per batch of contracts.
+### Who pays
 
-I am not quoting invented TAM, revenue, or price figures; the commercial model
-is per-contract on-demand API usage and per-contract batch screening for these
-two buyer groups. The subnet is the supply side that makes per-contract
-throughput cheap: miners compete to produce verified reconstructions, and
-validators pay them by score cubed. The local demo and generated-task rounds
-are the evidence that the unit of work — one contract in, one behaviourally
-checked reconstruction out — runs today.
+| | First: security and audit firms | Later: crypto wallets |
+|---|---|---|
+| **When they need it** | A client depends on a contract with no source, or an incident is under way | A user is about to sign a transaction with an unreadable contract |
+| **What they get** | Readable code and test evidence for an analyst to review | A plain warning about what the owner can do |
+| **How they pay** | Per contract, or per batch | API plan based on volume |
 
-Staged plan around that model:
+I start with audit firms because an expert reviews every result. That makes them the safest first users while the system is still learning. Wallets come later, because they need fast answers and very few mistakes.
 
-1. **Now (v0.7.1):** open-source repo with a working local grader, Bittensor
-   11 HTTP commit-reveal + weights path, procedural generated tasks, seeded
-   reproducible sequences, post-reveal audit bundles, the `glassbox demo` web
-   dashboard, and a local multi-miner simulation so judges and miners can see
-   real isolated grading immediately. Grading is name-blind since v0.6.3:
-   `// @glassbox-fn` / `// @glassbox-event` annotation comments (covered by
-   the commit hash) let a rebuild use its own names for non-standard
-   functions, public state-variable getters and events without being
-   penalised. MysteryToken is clearly labelled a
-   **self-deployed demonstration contract**. GlassBox is registered on
-   Bittensor Testnet as **NetUID 768** (block 8727229, registration tx
-   `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`);
-   the local benchmark below was still run locally, not on NetUID 768. v0.7.0–v0.7.1 also add the `--difficulty hard` tier (stripped revert strings, `--via-ir`, and randomized transfer-math rules for wallet-limit and burn bases) plus improved bytecode hint extraction.
-2. **Next:** run more live validator/miner rounds on NetUID 768 with a
-   larger cohort of miners and more contracts, and publish measured round
-   results and audit bundles from the testnet. Live FIXTURE connectivity rounds
-   (including the before/after weight proof below) and the first live
-   AI-miner round, one contract (below), have already been run on NetUID 768.
-3. **Then:** grow the contract corpus beyond the ERC-20-style fixtures
-   (proxies, assembly-heavy originals, multi-contract systems) and offer the
-   per-contract screening API/batch path to wallet teams and audit firms for
-   task sourcing and evaluation, with their feedback shaping the corpus.
+### Why a subnet and not one AI model
+
+Buyers need the best answer for each contract, not loyalty to one model. In my first live round, two AI models rebuilt the same contract and scored **0.985** and **0.400**. That is only one contract, so it doesn't rank the models. It does show why answers need to be tested and why paying for the best one makes sense. Any miner can bring a better model or tool, and the grading stays the same.
+
+### How I get from generated contracts to real ones
+
+| Stage | What happens | Move on when |
+|---|---|---|
+| **1. Now** | Generated token contracts, live on testnet as NetUID 768 (registered at block 8727229, tx `0xa9674bb005118a700b2d8dd487e43fec626d2bc21092aa51dba977e0bd499f4e`). The current release is v0.7.2, with a standard and a hard tier | Done: commit, reveal, grading and on-chain weights have all worked live |
+| **2. Outside miners (started)** | Open NetUID 768 to miners I don't control, and publish their rounds. On December 25, 2026, the first outside miner, KOL2016, a fellow hackathon participant, completed a full hard-tier round | At least 5 independent miners over 50 published rounds |
+| **3. Practice on known contracts** | Use real contracts whose source is already public, with that source kept out of the task, to measure how well the grader handles real code | Results are published, including failures |
+| **4. Pilot** | Rebuild contracts without public source that an audit firm chooses and is allowed to review. Private reports, with every untested part listed | 2 firms say the reports saved them time, and at least 1 agrees to pay |
+| **5. Mainnet** | Paid jobs alongside the private exam contracts | Pilot income and running costs are measured |
+
+The numbers in the last column are my targets, not results.
+
+Two things change with real contracts. There is no answer sheet, so reports will say what was tested instead of claiming that every backdoor was found. A rebuild can also reveal a weakness that puts people's money at risk, so pilot reports go to the client first and are not published automatically.
+
+GlassBox already has code to take a snapshot of a deployed contract at a fixed block, but I have only tested it against a local chain, and some networks will need the storage slots supplied by hand. Test plans for contracts that aren't tokens still have to be built.
+
+### How money flows
+
+1. A client pays for a contract to be rebuilt.
+2. Miners compete, and validators test every answer.
+3. The client gets the best rebuild with its test evidence.
+4. On mainnet, I plan to use part of the income to support the subnet's token. I will set that share after the pilot shows real costs.
+
+I haven't quoted a price or market size, because I haven't tested either with buyers.
 
 ## Measured 10-round LOCAL AI-miner benchmark (v0.6.3, naming-fair grading)
 
