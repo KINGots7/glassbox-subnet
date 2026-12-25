@@ -340,7 +340,10 @@ def run_simulation(
         spec.name: (grades[spec.name].breakdown.total if spec.name in grades else 0.0)
         for spec in miner_specs
     }
-    weights = normalise_scores(scores_by_name)
+    sources_by_name = {
+        hotkey_to_name[hotkey]: reveal["source"] for hotkey, reveal in accepted.items()
+    }
+    weights = normalise_scores(scores_by_name, sources=sources_by_name)
 
     rows = []
     for spec in miner_specs:

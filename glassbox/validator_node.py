@@ -405,6 +405,7 @@ class ValidatorSession:
         grades = {}
         scores_by_hotkey = {}
         audit_scores: dict[str, dict] = {}
+        sources_by_hotkey: dict[str, str] = {}
         active_seed = (
             sequence_seed if sequence_seed is not None else getattr(original, "sequence_seed", None)
         )
@@ -413,6 +414,7 @@ class ValidatorSession:
             grades[hotkey] = result
             b = result.breakdown
             scores_by_hotkey[hotkey] = b.total
+            sources_by_hotkey[hotkey] = reveal["source"]
             audit_scores[hotkey] = {
                 "score": b.total,
                 "behaviour": b.behaviour,
@@ -436,7 +438,9 @@ class ValidatorSession:
                     else {"present": False}
                 ),
             }
-        weights = normalise_scores(scores_by_hotkey)
+        # Identical (canonicalised) sources from several hotkeys are paid once,
+        # split between those hotkeys (same-source Sybil protection).
+        weights = normalise_scores(scores_by_hotkey, sources=sources_by_hotkey)
         self.manager.record_audit_scores(audit_scores)
         audit_code, audit_bundle = self.manager.audit_bundle(round_id)
         if audit_code != 200:  # pragma: no cover - defensive
