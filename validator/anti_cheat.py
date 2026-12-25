@@ -39,6 +39,51 @@ def _strip_comments(source: str) -> str:
     return source
 
 
+# Characters solc treats as a line break (they end a ``//`` comment).
+_LINE_BREAKS = "\n\r\x0b\x0c\u2028\u2029"
+
+
+def code_without_comments_and_strings(source: str) -> str:
+    """Blank out comments and string contents in one left-to-right pass.
+
+    Unlike :func:`_strip_comments`, comment markers inside strings (and quotes
+    inside comments) cannot hide code from this scanner.
+    """
+    out: list[str] = []
+    i, n = 0, len(source)
+    while i < n:
+        two = source[i : i + 2]
+        if two == "//":
+            while i < n and source[i] not in _LINE_BREAKS:
+                i += 1
+            out.append(" ")
+        elif two == "/*":
+            end = source.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+        elif source[i] in "\"'":
+            quote = source[i]
+            i += 1
+            while i < n and source[i] != quote and source[i] not in _LINE_BREAKS:
+                i += 2 if source[i] == "\\" else 1
+            i += 1
+            out.append(quote + quote)
+        else:
+            out.append(source[i])
+            i += 1
+    return "".join(out)
+
+
+def has_import(source: str) -> bool:
+    """True when the source has an ``import`` directive.
+
+    A rebuild is one self-contained file. An import could only reach files on
+    the validator's disk. ``import`` is a reserved word in Solidity, so an
+    honest contract never uses it as a name.
+    """
+    return re.search(r"\bimport\b", code_without_comments_and_strings(source)) is not None
+
+
 # Patterns applied to comment-stripped source.
 _RULES: list[tuple[str, re.Pattern[str]]] = [
     ("inline assembly", re.compile(r"\bassembly\b")),
@@ -138,6 +183,9 @@ def scan_source(source: str, ast: dict | None = None) -> AntiCheatResult:
     if ast is not None:
         ast_result = scan_ast(ast)
         violations.extend(ast_result.violations)
+
+    if has_import(source):
+        violations.append("import statement")
 
     for label, pattern in _RULES:
         if pattern.search(code):

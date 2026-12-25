@@ -206,6 +206,12 @@ def compile_source(
     contract in ``--difficulty hard``; miner rebuilds are always compiled with
     the defaults (the unchanged v0.6.3 profile).
     """
+    from .anti_cheat import has_import
+
+    if has_import(source):
+        # Refuse before forge runs, so it never opens another file on disk.
+        return CompileResult(ok=False, error="import statements are not allowed")
+
     profile = _foundry_toml(via_ir=via_ir, revert_strings=revert_strings)
     used_settings = {
         "solc_version": SOLC_VERSION,

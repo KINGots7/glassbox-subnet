@@ -852,17 +852,39 @@ class MinerRunner:
         self.deadline_buffer_seconds = float(deadline_buffer_seconds)
         self.hotkey = signer.ss58_address
 
-    def fetch_round(self) -> dict:
+    def fetch_round(
+        self,
+        *,
+        skip_round_id=None,
+        min_time_left: float | None = None,
+        poll_interval: float = 0.05,
+    ) -> dict:
+        """Fetch the active round.
+
+        With ``min_time_left`` set, wait for a round that is not
+        ``skip_round_id`` and still has that many commit seconds left. The
+        validator keeps returning a finished round until the next one starts,
+        so without this a looping miner would solve the same round again.
+        """
         deadline = time.time() + self.poll_timeout
         last = (0, {})
         while time.time() < deadline:
             status, payload = http_get_json(self.validator_url, "/round")
             last = (status, payload)
             if status == 200:
-                return payload
-            if status not in (404, 0):
+                if min_time_left is None:
+                    return payload
+                # Compare the validator's own clock values.
+                server_now = float(payload.get("now") or time.time())
+                time_left = float(payload["commit_deadline"]) - server_now
+                if payload["round_id"] != skip_round_id and time_left >= min_time_left:
+                    return dict(payload, clock_offset=time.time() - server_now)
+                last = (status, {"error": "no new round with enough time left"})
+            elif status not in (404, 0) and not (
+                min_time_left is not None and status in (502, 503, 504)
+            ):
                 break
-            time.sleep(0.05)
+            time.sleep(poll_interval)
         status, payload = last
         raise RuntimeError(f"could not fetch /round (status={status}): {payload.get('error', payload)}")
 
@@ -900,7 +922,10 @@ class MinerRunner:
                 "solver": meta,
             }
 
-        _wait_until(round_info["commit_deadline"])
+        # Deadlines are on the validator's clock. Correct for a local clock that
+        # is off by more than a second, or an early reveal would be rejected.
+        offset = float(round_info.get("clock_offset") or 0.0)
+        _wait_until(round_info["commit_deadline"] + (offset if abs(offset) > 1.0 else 0.0))
         reveal_status, reveal_resp = signed_post_json(
             self.validator_url,
             "/reveal",
@@ -980,17 +1005,29 @@ def run_miner_cli(args) -> int:
         args.validator_url,
         wallet.hotkey,
         solver,
+        poll_timeout=float(getattr(args, "round_wait_seconds", 1800.0)),
         deadline_buffer_seconds=float(
             getattr(args, "deadline_buffer_seconds", DEFAULT_DEADLINE_BUFFER_SECONDS)
         ),
     )
+    min_time_left = float(getattr(args, "min_round_seconds", 120.0))
     rounds = int(getattr(args, "rounds", 1) or 0)
     completed = 0
+    last_round_id = None
     while rounds == 0 or completed < rounds:
         try:
-            result = runner.run_round()
+            print("waiting for a new round...")
+            round_info = runner.fetch_round(
+                skip_round_id=last_round_id, min_time_left=min_time_left, poll_interval=3.0
+            )
+            last_round_id = round_info["round_id"]
+            print(f"round {last_round_id}: solving {round_info['task_id']}")
+            result = runner.run_round(round_info)
         except Exception as exc:
             print(f"miner error: {exc}")
+            if rounds == 0:
+                time.sleep(3.0)
+                continue
             return 1
         print(
             f"round {result['round_id']}: hotkey={result['hotkey']} "

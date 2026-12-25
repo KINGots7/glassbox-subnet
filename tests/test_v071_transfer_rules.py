@@ -715,8 +715,8 @@ def test_glassbox_version_prefers_in_repo_version():
     import glassbox
     from glassbox.benchmark import glassbox_version
 
-    assert glassbox.__version__ == "0.7.1"
-    assert glassbox_version() == "0.7.1"
+    assert glassbox.__version__ == "0.7.2"
+    assert glassbox_version() == "0.7.2"
     try:
         from importlib.metadata import version
 
@@ -725,7 +725,7 @@ def test_glassbox_version_prefers_in_repo_version():
         installed = None
     # A stale installed distribution (e.g. 0.6.2 in a shared venv) must never
     # shadow the in-repo __version__.
-    assert glassbox_version() == "0.7.1" or installed is None
+    assert glassbox_version() == "0.7.2" or installed is None
 
 
 class _FixtureSolver:
@@ -769,11 +769,11 @@ def test_benchmark_json_stamps_glassbox_version_071(tmp_path, monkeypatch):
         solver_factory=lambda _i: _FixtureSolver(source_box),
         announce=False,
     )
-    assert summary["glassbox_version"] == "0.7.1"
+    assert summary["glassbox_version"] == "0.7.2"
     saved = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
-    assert saved["glassbox_version"] == "0.7.1"
+    assert saved["glassbox_version"] == "0.7.2"
     round_bundle = json.loads((tmp_path / "round_01.json").read_text(encoding="utf-8"))
-    assert round_bundle["glassbox_version"] == "0.7.1"
+    assert round_bundle["glassbox_version"] == "0.7.2"
     assert saved["per_round"][0]["score"] == pytest.approx(1.0)
 
 

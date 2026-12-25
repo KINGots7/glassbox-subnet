@@ -1,3 +1,3 @@
 """GlassBox package: validator, miner, HTTP commit-reveal, simulation, web demo."""
 
-__version__ = "0.7.1"
+__version__ = "0.7.2"

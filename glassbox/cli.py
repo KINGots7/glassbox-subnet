@@ -213,6 +213,18 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     miner_run.add_argument("--rounds", type=int, default=1, help="rounds to solve (0 = forever)")
     miner_run.add_argument(
+        "--round-wait-seconds",
+        type=float,
+        default=1800.0,
+        help="how long to wait for a new round (default: 1800)",
+    )
+    miner_run.add_argument(
+        "--min-round-seconds",
+        type=float,
+        default=120.0,
+        help="skip a round with less commit time than this left (default: 120)",
+    )
+    miner_run.add_argument(
         "--deadline-buffer-seconds",
         type=float,
         default=25.0,
