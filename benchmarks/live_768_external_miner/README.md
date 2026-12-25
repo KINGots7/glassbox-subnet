@@ -25,3 +25,16 @@ The same day, a second outside miner (UID 4) completed a full hard-tier round on
 - **Score:** `0.9550` (`behaviour: 1.0`, `abi_f1: 1.0`, `readability: 0.55`, `gates_passed: true`, `backdoor_ok: true`; `0.80 + 0.10 + 0.055 = 0.9550`)
 - **On-chain weights:** committed on Bittensor Testnet NetUID `768` at 12:35:05 UTC (13:35:05 WAT), extrinsic `8738154-0006`, block hash `0x6fe0cbc200e8d21cfdb9b87e2219579c11482b838400b7a3a871a47c283c924c`, timelocked reveal round `35133664`. Because UID 4 was the only miner to finish that round, weight `1.0` demonstrates live end-to-end v0.7.2 operation rather than outscoring another miner.
 - **Unedited audit bundle:** [`round_1798200323.json`](./round_1798200323.json)
+
+## Round 1798205628 — First live head-to-head: UID 4 (OoJae) vs UID 3 (KOL2016), v0.7.3
+
+Later on December 25, 2026, both independent outside miners competed live on the exact same hard-tier contract on NetUID 768 (`v0.7.3`), splitting on-chain weights by score cubed:
+
+- **Round ID:** `1798205628`
+- **Task:** `GeneratedTask-d8171559c74b` (`--difficulty hard`, pause/blacklist backdoor)
+- **Miners:**
+  - **UID 4 — [OoJae](https://github.com/OoJae/clearance-subnet)** (`5FEkCoAJfzxGMyDxDVzert9kzJbfYoTaHj4XWrzB221aMcou`, fellow hackathon participant): score **`0.9700`** (`behaviour: 1.0`, `abi_f1: 1.0`, `readability: 0.7`, `backdoor_ok: true`, `gates_passed: true`) → `score³ = 0.912673` → **weight `0.946265` (94.6%)**
+  - **UID 3 — [KOL2016](https://github.com/KOL2016/subnet-red-team-kit)** (`5G99mTig95CCpz8CPed1zUaKDwUG3ujbt8CSQ3ZrfHfTQkVF`, fellow hackathon participant): score **`0.3728`** (`0.372837`; `behaviour: 0.382713`, `abi_f1: 0.666667`, `readability: 0.0`, `backdoor_ok: false`, `gates_passed: true`) → `score³ = 0.051827` → **weight `0.053735` (5.4%)**
+- **Commit / reveal timing:** round opened 13:55:54 UTC (14:55:54 WAT); external commits received at 13:56:03 UTC (14:56:03 WAT) and 13:57:10 UTC (14:57:10 WAT); graded at 14:02:59 UTC (15:02:59 WAT) on `v0.7.3` Railway validator (`https://glassbox-validator-production.up.railway.app`).
+- **On-chain weights:** committed on Bittensor Testnet NetUID `768` at 14:03:29 UTC (15:03:29 WAT), extrinsic `8738596-0007`, block hash `0x089b62d90a3b05e1bcf3a3444dfd86da971acf5500c90245d435b7cb18f81d0f`, timelocked reveal round `35135104` (`{3: 0.053735, 4: 0.946265}`).
+- **Unedited audit bundle:** [`round_1798205628.json`](./round_1798205628.json)

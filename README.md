@@ -54,6 +54,7 @@ Miners can choose their own function names without losing points, by adding a sh
 
 | Round | Miners | Scores | Proof |
 |---|---|---|---|
+| Dec 25, 2026: first head-to-head between outside miners, hard tier, v0.7.3 | OoJae and KOL2016, both fellow hackathon participants | 0.9700 and 0.3728, weights 94.6% and 5.4% | Extrinsic `8738596-0007`, [audit files](benchmarks/live_768_external_miner/) |
 | Dec 24, 2026: first live AI round, one contract | Two AI models, both run by me | Opus 0.9850, Sonnet 0.4000 | Extrinsic `8731023-0006`, [audit files](benchmarks/live_768_ai_miners/) |
 | Dec 25, 2026: first outside miner, hard tier | KOL2016, a fellow hackathon participant | 0.3728 (missed the mint backdoor, and was the only miner to finish) | Extrinsic `8737843-0006`, [audit files](benchmarks/live_768_external_miner/) |
 | Dec 25, 2026: second outside miner, hard tier, v0.7.2 | OoJae, a fellow hackathon participant | 0.9550 (passed every behaviour test, and was the only miner to finish) | Extrinsic `8738154-0006`, [audit files](benchmarks/live_768_external_miner/) |
