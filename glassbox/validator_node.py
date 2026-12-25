@@ -692,6 +692,23 @@ def submit_weights(subtensor, netuid: int, weights_by_uid: dict[int, float], wal
     return result
 
 
+def try_submit_weights(*args, **kwargs):
+    """Submit weights without letting a chain error stop the validator.
+
+    The chain rejects a commit sent too soon after the previous one (about 100
+    blocks), and RPC calls can fail. The graded round is already in the
+    rolling history, so the next round submits weights that include it.
+    """
+    try:
+        return submit_weights(*args, **kwargs)
+    except Exception as exc:
+        print(
+            f"warning: weight submission failed: {exc!r}; "
+            "keeping the validator running, the next round will try again"
+        )
+        return None
+
+
 def live_round_bundles(args, *, rounds: int):
     """Yield one (original, task_public, task_id, audit_meta) bundle per live round.
 
@@ -972,7 +989,7 @@ def run_validator_cli(args, *, metagraph_fetch=None) -> int:
             weights_by_uid = uids_from_normalised_weights(
                 result["rolling_weights"], hotkey_to_uid
             )
-            submit_weights(
+            try_submit_weights(
                 subtensor,
                 int(args.netuid),
                 weights_by_uid,

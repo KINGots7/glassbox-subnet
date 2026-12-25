@@ -2,7 +2,7 @@
 
 **A Bittensor subnet where miners turn unreadable smart contracts back into Solidity, and validators test whether the result can be trusted.**
 
-Live on Bittensor testnet: **NetUID 768** · Version: **v0.8.0** · [MIT License](LICENSE) · Track 1, 2026 Bittensor Global Hackathon
+Live on Bittensor testnet: **NetUID 768** · Version: **v0.8.1** · [MIT License](LICENSE) · Track 1, 2026 Bittensor Global Hackathon
 
 ## The problem
 
