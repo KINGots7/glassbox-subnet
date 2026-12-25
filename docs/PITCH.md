@@ -148,11 +148,7 @@ listing them openly.
   critical-invariant cap, better rebuilds earn nothing extra once they hit the
   cap. Moving to a multiplicative cap factor (`score × 0.40`) is planned for the
   next grading version, so published benchmark scores stay consistent for now.
-- **Known limit: weak solo finisher.** When only one miner finishes a round with
-  a low score, it still receives weight 1.0. Burning the unallocated
-  `1 - score³` remainder to the owner hotkey is planned carefully rather than
-  rushed, because withheld miner pay can lower a subnet's emission share, and a
-  validator running on the owner hotkey may have its self-weight ignored.
+- **Known limit: weak solo finisher.** When only one miner finishes a round with a low score, it still receives weight 1.0. A planned 10-round average should fix most of this, because the answer will compete with other miners' recent rounds. It will still happen when nobody else has scored recently. Burning the unpaid part is possible, but I will test its effect on the subnet's emissions first.
 
 ## 2. Technical Execution (25%)
 
