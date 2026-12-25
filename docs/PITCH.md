@@ -149,7 +149,7 @@ listing them openly.
   critical-invariant cap, better rebuilds earn nothing extra once they hit the
   cap. Moving to a multiplicative cap factor (`score × 0.40`) is planned for the
   next grading version, so published benchmark scores stay consistent for now.
-- **Known limit: weak solo finisher.** When only one miner finishes a round with a low score, it still receives weight 1.0. Since v0.8.0, a 10-round average fixes most of this, because the answer will compete with other miners' recent rounds. It will still happen when nobody else has scored recently. Burning the unpaid part is a possible next step. Swift Bot Labs measured that, since 15 December 2026, withheld miner pay no longer lowers a subnet's share of emissions. I haven't tested what a burn would do to the subnet's price.
+- **Known limit: weak solo finisher.** When only one miner finishes a round with a low score, it still receives weight 1.0. Since v0.8.0, a 10-round average fixes most of this, because the answer will compete with other miners' recent rounds. It will still happen when nobody else has scored recently. Burning the unpaid part is a possible next step. [Swift Bot Labs measured](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/emission/README.md) that, since 15 December 2026, withheld miner pay no longer lowers a subnet's share of emissions. I haven't tested what a burn would do to the subnet's price.
 
 ## 2. Technical Execution (25%)
 
