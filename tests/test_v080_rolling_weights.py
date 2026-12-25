@@ -472,7 +472,7 @@ def test_run_validator_round_empty_round_is_not_recorded():
 
 # --- j. published grades unchanged ------------------------------------------
 
-def test_all_64_published_grades_still_reproduce():
+def test_all_66_published_grades_still_reproduce():
     _published_grades_check()
 
 
