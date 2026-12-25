@@ -1,6 +1,6 @@
 """v0.8.0: rolling multi-round weights (outside audit: "only the last round counts").
 
-Weights are now avg_score**3 * avg_share over the last N completed rounds
+Weights are now mean(score * share**(1/3))**3 over the last N completed rounds
 (missed rounds count 0), so answering 1 round in 10 earns 0.001/1.001 of what
 answering all 10 earns. Single-round grading is unchanged.
 """
@@ -190,7 +190,7 @@ def test_sybil_group_with_identical_source_earns_one_honest_share(reformat):
     assert h.averages()["sybil0"]["avg_share"] == pytest.approx(0.1)
 
 
-def test_avg_share_over_answered_rounds_multiplies_avg_score_cubed():
+def test_share_is_applied_per_round_before_averaging():
     # "x" answers 4 rounds: 2 alone (share 1), 2 copied with "y" (share 1/2);
     # "y" answers only the 2 copied rounds. "z" answers all 10 alone.
     rounds, sources = [], []
@@ -208,7 +208,7 @@ def test_avg_share_over_answered_rounds_multiplies_avg_score_cubed():
     assert avg["x"]["avg_share"] == pytest.approx(0.75)
     assert avg["y"]["avg_share"] == pytest.approx(0.5)
     raw = {
-        "x": (0.9 * 4 / 10) ** 3 * 0.75,
+        "x": (0.9 * (2 + 2 * 0.5 ** (1 / 3)) / 10) ** 3,
         "y": (0.9 * 2 / 10) ** 3 * 0.5,
         "z": 0.8**3 * 1.0,
     }

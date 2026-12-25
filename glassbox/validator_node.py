@@ -966,9 +966,9 @@ def run_validator_cli(args, *, metagraph_fetch=None) -> int:
                 f"rolling weights over {result['score_window_rounds']} of the last "
                 f"{result['score_window']} completed round(s)"
             )
-            # result["rolling_weights"] is already normalised (avg_score^3 *
-            # avg_share, hotkey -> weight); map it straight to UIDs without
-            # cubing a second time.
+            # result["rolling_weights"] is already cubed and normalised
+            # (hotkey -> weight); map it straight to UIDs without cubing a
+            # second time.
             weights_by_uid = uids_from_normalised_weights(
                 result["rolling_weights"], hotkey_to_uid
             )

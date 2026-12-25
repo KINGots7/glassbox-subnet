@@ -14,8 +14,14 @@ keeps the last ``window`` COMPLETED rounds and derives weights from them:
   when the grader compiled the answer, else the
   :func:`~glassbox.weights.canonicalize_source` form; the key used is stored
   per hotkey as ``"key"`` (files written before it was added still load);
-* ``raw(hk) = avg_score(hk) ** 3 * avg_share(hk)``, normalised to sum 1.0
-  after dropping hotkeys that are no longer registered.
+* ``raw(hk) = (sum(score * share ** (1/3)) / len(window)) ** 3``, normalised to
+  sum 1.0 after dropping hotkeys that are no longer registered.
+
+The share is applied inside each round, before averaging. Multiplying the
+cubed average by ``avg_share`` instead would let an operator copy one answer
+to many hotkeys in most rounds and lift the average share with worthless
+unique answers in the rest. With this rule N hotkeys sending the same answer
+every round earn exactly one payment. ``avg_share`` is only informational.
 
 A round is only recorded when at least one hotkey scored above zero; empty
 rounds and rounds the validator did not finish are never recorded, so they
@@ -228,15 +234,17 @@ class ScoreHistory:
         return self.rounds[-self.window :]
 
     def averages(self) -> dict[str, dict[str, float]]:
-        """Per-hotkey ``avg_score``, ``avg_share`` and ``answered`` over the window."""
+        """Per-hotkey averages (``avg_paid_score`` sets the weight) over the window."""
         rounds = self.window_rounds()
         n = len(rounds)
         totals: dict[str, float] = {}
+        pay_sums: dict[str, float] = {}
         share_sums: dict[str, float] = {}
         answered: dict[str, int] = {}
         for entry in rounds:
             for hk, rec in entry["hotkeys"].items():
                 totals[hk] = totals.get(hk, 0.0) + rec["score"]
+                pay_sums[hk] = pay_sums.get(hk, 0.0) + rec["score"] * rec["share"] ** (1.0 / 3.0)
                 if rec["score"] > 0.0:
                     share_sums[hk] = share_sums.get(hk, 0.0) + rec["share"]
                     answered[hk] = answered.get(hk, 0) + 1
@@ -245,6 +253,7 @@ class ScoreHistory:
             count = answered.get(hk, 0)
             out[hk] = {
                 "avg_score": totals[hk] / n if n else 0.0,
+                "avg_paid_score": pay_sums[hk] / n if n else 0.0,
                 "avg_share": share_sums[hk] / count if count else 0.0,
                 "answered": count,
             }
@@ -261,7 +270,7 @@ class ScoreHistory:
         for hk, avg in self.averages().items():
             if registered is not None and hk not in registered:
                 continue
-            raw[hk] = emission_cube(avg["avg_score"]) * avg["avg_share"]
+            raw[hk] = emission_cube(avg["avg_paid_score"])
         total = sum(raw.values())
         if total <= 0.0:
             return {}

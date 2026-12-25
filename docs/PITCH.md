@@ -141,7 +141,7 @@ listing them openly.
 
 - **Known limit: many hotkeys.** An outside audit found that one operator could
   earn more by sending the same answer from several hotkeys. Identical answers
-  now share one payment. v0.8.0 (on a branch, pending review) groups answers by
+  now share one payment. Since v0.8.0, answers are grouped by
   their compiled bytecode, so renamed variables or other comments no longer get
   around it. Answers that compile differently (e.g. asking an AI for ten
   different rewrites) still can, so a reward redesign is still needed.
