@@ -44,9 +44,10 @@ from .protocol import (
     resolve_audit_out_path,
     save_audit_bundle,
 )
+from .score_history import ScoreHistory
 from .server import RoundServer
 from .simulation import format_sim_output, run_simulation
-from .weights import emission_cube, normalise_scores, uids_from_normalised_weights
+from .weights import answer_group_key, emission_cube, normalise_scores, uids_from_normalised_weights
 
 FIXED_SEED_FLAGS = ("seed_file", "seed", "generator_seed", "sequence_seed")
 
@@ -406,6 +407,7 @@ class ValidatorSession:
         scores_by_hotkey = {}
         audit_scores: dict[str, dict] = {}
         sources_by_hotkey: dict[str, str] = {}
+        group_keys_by_hotkey: dict[str, str | None] = {}
         active_seed = (
             sequence_seed if sequence_seed is not None else getattr(original, "sequence_seed", None)
         )
@@ -415,6 +417,11 @@ class ValidatorSession:
             b = result.breakdown
             scores_by_hotkey[hotkey] = b.total
             sources_by_hotkey[hotkey] = reveal["source"]
+            # v0.8.0: same-answer group key from the grader's own compile
+            # (creation bytecode, solc metadata removed); canonical source
+            # when the source did not compile. Never changes the score.
+            group_key = answer_group_key(reveal["source"], getattr(result, "compile", None))
+            group_keys_by_hotkey[hotkey] = group_key
             audit_scores[hotkey] = {
                 "score": b.total,
                 "behaviour": b.behaviour,
@@ -437,10 +444,17 @@ class ValidatorSession:
                     if getattr(result, "name_map", None) is not None
                     else {"present": False}
                 ),
+                # v0.8.0 (new field): key used for the same-answer split.
+                "group_key": group_key,
             }
-        # Identical (canonicalised) sources from several hotkeys are paid once,
-        # split between those hotkeys (same-source Sybil protection).
-        weights = normalise_scores(scores_by_hotkey, sources=sources_by_hotkey)
+        # The same answer from several hotkeys is paid once, split between
+        # those hotkeys (same-source Sybil protection). v0.8.0 compares the
+        # compiled creation bytecode (metadata stripped), so renamed
+        # variables / comments / contract names no longer count as new
+        # answers; uncompiled answers fall back to the canonical source.
+        weights = normalise_scores(
+            scores_by_hotkey, sources=sources_by_hotkey, keys=group_keys_by_hotkey
+        )
         self.manager.record_audit_scores(audit_scores)
         audit_code, audit_bundle = self.manager.audit_bundle(round_id)
         if audit_code != 200:  # pragma: no cover - defensive
@@ -465,6 +479,8 @@ class ValidatorSession:
             "url": self.url,
             "grades": grades,
             "scores": scores_by_hotkey,
+            "sources": sources_by_hotkey,
+            "group_keys": group_keys_by_hotkey,
             "weights": weights,
             "sequence_seed": active_seed,
             "generator_seed": getattr(original, "generator_seed", None),
@@ -492,8 +508,13 @@ def run_validator_round(
     audit_out: str | Path | None = None,
     multi_round: bool = False,
     audit_hold_seconds: float = 0.0,
+    score_history: ScoreHistory | None = None,
 ) -> dict:
-    """Serve one HTTP round on a fresh server, grade, retain audit, then stop."""
+    """Serve one HTTP round on a fresh server, grade, retain audit, then stop.
+
+    With ``score_history`` the graded round is recorded in the rolling
+    history and the result gains ``rolling_weights`` / ``score_window``.
+    """
     session = ValidatorSession(
         validator_hotkey,
         registered_hotkeys,
@@ -516,6 +537,8 @@ def run_validator_round(
             multi_round=multi_round,
             announce=True,
         )
+        if score_history is not None:
+            apply_score_history(result, score_history, registered_hotkeys)
         if audit_hold_seconds > 0:
             time.sleep(float(audit_hold_seconds))
         return result
@@ -523,20 +546,59 @@ def run_validator_round(
         session.stop()
 
 
+def apply_score_history(result: dict, history: ScoreHistory, registered_hotkeys=None) -> dict:
+    """Record a cleanly graded round and attach the rolling weights to ``result``.
+
+    Adds ``rolling_weights`` (hotkey -> weight over the last ``score_window``
+    completed rounds, deregistered hotkeys dropped), ``score_window`` and
+    ``round_recorded`` (False for empty rounds, which are never recorded).
+    Existing fields (``scores``, per-round ``weights``) are left unchanged.
+    """
+    recorded = history.record_round(
+        result["round_id"],
+        result.get("scores") or {},
+        result.get("sources"),
+        keys=result.get("group_keys"),
+    )
+    result["round_recorded"] = recorded
+    result["score_window"] = history.window
+    result["score_window_rounds"] = len(history)
+    result["rolling_weights"] = history.weights(registered_hotkeys)
+    return result
+
+
+def score_history_from_args(args, *, logger=print) -> ScoreHistory:
+    """Build the rolling score history from ``--score-window`` / ``--score-history``."""
+    window = int(getattr(args, "score_window", None) or 10)
+    path = getattr(args, "score_history", None) or None
+    history = ScoreHistory.load(path, window, logger=logger)
+    where = path if path else "memory only"
+    logger(
+        f"rolling weights: last {window} completed round(s); "
+        f"{len(history)} round(s) loaded ({where})"
+    )
+    return history
+
+
 def _render_live_table(result: dict, hotkey_to_uid: dict[str, int]) -> str:
+    rolling = result.get("rolling_weights")
     headers = ["Hotkey", "UID", "Score", "Score^3", "Weight"]
+    if rolling is not None:
+        headers.append(f"Rolling({result.get('score_window', '-')})")
     rows = []
-    for hotkey in sorted(result["scores"], key=lambda hk: hotkey_to_uid.get(hk, 1 << 30)):
-        score = result["scores"][hotkey]
-        rows.append(
-            [
-                hotkey,
-                str(hotkey_to_uid.get(hotkey, "-")),
-                f"{score:.4f}",
-                f"{emission_cube(score):.6f}",
-                f"{result['weights'].get(hotkey, 0.0):.6f}",
-            ]
-        )
+    hotkeys = set(result["scores"]) | set(rolling or {})
+    for hotkey in sorted(hotkeys, key=lambda hk: (hotkey_to_uid.get(hk, 1 << 30), hk)):
+        score = result["scores"].get(hotkey)
+        row = [
+            hotkey,
+            str(hotkey_to_uid.get(hotkey, "-")),
+            f"{score:.4f}" if score is not None else "-",
+            f"{emission_cube(score):.6f}" if score is not None else "-",
+            f"{result['weights'].get(hotkey, 0.0):.6f}",
+        ]
+        if rolling is not None:
+            row.append(f"{rolling.get(hotkey, 0.0):.6f}")
+        rows.append(row)
     widths = [max(len(headers[i]), *(len(r[i]) for r in rows)) if rows else len(headers[i]) for i in range(len(headers))]
     lines = [
         "| " + " | ".join(headers[i].ljust(widths[i]) for i in range(len(headers))) + " |",
@@ -617,7 +679,7 @@ def connect_metagraph(network: str, netuid: int, *, fetch=None):
 
 def submit_weights(subtensor, netuid: int, weights_by_uid: dict[int, float], wallet, network: str, dry_run: bool):
     if not weights_by_uid:
-        print("all scores zero (or no valid reveals): skipping weight submission")
+        print("no weights (empty rolling history, or all scores zero): skipping weight submission")
         return None
     print(f"computed weights (uid -> weight): {weights_by_uid}")
     if dry_run:
@@ -783,6 +845,14 @@ def run_validator_cli(args, *, metagraph_fetch=None) -> int:
     if args.netuid is None:
         print("error: --netuid is required for live validator mode (or use --local-sim)")
         return 2
+    try:
+        score_window = int(getattr(args, "score_window", None) or 10)
+    except (TypeError, ValueError):
+        score_window = 0
+    if score_window < 1:
+        print(f"error: --score-window must be >= 1 (got {getattr(args, 'score_window', None)!r})")
+        return 2
+    score_history = score_history_from_args(args)
     if not getattr(args, "dry_run", False) and args.netuid is None:
         return 2
 
@@ -849,19 +919,35 @@ def run_validator_cli(args, *, metagraph_fetch=None) -> int:
             print(f"sequence seed (secret until the reveal deadline): {original.sequence_seed}")
             print(f"difficulty: {getattr(original, 'difficulty', DIFFICULTY_STANDARD)}")
             round_id = int(time.time()) if completed == 0 else round_id + 1
-            result = session.serve_round(
-                original=original,
-                task_id=task_id,
-                task_public=task_public,
-                round_id=round_id,
-                commit_window=float(args.commit_window),
-                reveal_window=float(args.reveal_window),
-                audit_meta=audit_meta,
-                sequence_seed=original.sequence_seed,
-                audit_out=getattr(args, "audit_out", None),
-                multi_round=multi_round,
-                announce=True,
-            )
+            try:
+                result = session.serve_round(
+                    original=original,
+                    task_id=task_id,
+                    task_public=task_public,
+                    round_id=round_id,
+                    commit_window=float(args.commit_window),
+                    reveal_window=float(args.reveal_window),
+                    audit_meta=audit_meta,
+                    sequence_seed=original.sequence_seed,
+                    audit_out=getattr(args, "audit_out", None),
+                    multi_round=multi_round,
+                    announce=True,
+                )
+            except Exception as exc:
+                # A round the validator could not finish (grading exception,
+                # aborted round) is NOT recorded in the rolling history and
+                # no weights are submitted for it; the validator keeps going.
+                print(f"warning: round {round_id} failed and was not recorded: {exc!r}")
+                completed += 1
+                if rounds != 0 and completed >= rounds:
+                    break
+                _sleep_interruptible(interval, stop)
+                continue
+            # v0.8.0: weights come from the rolling history of the last
+            # --score-window completed rounds (empty rounds are not recorded).
+            apply_score_history(result, score_history, set(hotkey_to_uid))
+            if not result["round_recorded"]:
+                print(f"round {round_id}: no positive score; not recorded in the rolling history")
             print("")
             print(_render_live_table(result, hotkey_to_uid))
             print("")
@@ -876,10 +962,15 @@ def run_validator_cli(args, *, metagraph_fetch=None) -> int:
             if result.get("audit_out"):
                 print(f"audit bundle exported to: {result['audit_out']}")
             print(f"audit endpoint: {session.url}/round/{round_id}/audit")
-            # result["weights"] is already normalised score^3 (hotkey ->
-            # weight); map it straight to UIDs without cubing a second time.
+            print(
+                f"rolling weights over {result['score_window_rounds']} of the last "
+                f"{result['score_window']} completed round(s)"
+            )
+            # result["rolling_weights"] is already normalised (avg_score^3 *
+            # avg_share, hotkey -> weight); map it straight to UIDs without
+            # cubing a second time.
             weights_by_uid = uids_from_normalised_weights(
-                result["weights"], hotkey_to_uid
+                result["rolling_weights"], hotkey_to_uid
             )
             submit_weights(
                 subtensor,

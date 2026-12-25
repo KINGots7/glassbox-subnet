@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -29,6 +30,16 @@ from . import __version__
 from .miner import run_miner_cli
 from .simulation import format_sim_output, run_simulation
 from .validator_node import run_validator_cli
+
+
+def _env_int(name: str, default: int) -> int:
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return default
+    try:
+        return int(value)
+    except ValueError:
+        return default
 
 
 def _add_difficulty_arg(parser: argparse.ArgumentParser, *, applies_to: str) -> None:
@@ -130,6 +141,23 @@ def _add_validator_common(parser: argparse.ArgumentParser, *, default_rounds: in
         help="keep the HTTP server running after the final round until Ctrl+C / SIGTERM",
     )
     parser.add_argument("--dry-run", action="store_true", help="compute weights but do not submit")
+    parser.add_argument(
+        "--score-window",
+        type=int,
+        default=_env_int("GLASSBOX_SCORE_WINDOW", 10),
+        help=(
+            "rolling weights: average each hotkey's score over the last N completed rounds "
+            "(missed rounds count as 0; env GLASSBOX_SCORE_WINDOW, default 10)"
+        ),
+    )
+    parser.add_argument(
+        "--score-history",
+        default=os.environ.get("GLASSBOX_SCORE_HISTORY") or None,
+        help=(
+            "JSON file persisting the rolling score history across restarts "
+            "(env GLASSBOX_SCORE_HISTORY; default: in memory only)"
+        ),
+    )
     parser.add_argument(
         "--local-sim",
         action="store_true",

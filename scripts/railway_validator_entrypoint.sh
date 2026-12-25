@@ -37,8 +37,11 @@ DIFFICULTY="${GLASSBOX_DIFFICULTY:-hard}"
 COMMIT_WINDOW="${GLASSBOX_COMMIT_WINDOW:-360}"
 REVEAL_WINDOW="${GLASSBOX_REVEAL_WINDOW:-60}"
 ROUND_INTERVAL="${GLASSBOX_ROUND_INTERVAL:-900}"
+SCORE_WINDOW="${GLASSBOX_SCORE_WINDOW:-10}"
+SCORE_HISTORY="${GLASSBOX_SCORE_HISTORY:-/data/score_history.json}"
+mkdir -p "$(dirname "$SCORE_HISTORY")"
 
-echo "GlassBox validator starting: network=${NETWORK} netuid=${NETUID} host=${HOST} port=${PORT} difficulty=${DIFFICULTY} commit_window=${COMMIT_WINDOW} reveal_window=${REVEAL_WINDOW} round_interval=${ROUND_INTERVAL} audit_out=${AUDIT_OUT}"
+echo "GlassBox validator starting: network=${NETWORK} netuid=${NETUID} host=${HOST} port=${PORT} difficulty=${DIFFICULTY} commit_window=${COMMIT_WINDOW} reveal_window=${REVEAL_WINDOW} round_interval=${ROUND_INTERVAL} audit_out=${AUDIT_OUT} score_window=${SCORE_WINDOW} score_history=${SCORE_HISTORY}"
 
 exec python -m glassbox validator serve \
   --network "$NETWORK" \
@@ -53,4 +56,6 @@ exec python -m glassbox validator serve \
   --reveal-window "$REVEAL_WINDOW" \
   --round-interval "$ROUND_INTERVAL" \
   --rounds 0 \
-  --audit-out "$AUDIT_OUT"
+  --audit-out "$AUDIT_OUT" \
+  --score-window "$SCORE_WINDOW" \
+  --score-history "$SCORE_HISTORY"

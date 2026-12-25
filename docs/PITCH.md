@@ -141,9 +141,10 @@ listing them openly.
 
 - **Known limit: many hotkeys.** An outside audit found that one operator could
   earn more by sending the same answer from several hotkeys. Identical answers
-  now share one payment, but small edits still get around this. Next, I plan to
-  compare compiled code and test reward rules that don't pay extra for
-  near-identical answers.
+  now share one payment. v0.8.0 (on a branch, pending review) groups answers by
+  their compiled bytecode, so renamed variables or other comments no longer get
+  around it. Answers that compile differently (e.g. asking an AI for ten
+  different rewrites) still can, so a reward redesign is still needed.
 - **Known limit: flat cap plateau.** Under the 0.40 backdoor cap and the 0.50
   critical-invariant cap, better rebuilds earn nothing extra once they hit the
   cap. Moving to a multiplicative cap factor (`score × 0.40`) is planned for the

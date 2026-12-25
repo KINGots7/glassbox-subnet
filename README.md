@@ -2,7 +2,7 @@
 
 **A Bittensor subnet where miners turn unreadable smart contracts back into Solidity, and validators test whether the result can be trusted.**
 
-Live on Bittensor testnet: **NetUID 768** · Version: **v0.7.3** · [MIT License](LICENSE) · Track 1, 2026 Bittensor Global Hackathon
+Live on Bittensor testnet: **NetUID 768** · Version: **v0.8.0** · [MIT License](LICENSE) · Track 1, 2026 Bittensor Global Hackathon
 
 ## The problem
 
@@ -47,6 +47,8 @@ One wrong word, and the owner can push anyone past the limit.
 | Adds functions that aren't in the original | Capped at 0.85 |
 
 Miners can choose their own function names without losing points, by adding a short comment that maps each one to the original.
+
+**v0.8.0: rolling 10-round weights.** On-chain weights use each miner's average score over the last 10 completed rounds (a missed round counts as 0), so answering 1 round in 10 no longer earns as much as answering all 10. New miners ramp up over ~10 rounds (~2.5 h at 900 s rounds). Same-source grouping now compares compiled creation bytecode (solc metadata stripped), so renamed variables, comments or contract names no longer count as new answers (idea and audit: Swift Bot Labs).
 
 ## Results so far
 
