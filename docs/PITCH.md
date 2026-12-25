@@ -133,6 +133,27 @@ altered sources are rejected server-side.
 These are the measured outputs of this repository's own fixtures, not external
 claims.
 
+### Known limits (from an outside audit)
+
+An outside audit of the scoring code reproduced all published grades and
+caught every planted scoring bug, and it also found the limits below. I am
+listing them openly.
+
+- **Known limit: many hotkeys.** An outside audit found that one operator could
+  earn more by sending the same answer from several hotkeys. Identical answers
+  now share one payment, but small edits still get around this. Next, I plan to
+  compare compiled code and test reward rules that don't pay extra for
+  near-identical answers.
+- **Known limit: flat cap plateau.** Under the 0.40 backdoor cap and the 0.50
+  critical-invariant cap, better rebuilds earn nothing extra once they hit the
+  cap. Moving to a multiplicative cap factor (`score × 0.40`) is planned for the
+  next grading version, so published benchmark scores stay consistent for now.
+- **Known limit: weak solo finisher.** When only one miner finishes a round with
+  a low score, it still receives weight 1.0. Burning the unallocated
+  `1 - score³` remainder to the owner hotkey is planned carefully rather than
+  rushed, because withheld miner pay can lower a subnet's emission share, and a
+  validator running on the owner hotkey may have its self-weight ignored.
+
 ## 2. Technical Execution (25%)
 
 I built the whole path and run it locally:
