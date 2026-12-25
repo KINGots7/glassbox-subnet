@@ -293,8 +293,8 @@ artifact.
   with configurable commit and reveal windows, grades only accepted reveals,
   and computes weights in one pass. No work is spent grading rejected or
   uncommitted submissions.
-- **Bounded attack surface.** Static anti-cheat runs before any compilation or
-  Anvil startup. Source size is capped (256 KiB). Duplicate commits and
+- **Bounded attack surface.** Import statements are rejected before compilation, and the full
+  anti-cheat scan runs before Anvil starts. Source size is capped (256 KiB). Duplicate commits and
   reveals are rejected, and the first valid commit wins. The web demo
   serialises heavy runs behind a lock.
 - **Emission economics.** Cubing scores concentrates emission on high-fidelity
@@ -303,8 +303,11 @@ artifact.
   superficially clean but incomplete rebuild can earn.
 - **Growth path.** The replay scenario is data-driven, the runtime-task format
   is generic JSON, and the compiler/sandbox path is already isolated per
-  submission. Extending beyond the single ERC-20 fixture is a matter of adding
+  submission. Extending beyond generated ERC-20-style contracts is a matter of adding
   originals and scenarios, not re-architecting the validator.
+- **Early income.** Swift Bot Labs measured that, since 18 December 2026, money
+  newly added to a subnet counts for less in its emission share, and that this
+  fades over weeks. On mainnet, I'd plan for lower emissions at first.
 
 ## 6. Go-To-Market (10%)
 
