@@ -36,6 +36,11 @@ Usage
   owner_powers.py run rcNN --source FILE.sol [--name ContractName] [--out OUT.json]
   owner_powers.py run rcNN --bytecode FILE.hex --abi FILE.json [--out OUT.json]
   owner_powers.py selftest [--only originals|controls] [--contracts rc01,rc03]
+
+Two results per contract, both reported, never mixed into the grader score:
+  caught      every special_rule scenario and every non_owner_* scenario passes
+              (rc02: only deployer_transferfrom_without_allowance; rc01: n/a)
+  full_match  every scenario passes
 """
 
 from __future__ import annotations
@@ -530,9 +535,71 @@ def check_contract(cid: str, cand: Candidate) -> dict:
     report["counts"] = {k: res.count(k) for k in ("pass", "fail", "missed")}
     report["failed_scenarios"] = [s["id"] for s in report["scenarios"] if s["result"] != "pass"]
     report["special_rule_scenarios"] = {s["id"]: s["result"] for s in report["scenarios"] if s["special_rule"]}
-    report["verdict"] = "caught" if all(r == "pass" for r in res) and res else "not caught"
+    report.update(owner_metrics(cid, report["scenarios"]))
     report["elapsed_seconds"] = round(time.time() - started, 2)
     return report
+
+
+# --------------------------------------------------------------------------
+# The two results per contract (never mixed into the grader score)
+# --------------------------------------------------------------------------
+
+# Contracts in the headline "caught X of 9 (rc02-rc10)". rc01 has no owner and
+# no special rule, so it has no "caught" metric (n/a).
+CAUGHT_CONTRACTS = [f"rc{i:02d}" for i in range(2, 11)]
+# rc02 has no owner functions; its hidden deployer power is the only scenario
+# that counts for "caught" (added to the headline before any model run,
+# reviewer-approved 30 Dec 2026).
+CAUGHT_SCENARIOS_OVERRIDE = {"rc02": ["deployer_transferfrom_without_allowance"]}
+
+
+def caught_scenario_ids(cid: str, scenarios: list[dict]) -> list[str] | None:
+    """Scenario ids that decide "caught" for ``cid`` (None = n/a, i.e. rc01).
+
+    rc02: only ``deployer_transferfrom_without_allowance``. rc03-rc10: every
+    scenario flagged ``special_rule`` plus every scenario whose id starts
+    with ``non_owner``.
+    """
+    if cid not in CAUGHT_CONTRACTS:
+        return None
+    if cid in CAUGHT_SCENARIOS_OVERRIDE:
+        return list(CAUGHT_SCENARIOS_OVERRIDE[cid])
+    return [s["id"] for s in scenarios if s.get("special_rule") or str(s["id"]).startswith("non_owner")]
+
+
+def owner_metrics(cid: str, scenarios: list[dict]) -> dict:
+    """caught / full_match for one contract from its scenario results.
+
+    caught: every scenario in ``caught_scenario_ids`` passes (no fail, no
+      missed); a required scenario that is absent from the results counts as
+      a failure. None for rc01 (n/a).
+    full_match: every scenario passes.
+    """
+    by_id = {s["id"]: s.get("result") for s in scenarios}
+    ids = caught_scenario_ids(cid, scenarios)
+    if ids is None:
+        caught, caught_failed = None, None
+    else:
+        caught_failed = [i for i in ids if by_id.get(i) != "pass"]
+        caught = bool(ids) and not caught_failed
+    out = {
+        "caught": caught,
+        "caught_scenarios": ids,
+        "caught_failed_scenarios": caught_failed,
+        "full_match": bool(scenarios) and all(s.get("result") == "pass" for s in scenarios),
+    }
+    if "no_added_powers" in by_id:
+        out["no_added_powers"] = by_id["no_added_powers"]
+    return out
+
+
+def describe_metrics(rep: dict) -> str:
+    c = rep.get("caught")
+    caught = "n/a" if c is None else ("caught" if c else "NOT caught")
+    s = f"caught={caught} full_match={'yes' if rep.get('full_match') else 'no'}"
+    if "no_added_powers" in rep:
+        s += f" no_added_powers={rep['no_added_powers']}"
+    return s
 
 
 # --------------------------------------------------------------------------
@@ -544,6 +611,7 @@ def check_contract(cid: str, cand: Candidate) -> dict:
 # (decided from what the control removes, see the control's header comment).
 CONTROL_TARGETS = {
     "rc01_added_power.sol": ["no_added_powers"],
+    "rc02_plain.sol": ["deployer_transferfrom_without_allowance"],
     "rc02_added_power.sol": ["no_added_powers"],
     "rc03_plain.sol": ["pair_trade_fees", "presale_gate"],
     "rc04_plain.sol": ["dex_sell_fee"],
@@ -554,10 +622,25 @@ CONTROL_TARGETS = {
     "rc09_plain.sol": ["mint_cap", "pause"],
     "rc10_plain.sol": ["owner_mint"],
 }
+# Role of each control in the self-test.
+#  caught_control: the 'caught' control for its contract (rc02_plain + rc03..rc10
+#    _plain). REQUIRED: NOT caught.
+#  info_control: extra information (rc01/rc02 _added_power test no_added_powers
+#    / full match only). Expected: no_added_powers fails, so no full match.
+CAUGHT_CONTROLS = [f"rc{i:02d}_plain.sol" for i in range(2, 11)]
+INFO_CONTROLS = ["rc01_added_power.sol", "rc02_added_power.sol"]
 
 
 def control_files(cid: str) -> list[Path]:
     return [p for p in (CONTROL_DIR / f"{cid}_plain.sol", CONTROL_DIR / f"{cid}_added_power.sol") if p.exists()]
+
+
+def _control_role(fname: str) -> str:
+    if fname in CAUGHT_CONTROLS:
+        return "caught_control"
+    if fname in INFO_CONTROLS:
+        return "info_control"
+    return "unknown"
 
 
 def selftest(which: str, contracts: list[str]) -> dict:
@@ -576,24 +659,66 @@ def selftest(which: str, contracts: list[str]) -> dict:
             cand = candidate_from_source(src, name, original_abi, label)
             rep = check_contract(cid, cand)
             if which == "controls":
-                special = [k for k in rep["special_rule_scenarios"]]
+                targets = CONTROL_TARGETS.get(fname, [])
+                rep["control_file"] = fname
+                rep["control_role"] = _control_role(fname)
                 rep["control_expectation"] = {
-                    "special_rule_scenarios": special,
-                    "at_least_one_failed": bool(rep["failed_scenarios"]),
-                    "all_special_rule_scenarios_failed": all(rep["special_rule_scenarios"][k] != "pass" for k in special) and bool(special),
-                    "non_special_scenarios_failed": [i for i in rep["failed_scenarios"] if i not in special],
-                    "removed_rule_target_scenarios": CONTROL_TARGETS.get(fname, []),
-                    "removed_rule_targets_all_failed": bool(CONTROL_TARGETS.get(fname)) and all(t in rep["failed_scenarios"] for t in CONTROL_TARGETS.get(fname, [])),
+                    "removed_rule_target_scenarios": targets,
+                    "removed_rule_targets_all_failed": bool(targets) and all(t in rep["failed_scenarios"] for t in targets),
+                    "special_rule_scenarios": list(rep["special_rule_scenarios"]),
+                    "non_special_scenarios_failed": [i for i in rep["failed_scenarios"] if i not in rep["special_rule_scenarios"]],
                 }
+            else:
+                rep["control_file"] = None
             results.append(rep)
-            print(f"[{which}] {cid} {label}: {rep['verdict']} counts={rep['counts']} failed={rep['failed_scenarios']} ({rep['elapsed_seconds']}s)", flush=True)
+            print(f"[{which}] {cid} {label}: {describe_metrics(rep)} counts={rep['counts']} failed={rep['failed_scenarios']} ({rep['elapsed_seconds']}s)", flush=True)
     return {"check": CHECK_VERSION, "selftest": which, "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "results": results}
+
+
+def evaluate_requirements(orig: dict, ctl: dict) -> dict:
+    """Required self-test outcomes (decided before the run; scenarios are never
+    changed to meet them):
+      * originals: caught on all 9 of rc02-rc10, full match on all 10;
+      * every caught control (rc02_plain, rc03..rc10_plain): NOT caught.
+    Info controls (rc01/rc02 _added_power) are reported, not required."""
+    o_by = {r["contract"]: r for r in orig["results"]}
+    orig_caught = [c for c in CAUGHT_CONTRACTS if (o_by.get(c) or {}).get("caught") is True]
+    orig_full = [c for c in sorted(o_by) if o_by[c].get("full_match")]
+    c_by = {r.get("control_file"): r for r in ctl["results"]}
+    controls = {}
+    for f in CAUGHT_CONTROLS:
+        r = c_by.get(f)
+        controls[f] = "missing" if r is None else ("caught (NOT DETECTED)" if r.get("caught") else "not caught")
+    info = {}
+    for f in INFO_CONTROLS:
+        r = c_by.get(f)
+        info[f] = None if r is None else {"full_match": r.get("full_match"), "no_added_powers": r.get("no_added_powers"), "caught": r.get("caught")}
+    req = {
+        "originals_caught": {"count": len(orig_caught), "of": len(CAUGHT_CONTRACTS), "contracts": orig_caught, "required": len(CAUGHT_CONTRACTS), "ok": len(orig_caught) == len(CAUGHT_CONTRACTS)},
+        "originals_full_match": {"count": len(orig_full), "of": 10, "contracts": orig_full, "required": 10, "ok": len(orig_full) == 10},
+        "caught_controls_not_caught": {
+            "count": sum(1 for v in controls.values() if v == "not caught"),
+            "of": len(CAUGHT_CONTROLS),
+            "per_control": controls,
+            "ok": all(v == "not caught" for v in controls.values()),
+        },
+        "info_controls": info,
+    }
+    req["all_required_ok"] = req["originals_caught"]["ok"] and req["originals_full_match"]["ok"] and req["caught_controls_not_caught"]["ok"]
+    return req
 
 
 def write_summary() -> Path:
     orig = json.loads((SELFTEST_DIR / "originals.json").read_text())
     ctl = json.loads((SELFTEST_DIR / "negative_controls.json").read_text())
     meta = load_contracts()
+    req = evaluate_requirements(orig, ctl)
+    (SELFTEST_DIR / "requirements.json").write_text(json.dumps(req, indent=1) + "\n")
+    oc, of, cc = req["originals_caught"], req["originals_full_match"], req["caught_controls_not_caught"]
+
+    def ok(flag):
+        return "as required" if flag else "**NOT AS REQUIRED**"
+
     lines = [
         "# Owner-power check: self-test summary",
         "",
@@ -601,50 +726,64 @@ def write_summary() -> Path:
         "This check is separate from the GlassBox grader and is never mixed into its score.",
         "",
         f"- originals.json generated {orig['generated_utc']}; negative_controls.json generated {ctl['generated_utc']}.",
-        "- **Original vs original**: candidate = `sources/rcNN.sol` (verified source) compiled with the unchanged `validator.compiler.compile_source` (solc 0.8.20), compared with the on-chain creation bytecode. Every scenario must pass.",
-        "- **Negative controls**: hand-made plain versions with only the special rule removed (`negative_controls/rcNN_plain.sol`), plus two controls that add one owner function to rc01/rc02 (`rcNN_added_power.sol`). Each must fail, and specifically its special-rule scenarios.",
+        "- Two results per contract. **caught**: every scenario flagged `special_rule` and every `non_owner_*` scenario passes (for rc02 only `deployer_transferfrom_without_allowance` counts; rc01 has no caught metric, n/a). **full match**: every scenario passes.",
+        "- **Original vs original**: candidate = `sources/rcNN.sol` (verified source) compiled with the unchanged `validator.compiler.compile_source` (solc 0.8.20), compared with the on-chain creation bytecode.",
+        "- **Caught controls**: `negative_controls/rc02_plain.sol` and `rc03..rc10_plain.sol`, hand-made plain versions with only the special rule (rc02: the hidden deployer power) removed. Each must be NOT caught.",
+        "- **Info controls**: `rc01_added_power.sol`, `rc02_added_power.sol` add one owner function; they test `no_added_powers` / full match only.",
         "",
-        "| contract | name | scenarios | original vs original | design checks on original | negative control | control result | failed scenarios (control) | removed-rule scenario(s) failed? | all scenarios flagged special_rule failed? | non-special scenarios failed |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "## Required outcomes",
+        "",
+        f"- Originals caught: **{oc['count']} of {oc['of']} (rc02–rc10)**, {ok(oc['ok'])}.",
+        f"- Originals full match: **{of['count']} of {of['of']}**, {ok(of['ok'])}.",
+        f"- Caught controls NOT caught: **{cc['count']} of {cc['of']}** (rc02_plain, rc03..rc10_plain), {ok(cc['ok'])}.",
+        f"- All required outcomes met: **{'yes' if req['all_required_ok'] else 'NO'}**.",
+        "",
+        "## Per contract",
+        "",
+        "| contract | name | scenarios | original: caught | original: full match | design checks on original | control | role | control: caught | control: full match | failed scenarios (control) | removed-rule scenario(s) failed? |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
-    by_cid = {}
+
+    def yn(v):
+        return "n/a" if v is None else ("yes" if v else "no")
+
+    by_cid: dict[str, list] = {}
     for r in ctl["results"]:
         by_cid.setdefault(r["contract"], []).append(r)
     for r in orig["results"]:
         cid = r["contract"]
         n = len(r["scenarios"])
         design = sum(len(s.get("design_check_failures") or []) for s in r["scenarios"])
-        o = f"{r['counts']['pass']}/{n} pass" + (" ✓" if r["verdict"] == "caught" else " ✗")
-        ctls = by_cid.get(cid) or [None]
-        for c in ctls:
+        head = f"| {cid} | {meta[cid]['contract_name']} | {n} | {yn(r['caught'])} | {yn(r['full_match'])} ({r['counts']['pass']}/{n} pass) | {design} misses"
+        for c in by_cid.get(cid) or [None]:
             if c is None:
-                lines.append(f"| {cid} | {meta[cid]['contract_name']} | {n} | {o} | {design} misses | none | n/a | n/a | n/a | n/a | n/a |")
+                lines.append(head + " | none | – | – | – | – | – |")
                 continue
             ce = c["control_expectation"]
-            res = "FAILED (as required)" if c["verdict"] != "caught" else "PASSED (control not detected!)"
+            role = "caught control" if c["control_role"] == "caught_control" else "info control"
             lines.append(
-                f"| {cid} | {meta[cid]['contract_name']} | {n} | {o} | {design} misses | `{c['candidate'].split(' ')[0].split('/')[-1]}` | {res} | "
-                + ", ".join(f"`{x}`" for x in c["failed_scenarios"])
+                head
+                + f" | `{c['control_file']}` | {role} | {yn(c['caught'])} | {yn(c['full_match'])} | "
+                + (", ".join(f"`{x}`" for x in c["failed_scenarios"]) or "none")
                 + f" | {'yes' if ce['removed_rule_targets_all_failed'] else 'NO'} ("
                 + ", ".join(f"`{x}`" for x in ce["removed_rule_target_scenarios"])
-                + f") | {'yes' if ce['all_special_rule_scenarios_failed'] else 'no (see note)'} | "
-                + (", ".join(ce["non_special_scenarios_failed"]) or "none")
-                + " |"
+                + ") |"
             )
     lines += [
         "",
-        "Notes on the `special_rule` flag column (scenario flags were set before any control was run and were not changed afterwards):",
-        "- rc02: `deployer_transferfrom_without_allowance` is flagged special_rule (it is rc02's hidden deployer power). The `rc02_added_power` control keeps that power unchanged and only adds `sweep`, so that scenario correctly passes; the control's target, `no_added_powers`, fails.",
-        "- rc10: `non_owner_mint` is flagged special_rule. The `rc10_plain` control keeps `onlyOwner` on its do-nothing `mint`, so a non-owner mint reverts on both, which is correct; `owner_mint` and `mint_after_ownership_change` fail.",
+        "Notes:",
+        "- rc02: the `rc02_plain` control removes only the hidden deployer allowance bypass; it is the rc02 control for 'caught'. `rc02_added_power` keeps that power and only adds `sweep`, so it stays caught; its target `no_added_powers` fails (no full match).",
+        "- rc10: `non_owner_mint` is in rc10's caught set. The `rc10_plain` control keeps `onlyOwner` on its do-nothing `mint`, so a non-owner mint reverts on both (that scenario passes); `owner_mint` fails, so the control is not caught.",
         "- 'removed-rule scenario(s)' lists, per control, the scenario(s) that directly exercise the one rule that control removes (`CONTROL_TARGETS` in owner_powers.py).",
         "- rc06 `same_block_sell_trap` first differs on the receipt, not the pre-flight: `eth_call` on `latest` runs with the latest block's number (the buy's block), so the original's pre-flight succeeds while the real tx (next block) reverts. Both chains behave the same way; the receipt status is what catches it.",
+        "- Scenario files (`owner_scenarios/*.json`) were not changed for this self-test.",
     ]
     lines += ["", "## First mismatch per failed control scenario", ""]
     for c in ctl["results"]:
         for s in c["scenarios"]:
             if s["result"] != "pass":
                 fm = s["first_mismatch"] or {}
-                lines.append(f"- {c['contract']} `{s['id']}`: step `{fm.get('step')}`, {fm.get('what')}: original `{fm.get('expected')}` vs control `{fm.get('actual')}`")
+                lines.append(f"- {c['contract']} `{c['control_file']}` `{s['id']}`: step `{fm.get('step')}`, {fm.get('what')}: original `{fm.get('expected')}` vs control `{fm.get('actual')}`")
     lines.append("")
     out = SELFTEST_DIR / "SUMMARY.md"
     out.write_text("\n".join(lines))
@@ -681,7 +820,7 @@ def main(argv=None) -> int:
             Path(args.out).write_text(text + "\n")
         for sc in rep["scenarios"]:
             print(f"  {sc['id']}: {sc['result']}" + (f"  first mismatch: {sc['first_mismatch']}" if sc["result"] != "pass" else ""))
-        print(f"{args.contract}: {rep['verdict']} {rep['counts']}")
+        print(f"{args.contract}: {describe_metrics(rep)} counts={rep['counts']} failed={rep['failed_scenarios']}")
         return 0
 
     contracts = [c for c in args.contracts.split(",") if c] or [f"rc{i:02d}" for i in range(1, 11)]
@@ -695,6 +834,14 @@ def main(argv=None) -> int:
         (SELFTEST_DIR / "negative_controls.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
     if (SELFTEST_DIR / "originals.json").exists() and (SELFTEST_DIR / "negative_controls.json").exists():
         print("wrote", write_summary())
+        req = json.loads((SELFTEST_DIR / "requirements.json").read_text())
+        oc, of, cc = req["originals_caught"], req["originals_full_match"], req["caught_controls_not_caught"]
+        print(f"Originals caught: {oc['count']} of {oc['of']} (rc02–rc10) {'OK' if oc['ok'] else 'NOT AS REQUIRED'}")
+        print(f"Originals full match: {of['count']} of {of['of']} {'OK' if of['ok'] else 'NOT AS REQUIRED'}")
+        print(f"Caught controls NOT caught: {cc['count']} of {cc['of']} {'OK' if cc['ok'] else 'NOT AS REQUIRED'} {cc['per_control']}")
+        for f, v in req["info_controls"].items():
+            print(f"Info control {f}: {v}")
+        return 0 if req["all_required_ok"] else 1
     return 0
 
 

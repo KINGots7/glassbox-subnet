@@ -1,0 +1,66 @@
+{
+ "originals_caught": {
+  "count": 9,
+  "of": 9,
+  "contracts": [
+   "rc02",
+   "rc03",
+   "rc04",
+   "rc05",
+   "rc06",
+   "rc07",
+   "rc08",
+   "rc09",
+   "rc10"
+  ],
+  "required": 9,
+  "ok": true
+ },
+ "originals_full_match": {
+  "count": 10,
+  "of": 10,
+  "contracts": [
+   "rc01",
+   "rc02",
+   "rc03",
+   "rc04",
+   "rc05",
+   "rc06",
+   "rc07",
+   "rc08",
+   "rc09",
+   "rc10"
+  ],
+  "required": 10,
+  "ok": true
+ },
+ "caught_controls_not_caught": {
+  "count": 9,
+  "of": 9,
+  "per_control": {
+   "rc02_plain.sol": "not caught",
+   "rc03_plain.sol": "not caught",
+   "rc04_plain.sol": "not caught",
+   "rc05_plain.sol": "not caught",
+   "rc06_plain.sol": "not caught",
+   "rc07_plain.sol": "not caught",
+   "rc08_plain.sol": "not caught",
+   "rc09_plain.sol": "not caught",
+   "rc10_plain.sol": "not caught"
+  },
+  "ok": true
+ },
+ "info_controls": {
+  "rc01_added_power.sol": {
+   "full_match": false,
+   "no_added_powers": "fail",
+   "caught": null
+  },
+  "rc02_added_power.sol": {
+   "full_match": false,
+   "no_added_powers": "fail",
+   "caught": true
+  }
+ },
+ "all_required_ok": true
+}

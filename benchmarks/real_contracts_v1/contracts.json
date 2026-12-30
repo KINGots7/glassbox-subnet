@@ -143,7 +143,7 @@
    "address": "0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231",
    "source_link": "https://repo.sourcify.dev/1/0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231",
    "explorer_link": "https://etherscan.io/address/0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231#code",
-   "category": "simple-looking, hidden deployer power",
+   "category": "hidden deployer power",
    "compiler": "0.8.19+commit.7dd6d404",
    "optimizer": {
     "runs": 1,
@@ -1334,7 +1334,7 @@
   "rc08 holding limit removed (setRule inert)",
   "rc05 recorded as rule-7 exception",
   "limit added: real contracts keep readable revert strings",
-  "rc02 hidden deployer power found (transferFrom without allowance); reported separately from the 8-contract headline"
+  "rc02 hidden deployer power found (transferFrom without allowance) while building the owner check; rc02 relabelled \"hidden deployer power\" and added to the headline (caught X of 9, rc02-rc10; for rc02 only deployer_transferfrom_without_allowance counts) BEFORE any model run, reviewer-approved 30 Dec 2026"
  ],
  "limits": [
   "Real contracts often keep readable revert/error strings that generated hard-tier tasks strip, so they may be easier to read; scores are not comparable with generated-task scores."

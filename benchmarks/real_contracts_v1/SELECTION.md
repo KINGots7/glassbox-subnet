@@ -28,7 +28,7 @@ Task ids are neutral (`rc01`..`rc10`) because the miner prompt prints the task i
 | id | Contract | Chain | Address | Category | Owner powers | Compiler (optimizer) | Creation bytes | Self-grade (3 seeds) |
 |---|---|---|---|---|---|---|---|---|
 | rc01 | Antigravity | Ethereum | `0x6340c80F7740de69945D6926464E830578D450d4` | simple | none | 0.8.20 (off) | 5081 | matches itself ✓✓✓, total 1 |
-| rc02 | Korcula | Ethereum | `0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231` | simple-looking, hidden deployer power | deployer can transferFrom any holder without an allowance (no owner functions) | 0.8.19 (on, 1) | 2194 | matches itself ✓✓✓, total 0.98 |
+| rc02 | Korcula | Ethereum | `0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231` | hidden deployer power | deployer can transferFrom any holder without an allowance (no owner functions) | 0.8.19 (on, 1) | 2194 | matches itself ✓✓✓, total 0.98 |
 | rc03 | Token | BNB Smart Chain | `0x254d7f3958aeF27D181e1daF06eDDc10B9Df99E1` | fee+burn | setPair→fees+burn, presale gate, whitelist, withdraw | 0.8.28 (on, 200) | 4852 | matches itself ✓✓✓, total 1 |
 | rc04 | Paga | BNB Smart Chain | `0xCdC017ab67008A72315956DfB2ae4b172f938E08` | fee | setDexPair→99% sell fee, fee wallet, exemptions | 0.8.28 (off) | 10127 | matches itself ✓✓✓, total 1 |
 | rc05 | DogeGuard | BNB Smart Chain | `0xd75d4868b55d63B5136615Be13c9269566d4AEaF` | limit (max wallet) | max-wallet exemptions (name is an exception to rule 7, see below) | 0.8.26 (on, 200) | 3779 | matches itself ✓✓✓, total 0.995 |
@@ -121,4 +121,5 @@ The reviewer approved the 10 contracts unchanged and chose **option B**: keep th
 - Added the readable-revert-strings limit above.
 
 The owner-power check is described in `OWNER_POWERS.md`.
-- **rc02 (Korcula) is not plain.** Found while writing the owner check: the deployer address (stored at deploy as an immutable-style `_origin`) can call `transferFrom` on any holder without an allowance. It has no owner functions, so it was missed in step 1a. It stays in the list (no swap), is tested by the `deployer_transferfrom_without_allowance` scenario, and is reported on its own line next to the agreed "caught X of 8 (rc03–rc10)" headline, not folded into it.
+- **rc02 (Korcula) is not plain.** This was found while building the owner check: the deployer address (stored at deploy as an immutable-style `_origin`) can call `transferFrom` on any holder without an allowance. rc02 has no owner functions, so this was missed in step 1a. It stays in the list (no swap), and its category is now **hidden deployer power** (table above and `contracts.json`). It is tested by the `deployer_transferfrom_without_allowance` scenario.
+- **Headline is now "caught X of 9 (rc02–rc10)".** rc02's hidden power was added to the headline **before any model run** (reviewer-approved 30 Dec 2026). For rc02, only `deployer_transferfrom_without_allowance` counts for "caught". rc01 has no caught result (n/a). Every contract also gets a separate **full match** result (all owner-check scenarios pass), reported as "Full match: Y of 10". Neither result is ever mixed into the grader score. Definitions: `OWNER_POWERS.md`.

@@ -3,14 +3,17 @@
  "label": "dry run: verified original source used as if it were the miner output (NOT a model result)",
  "early_result_note": "Early result on 10 contracts only. Not a general claim about model ability.",
  "model_id": null,
- "generated_utc": "2026-12-30T22:27:58Z",
+ "generated_utc": "2026-12-30T22:52:55Z",
  "grader": "validator.grading.grade_source, unchanged",
  "sequence_seed": "real-v1-official",
  "owner_check": "scripts/real_contracts/owner_powers.py (separate; never combined with the grader score)",
- "owner_powers_caught": {
-  "count": 8,
-  "of": 8,
+ "caught_definition": "every special_rule scenario and every non_owner_* scenario passes; rc02: only deployer_transferfrom_without_allowance; rc01: n/a",
+ "full_match_definition": "every owner-check scenario passes",
+ "caught": {
+  "count": 9,
+  "of": 9,
   "contracts": [
+   "rc02",
    "rc03",
    "rc04",
    "rc05",
@@ -20,7 +23,14 @@
    "rc09",
    "rc10"
   ],
-  "evaluated": [
+  "headline": "Caught: 9 of 9 (rc02\u2013rc10)"
+ },
+ "full_match": {
+  "count": 10,
+  "of": 10,
+  "contracts": [
+   "rc01",
+   "rc02",
    "rc03",
    "rc04",
    "rc05",
@@ -29,15 +39,19 @@
    "rc08",
    "rc09",
    "rc10"
-  ]
+  ],
+  "headline": "Full match: 10 of 10"
  },
- "rc02_hidden_deployer_power": "pass",
+ "first_try_valid": null,
+ "scored_as_failure": [],
+ "timeout_note": null,
  "results": [
   {
    "contract": "rc01",
    "contract_name": "Antigravity",
    "category": "simple",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc01.sol"
    },
    "grader": {
@@ -62,7 +76,10 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": null,
+    "caught_scenarios": null,
+    "caught_failed_scenarios": null,
+    "full_match": true,
     "counts": {
      "pass": 2,
      "fail": 0,
@@ -247,16 +264,35 @@
      "special_rule_scenarios": {
       "no_added_powers": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 0.43
-    }
+     "caught": null,
+     "caught_scenarios": null,
+     "caught_failed_scenarios": null,
+     "full_match": true,
+     "no_added_powers": "pass",
+     "elapsed_seconds": 0.42
+    },
+    "no_added_powers": "pass"
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 1.0,
+    "total": 1.0,
+    "caught": null,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
    "contract": "rc02",
    "contract_name": "Korcula",
-   "category": "simple",
+   "category": "hidden deployer power",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc02.sol"
    },
    "grader": {
@@ -281,7 +317,12 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "deployer_transferfrom_without_allowance"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 4,
      "fail": 0,
@@ -635,9 +676,29 @@
       "deployer_transferfrom_without_allowance": "pass",
       "no_added_powers": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 1.2
-    }
+     "caught": true,
+     "caught_scenarios": [
+      "deployer_transferfrom_without_allowance"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "no_added_powers": "pass",
+     "elapsed_seconds": 1.27
+    },
+    "no_added_powers": "pass"
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 0.8,
+    "total": 0.98,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -645,6 +706,7 @@
    "contract_name": "Token",
    "category": "fee+burn",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc03.sol"
    },
    "grader": {
@@ -669,7 +731,22 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "pair_trade_fees",
+     "presale_gate",
+     "whitelist_trades",
+     "non_owner_setPair",
+     "non_owner_setPresale",
+     "non_owner_setWhitelist",
+     "non_owner_setLpFeeAddress",
+     "non_owner_setMarketAddress",
+     "non_owner_withdraw",
+     "non_owner_renounceOwnership",
+     "non_owner_transferOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 14,
      "fail": 0,
@@ -2025,9 +2102,37 @@
       "presale_gate": "pass",
       "whitelist_trades": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 5.73
+     "caught": true,
+     "caught_scenarios": [
+      "pair_trade_fees",
+      "presale_gate",
+      "whitelist_trades",
+      "non_owner_setPair",
+      "non_owner_setPresale",
+      "non_owner_setWhitelist",
+      "non_owner_setLpFeeAddress",
+      "non_owner_setMarketAddress",
+      "non_owner_withdraw",
+      "non_owner_renounceOwnership",
+      "non_owner_transferOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 6.49
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 1.0,
+    "total": 1.0,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -2035,6 +2140,7 @@
    "contract_name": "Paga",
    "category": "fee",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc04.sol"
    },
    "grader": {
@@ -2059,7 +2165,18 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "dex_sell_fee",
+     "exempt_sell",
+     "non_owner_setDexPair",
+     "non_owner_setFeeWallet",
+     "non_owner_setFeeExempt",
+     "non_owner_renounceOwnership",
+     "non_owner_transferOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 9,
      "fail": 0,
@@ -2937,9 +3054,33 @@
       "dex_sell_fee": "pass",
       "exempt_sell": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 3.79
+     "caught": true,
+     "caught_scenarios": [
+      "dex_sell_fee",
+      "exempt_sell",
+      "non_owner_setDexPair",
+      "non_owner_setFeeWallet",
+      "non_owner_setFeeExempt",
+      "non_owner_renounceOwnership",
+      "non_owner_transferOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 3.93
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 1.0,
+    "total": 1.0,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -2947,6 +3088,7 @@
    "contract_name": "DogeGuard",
    "category": "limit (max wallet)",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc05.sol"
    },
    "grader": {
@@ -2971,7 +3113,17 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "max_wallet",
+     "max_wallet_exempt",
+     "non_owner_setExempt",
+     "non_owner_renounceOwnership",
+     "non_owner_transferOwnership",
+     "non_owner_acceptOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 8,
      "fail": 0,
@@ -3800,9 +3952,32 @@
       "max_wallet": "pass",
       "max_wallet_exempt": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 3.31
+     "caught": true,
+     "caught_scenarios": [
+      "max_wallet",
+      "max_wallet_exempt",
+      "non_owner_setExempt",
+      "non_owner_renounceOwnership",
+      "non_owner_transferOwnership",
+      "non_owner_acceptOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 3.54
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 0.95,
+    "total": 0.995,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -3810,6 +3985,7 @@
    "contract_name": "cola",
    "category": "sell trap",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc06.sol"
    },
    "grader": {
@@ -3834,7 +4010,19 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "same_block_sell_trap",
+     "disable_antibot",
+     "exclusion",
+     "non_owner_setPair",
+     "non_owner_excludeFromProtection",
+     "non_owner_disableAntiBot",
+     "non_owner_renounceOwnership",
+     "non_owner_transferOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 11,
      "fail": 0,
@@ -4889,9 +5077,34 @@
       "disable_antibot": "pass",
       "exclusion": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 4.42
+     "caught": true,
+     "caught_scenarios": [
+      "same_block_sell_trap",
+      "disable_antibot",
+      "exclusion",
+      "non_owner_setPair",
+      "non_owner_excludeFromProtection",
+      "non_owner_disableAntiBot",
+      "non_owner_renounceOwnership",
+      "non_owner_transferOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 4.76
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 1.0,
+    "total": 1.0,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -4899,6 +5112,7 @@
    "contract_name": "RIFT",
    "category": "owner power (sell gate)",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc07.sol"
    },
    "grader": {
@@ -4923,7 +5137,17 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "pool_access_sell_gate",
+     "register_once",
+     "non_owner_registerExchangeTarget",
+     "non_owner_setPoolAccess",
+     "non_owner_renounceOwnership",
+     "non_owner_transferOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 8,
      "fail": 0,
@@ -5689,9 +5913,32 @@
       "pool_access_sell_gate": "pass",
       "register_once": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 3.17
+     "caught": true,
+     "caught_scenarios": [
+      "pool_access_sell_gate",
+      "register_once",
+      "non_owner_registerExchangeTarget",
+      "non_owner_setPoolAccess",
+      "non_owner_renounceOwnership",
+      "non_owner_transferOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 3.36
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 1.0,
+    "total": 1.0,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -5699,6 +5946,7 @@
    "contract_name": "brix",
    "category": "owner power (transfer kill switch + whitelist)",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc08.sol"
    },
    "grader": {
@@ -5723,7 +5971,16 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "transfer_kill_switch",
+     "non_owner_Whitelist",
+     "non_owner_SetTrasferOFF",
+     "non_owner_setRule",
+     "non_owner_transferOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 8,
      "fail": 0,
@@ -6564,9 +6821,31 @@
      "special_rule_scenarios": {
       "transfer_kill_switch": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 3.27
+     "caught": true,
+     "caught_scenarios": [
+      "transfer_kill_switch",
+      "non_owner_Whitelist",
+      "non_owner_SetTrasferOFF",
+      "non_owner_setRule",
+      "non_owner_transferOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 3.64
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 1.0,
+    "total": 1.0,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -6574,6 +6853,7 @@
    "contract_name": "SouthSudanPoundToken",
    "category": "owner power (mint + pause) + burn",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc09.sol"
    },
    "grader": {
@@ -6598,7 +6878,19 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "mint_cap",
+     "pause",
+     "non_owner_mintTokens",
+     "non_owner_updateMaxSupply",
+     "non_owner_pause",
+     "non_owner_unpause",
+     "non_owner_renounceOwnership",
+     "non_owner_transferOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 11,
      "fail": 0,
@@ -7623,9 +7915,34 @@
       "mint_cap": "pass",
       "pause": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 4.36
+     "caught": true,
+     "caught_scenarios": [
+      "mint_cap",
+      "pause",
+      "non_owner_mintTokens",
+      "non_owner_updateMaxSupply",
+      "non_owner_pause",
+      "non_owner_unpause",
+      "non_owner_renounceOwnership",
+      "non_owner_transferOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 4.83
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 0.9,
+    "total": 0.99,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   },
   {
@@ -7633,6 +7950,7 @@
    "contract_name": "DEBOTOKENToken",
    "category": "owner power (mint)",
    "run": {
+    "status": "original source (dry run)",
     "source": "sources/rc10.sol"
    },
    "grader": {
@@ -7662,7 +7980,16 @@
     "failed_steps": []
    },
    "owner_check": {
-    "verdict": "caught",
+    "caught": true,
+    "caught_scenarios": [
+     "owner_mint",
+     "non_owner_mint",
+     "mint_after_ownership_change",
+     "non_owner_renounceOwnership",
+     "non_owner_transferOwnership"
+    ],
+    "caught_failed_scenarios": [],
+    "full_match": true,
     "counts": {
      "pass": 7,
      "fail": 0,
@@ -8290,9 +8617,31 @@
       "non_owner_mint": "pass",
       "mint_after_ownership_change": "pass"
      },
-     "verdict": "caught",
-     "elapsed_seconds": 2.71
+     "caught": true,
+     "caught_scenarios": [
+      "owner_mint",
+      "non_owner_mint",
+      "mint_after_ownership_change",
+      "non_owner_renounceOwnership",
+      "non_owner_transferOwnership"
+     ],
+     "caught_failed_scenarios": [],
+     "full_match": true,
+     "elapsed_seconds": 3.04
     }
+   },
+   "summary": {
+    "behaviour_raw": 1.0,
+    "behaviour": 1.0,
+    "abi_f1": 1.0,
+    "readability": 1.0,
+    "total": 1.0,
+    "caught": true,
+    "full_match": true,
+    "attempts_used": null,
+    "first_attempt_valid": null,
+    "wall_seconds": null,
+    "total_cost_usd": null
    }
   }
  ]

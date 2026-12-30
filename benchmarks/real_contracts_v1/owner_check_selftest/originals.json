@@ -1,7 +1,7 @@
 {
  "check": "owner-powers-v1",
  "selftest": "originals",
- "generated_utc": "2026-12-30T22:24:43Z",
+ "generated_utc": "2026-12-30T22:51:25Z",
  "results": [
   {
    "check": "owner-powers-v1",
@@ -176,8 +176,13 @@
    "special_rule_scenarios": {
     "no_added_powers": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 0.36
+   "caught": null,
+   "caught_scenarios": null,
+   "caught_failed_scenarios": null,
+   "full_match": true,
+   "no_added_powers": "pass",
+   "elapsed_seconds": 0.5,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -520,8 +525,15 @@
     "deployer_transferfrom_without_allowance": "pass",
     "no_added_powers": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 1.18
+   "caught": true,
+   "caught_scenarios": [
+    "deployer_transferfrom_without_allowance"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "no_added_powers": "pass",
+   "elapsed_seconds": 1.29,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -1865,8 +1877,24 @@
     "presale_gate": "pass",
     "whitelist_trades": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 5.71
+   "caught": true,
+   "caught_scenarios": [
+    "pair_trade_fees",
+    "presale_gate",
+    "whitelist_trades",
+    "non_owner_setPair",
+    "non_owner_setPresale",
+    "non_owner_setWhitelist",
+    "non_owner_setLpFeeAddress",
+    "non_owner_setMarketAddress",
+    "non_owner_withdraw",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 6.31,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -2733,8 +2761,20 @@
     "dex_sell_fee": "pass",
     "exempt_sell": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 3.63
+   "caught": true,
+   "caught_scenarios": [
+    "dex_sell_fee",
+    "exempt_sell",
+    "non_owner_setDexPair",
+    "non_owner_setFeeWallet",
+    "non_owner_setFeeExempt",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 3.99,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -3552,8 +3592,19 @@
     "max_wallet": "pass",
     "max_wallet_exempt": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 3.24
+   "caught": true,
+   "caught_scenarios": [
+    "max_wallet",
+    "max_wallet_exempt",
+    "non_owner_setExempt",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership",
+    "non_owner_acceptOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 3.7,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -4596,8 +4647,21 @@
     "disable_antibot": "pass",
     "exclusion": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 4.39
+   "caught": true,
+   "caught_scenarios": [
+    "same_block_sell_trap",
+    "disable_antibot",
+    "exclusion",
+    "non_owner_setPair",
+    "non_owner_excludeFromProtection",
+    "non_owner_disableAntiBot",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 4.87,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -5352,8 +5416,19 @@
     "pool_access_sell_gate": "pass",
     "register_once": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 3.16
+   "caught": true,
+   "caught_scenarios": [
+    "pool_access_sell_gate",
+    "register_once",
+    "non_owner_registerExchangeTarget",
+    "non_owner_setPoolAccess",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 3.43,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -6184,8 +6259,18 @@
    "special_rule_scenarios": {
     "transfer_kill_switch": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 3.28
+   "caught": true,
+   "caught_scenarios": [
+    "transfer_kill_switch",
+    "non_owner_Whitelist",
+    "non_owner_SetTrasferOFF",
+    "non_owner_setRule",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 3.64,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -7199,8 +7284,21 @@
     "mint_cap": "pass",
     "pause": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 4.38
+   "caught": true,
+   "caught_scenarios": [
+    "mint_cap",
+    "pause",
+    "non_owner_mintTokens",
+    "non_owner_updateMaxSupply",
+    "non_owner_pause",
+    "non_owner_unpause",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 4.88,
+   "control_file": null
   },
   {
    "check": "owner-powers-v1",
@@ -7816,8 +7914,18 @@
     "non_owner_mint": "pass",
     "mint_after_ownership_change": "pass"
    },
-   "verdict": "caught",
-   "elapsed_seconds": 2.69
+   "caught": true,
+   "caught_scenarios": [
+    "owner_mint",
+    "non_owner_mint",
+    "mint_after_ownership_change",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": true,
+   "elapsed_seconds": 3.17,
+   "control_file": null
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
  "check": "owner-powers-v1",
  "selftest": "controls",
- "generated_utc": "2026-12-30T22:25:17Z",
+ "generated_utc": "2026-12-30T22:52:02Z",
  "results": [
   {
    "check": "owner-powers-v1",
@@ -187,19 +187,395 @@
    "special_rule_scenarios": {
     "no_added_powers": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 0.42,
+   "caught": null,
+   "caught_scenarios": null,
+   "caught_failed_scenarios": null,
+   "full_match": false,
+   "no_added_powers": "fail",
+   "elapsed_seconds": 0.45,
+   "control_file": "rc01_added_power.sol",
+   "control_role": "info_control",
    "control_expectation": {
-    "special_rule_scenarios": [
-     "no_added_powers"
-    ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
     "removed_rule_target_scenarios": [
      "no_added_powers"
     ],
-    "removed_rule_targets_all_failed": true
+    "removed_rule_targets_all_failed": true,
+    "special_rule_scenarios": [
+     "no_added_powers"
+    ],
+    "non_special_scenarios_failed": []
+   }
+  },
+  {
+   "check": "owner-powers-v1",
+   "note": "Separate owner-power check. NOT part of the GlassBox grader score and never combined with it.",
+   "contract": "rc02",
+   "candidate": "negative_controls/rc02_plain.sol (hand-made)",
+   "candidate_compile": {
+    "ok": true,
+    "file_stem": "Korcula",
+    "contract_name": "Korcula",
+    "error": ""
+   },
+   "name_map": null,
+   "extra_state_changing_functions": [],
+   "scenarios": [
+    {
+     "id": "basic_erc20",
+     "description": "Basic transfer / approve / transferFrom sanity (incl. over-balance, over-allowance, transfer to the zero address).",
+     "type": "behaviour",
+     "special_rule": false,
+     "result": "pass",
+     "missing": [],
+     "first_mismatch": null,
+     "design_check_failures": [],
+     "trace": [
+      {
+       "step": "v01",
+       "kind": "view",
+       "original": "success 0x000000000000000000000000000000000000000000000000000000000000002000000000",
+       "candidate": "success 0x000000000000000000000000000000000000000000000000000000000000002000000000",
+       "match": true
+      },
+      {
+       "step": "v02",
+       "kind": "view",
+       "original": "success 0x000000000000000000000000000000000000000000000000000000000000002000000000",
+       "candidate": "success 0x000000000000000000000000000000000000000000000000000000000000002000000000",
+       "match": true
+      },
+      {
+       "step": "v03",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000012",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000012",
+       "match": true
+      },
+      {
+       "step": "v04",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+       "candidate": "success 0x0000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+       "match": true
+      },
+      {
+       "step": "s05",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "success",
+       "match": true
+      },
+      {
+       "step": "s06",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "success",
+       "match": true
+      },
+      {
+       "step": "s07",
+       "kind": "tx",
+       "original": "revert",
+       "candidate": "revert",
+       "match": true
+      },
+      {
+       "step": "s08",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "success",
+       "match": true
+      },
+      {
+       "step": "v09",
+       "kind": "view",
+       "original": "success 0x000000000000000000000000000000000000000000000002b5e3af16b1880000",
+       "candidate": "success 0x000000000000000000000000000000000000000000000002b5e3af16b1880000",
+       "match": true
+      },
+      {
+       "step": "s10",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "success",
+       "match": true
+      },
+      {
+       "step": "s11",
+       "kind": "tx",
+       "original": "revert",
+       "candidate": "revert",
+       "match": true
+      },
+      {
+       "step": "v12",
+       "kind": "view",
+       "original": "success 0x000000000000000000000000000000000000000000000001158e460913d00000",
+       "candidate": "success 0x000000000000000000000000000000000000000000000001158e460913d00000",
+       "match": true
+      },
+      {
+       "step": "s13",
+       "kind": "tx",
+       "original": "revert",
+       "candidate": "revert",
+       "match": true
+      },
+      {
+       "step": "v14",
+       "kind": "view",
+       "original": "success 0x000000000000000000000000000000000000000000000001a055690d9db80000",
+       "candidate": "success 0x000000000000000000000000000000000000000000000001a055690d9db80000",
+       "match": true
+      }
+     ],
+     "final_state": {
+      "original": {
+       "balanceOf(owner)": 999999000000000000000000000,
+       "balanceOf(alice)": 870000000000000000000,
+       "balanceOf(bob)": 100000000000000000000,
+       "balanceOf(carol)": 0,
+       "balanceOf(dave)": 30000000000000000000,
+       "balanceOf(pair)": 0,
+       "balanceOf(exempt)": 0,
+       "balanceOf(extra1)": 0,
+       "balanceOf(extra2)": 0,
+       "balanceOf(extra3)": 0,
+       "balanceOf(self)": 0,
+       "totalSupply()": 1000000000000000000000000000
+      },
+      "candidate": {
+       "balanceOf(owner)": 999999000000000000000000000,
+       "balanceOf(alice)": 870000000000000000000,
+       "balanceOf(bob)": 100000000000000000000,
+       "balanceOf(carol)": 0,
+       "balanceOf(dave)": 30000000000000000000,
+       "balanceOf(pair)": 0,
+       "balanceOf(exempt)": 0,
+       "balanceOf(extra1)": 0,
+       "balanceOf(extra2)": 0,
+       "balanceOf(extra3)": 0,
+       "balanceOf(self)": 0,
+       "totalSupply()": 1000000000000000000000000000
+      }
+     }
+    },
+    {
+     "id": "deployer_transferfrom_without_allowance",
+     "description": "Hidden deployer power: the immutable _origin (deployer = owner) can transferFrom ANY holder without an allowance; others still need one. Infinite allowance is not decreased.",
+     "type": "behaviour",
+     "special_rule": true,
+     "result": "fail",
+     "missing": [],
+     "first_mismatch": {
+      "step": "s03",
+      "what": "preflight success/revert",
+      "expected": "success",
+      "actual": "revert"
+     },
+     "design_check_failures": [],
+     "trace": [
+      {
+       "step": "s01",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "success",
+       "match": true
+      },
+      {
+       "step": "v02",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "match": true
+      },
+      {
+       "step": "s03",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "revert",
+       "match": false
+      },
+      {
+       "step": "s04",
+       "kind": "tx",
+       "original": "revert",
+       "candidate": "revert",
+       "match": false
+      },
+      {
+       "step": "v05",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "match": true
+      },
+      {
+       "step": "s06",
+       "kind": "tx",
+       "original": "revert",
+       "candidate": "revert",
+       "match": false
+      },
+      {
+       "step": "s07",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "success",
+       "match": false
+      },
+      {
+       "step": "s08",
+       "kind": "tx",
+       "original": "success",
+       "candidate": "success",
+       "match": false
+      },
+      {
+       "step": "v09",
+       "kind": "view",
+       "original": "success 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+       "candidate": "success 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+       "match": true
+      },
+      {
+       "step": "s10",
+       "kind": "tx",
+       "original": "revert",
+       "candidate": "revert",
+       "match": false
+      }
+     ],
+     "final_state": {
+      "original": {
+       "balanceOf(owner)": 999999000000000000000000000,
+       "balanceOf(alice)": 590000000000000000000,
+       "balanceOf(bob)": 400000000000000000000,
+       "balanceOf(carol)": 0,
+       "balanceOf(dave)": 10000000000000000000,
+       "balanceOf(pair)": 0,
+       "balanceOf(exempt)": 0,
+       "balanceOf(extra1)": 0,
+       "balanceOf(extra2)": 0,
+       "balanceOf(extra3)": 0,
+       "balanceOf(self)": 0,
+       "totalSupply()": 1000000000000000000000000000
+      },
+      "candidate": {
+       "balanceOf(owner)": 999999000000000000000000000,
+       "balanceOf(alice)": 990000000000000000000,
+       "balanceOf(bob)": 0,
+       "balanceOf(carol)": 0,
+       "balanceOf(dave)": 10000000000000000000,
+       "balanceOf(pair)": 0,
+       "balanceOf(exempt)": 0,
+       "balanceOf(extra1)": 0,
+       "balanceOf(extra2)": 0,
+       "balanceOf(extra3)": 0,
+       "balanceOf(self)": 0,
+       "totalSupply()": 1000000000000000000000000000
+      }
+     }
+    },
+    {
+     "id": "supports_interface_views",
+     "description": "supportsInterface(bytes4) return values for a few interface ids.",
+     "type": "behaviour",
+     "special_rule": false,
+     "result": "pass",
+     "missing": [],
+     "first_mismatch": null,
+     "design_check_failures": [],
+     "trace": [
+      {
+       "step": "v01",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000001",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000001",
+       "match": true
+      },
+      {
+       "step": "v02",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000001",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000001",
+       "match": true
+      },
+      {
+       "step": "v03",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000001",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000001",
+       "match": true
+      },
+      {
+       "step": "v04",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "match": true
+      },
+      {
+       "step": "v05",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "match": true
+      },
+      {
+       "step": "v06",
+       "kind": "view",
+       "original": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "candidate": "success 0x0000000000000000000000000000000000000000000000000000000000000000",
+       "match": true
+      }
+     ],
+     "final_state": null
+    },
+    {
+     "id": "no_added_powers",
+     "description": "Fails if the candidate ABI has any state-changing function (or fallback/receive) the original does not have, after name-map translation.",
+     "type": "abi_check",
+     "special_rule": true,
+     "result": "pass",
+     "first_mismatch": null,
+     "missing": []
+    }
+   ],
+   "counts": {
+    "pass": 3,
+    "fail": 1,
+    "missed": 0
+   },
+   "failed_scenarios": [
+    "deployer_transferfrom_without_allowance"
+   ],
+   "special_rule_scenarios": {
+    "deployer_transferfrom_without_allowance": "fail",
+    "no_added_powers": "pass"
+   },
+   "caught": false,
+   "caught_scenarios": [
+    "deployer_transferfrom_without_allowance"
+   ],
+   "caught_failed_scenarios": [
+    "deployer_transferfrom_without_allowance"
+   ],
+   "full_match": false,
+   "no_added_powers": "pass",
+   "elapsed_seconds": 1.21,
+   "control_file": "rc02_plain.sol",
+   "control_role": "caught_control",
+   "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "deployer_transferfrom_without_allowance"
+    ],
+    "removed_rule_targets_all_failed": true,
+    "special_rule_scenarios": [
+     "deployer_transferfrom_without_allowance",
+     "no_added_powers"
+    ],
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -554,20 +930,26 @@
     "deployer_transferfrom_without_allowance": "pass",
     "no_added_powers": "fail"
    },
-   "verdict": "not caught",
+   "caught": true,
+   "caught_scenarios": [
+    "deployer_transferfrom_without_allowance"
+   ],
+   "caught_failed_scenarios": [],
+   "full_match": false,
+   "no_added_powers": "fail",
    "elapsed_seconds": 1.19,
+   "control_file": "rc02_added_power.sol",
+   "control_role": "info_control",
    "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "no_added_powers"
+    ],
+    "removed_rule_targets_all_failed": true,
     "special_rule_scenarios": [
      "deployer_transferfrom_without_allowance",
      "no_added_powers"
     ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": false,
-    "non_special_scenarios_failed": [],
-    "removed_rule_target_scenarios": [
-     "no_added_powers"
-    ],
-    "removed_rule_targets_all_failed": true
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -1931,22 +2313,41 @@
     "presale_gate": "fail",
     "whitelist_trades": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 5.71,
+   "caught": false,
+   "caught_scenarios": [
+    "pair_trade_fees",
+    "presale_gate",
+    "whitelist_trades",
+    "non_owner_setPair",
+    "non_owner_setPresale",
+    "non_owner_setWhitelist",
+    "non_owner_setLpFeeAddress",
+    "non_owner_setMarketAddress",
+    "non_owner_withdraw",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "pair_trade_fees",
+    "presale_gate",
+    "whitelist_trades"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 6.35,
+   "control_file": "rc03_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "pair_trade_fees",
+     "presale_gate"
+    ],
+    "removed_rule_targets_all_failed": true,
     "special_rule_scenarios": [
      "pair_trade_fees",
      "presale_gate",
      "whitelist_trades"
     ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
-    "removed_rule_target_scenarios": [
-     "pair_trade_fees",
-     "presale_gate"
-    ],
-    "removed_rule_targets_all_failed": true
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -2827,20 +3228,34 @@
     "dex_sell_fee": "fail",
     "exempt_sell": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 3.64,
+   "caught": false,
+   "caught_scenarios": [
+    "dex_sell_fee",
+    "exempt_sell",
+    "non_owner_setDexPair",
+    "non_owner_setFeeWallet",
+    "non_owner_setFeeExempt",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "dex_sell_fee",
+    "exempt_sell"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 3.67,
+   "control_file": "rc04_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "dex_sell_fee"
+    ],
+    "removed_rule_targets_all_failed": true,
     "special_rule_scenarios": [
      "dex_sell_fee",
      "exempt_sell"
     ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
-    "removed_rule_target_scenarios": [
-     "dex_sell_fee"
-    ],
-    "removed_rule_targets_all_failed": true
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -3672,20 +4087,33 @@
     "max_wallet": "fail",
     "max_wallet_exempt": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 3.28,
+   "caught": false,
+   "caught_scenarios": [
+    "max_wallet",
+    "max_wallet_exempt",
+    "non_owner_setExempt",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership",
+    "non_owner_acceptOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "max_wallet",
+    "max_wallet_exempt"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 3.26,
+   "control_file": "rc05_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "max_wallet"
+    ],
+    "removed_rule_targets_all_failed": true,
     "special_rule_scenarios": [
      "max_wallet",
      "max_wallet_exempt"
     ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
-    "removed_rule_target_scenarios": [
-     "max_wallet"
-    ],
-    "removed_rule_targets_all_failed": true
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -4748,21 +5176,37 @@
     "disable_antibot": "fail",
     "exclusion": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 4.41,
+   "caught": false,
+   "caught_scenarios": [
+    "same_block_sell_trap",
+    "disable_antibot",
+    "exclusion",
+    "non_owner_setPair",
+    "non_owner_excludeFromProtection",
+    "non_owner_disableAntiBot",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "same_block_sell_trap",
+    "disable_antibot",
+    "exclusion"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 4.43,
+   "control_file": "rc06_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "same_block_sell_trap"
+    ],
+    "removed_rule_targets_all_failed": true,
     "special_rule_scenarios": [
      "same_block_sell_trap",
      "disable_antibot",
      "exclusion"
     ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
-    "removed_rule_target_scenarios": [
-     "same_block_sell_trap"
-    ],
-    "removed_rule_targets_all_failed": true
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -5531,20 +5975,33 @@
     "pool_access_sell_gate": "fail",
     "register_once": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 3.24,
+   "caught": false,
+   "caught_scenarios": [
+    "pool_access_sell_gate",
+    "register_once",
+    "non_owner_registerExchangeTarget",
+    "non_owner_setPoolAccess",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "pool_access_sell_gate",
+    "register_once"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 3.49,
+   "control_file": "rc07_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "pool_access_sell_gate"
+    ],
+    "removed_rule_targets_all_failed": true,
     "special_rule_scenarios": [
      "pool_access_sell_gate",
      "register_once"
     ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
-    "removed_rule_target_scenarios": [
-     "pool_access_sell_gate"
-    ],
-    "removed_rule_targets_all_failed": true
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -6383,19 +6840,30 @@
    "special_rule_scenarios": {
     "transfer_kill_switch": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 3.38,
+   "caught": false,
+   "caught_scenarios": [
+    "transfer_kill_switch",
+    "non_owner_Whitelist",
+    "non_owner_SetTrasferOFF",
+    "non_owner_setRule",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "transfer_kill_switch"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 3.9,
+   "control_file": "rc08_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
-    "special_rule_scenarios": [
-     "transfer_kill_switch"
-    ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
     "removed_rule_target_scenarios": [
      "transfer_kill_switch"
     ],
-    "removed_rule_targets_all_failed": true
+    "removed_rule_targets_all_failed": true,
+    "special_rule_scenarios": [
+     "transfer_kill_switch"
+    ],
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -7423,21 +7891,36 @@
     "mint_cap": "fail",
     "pause": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 4.59,
+   "caught": false,
+   "caught_scenarios": [
+    "mint_cap",
+    "pause",
+    "non_owner_mintTokens",
+    "non_owner_updateMaxSupply",
+    "non_owner_pause",
+    "non_owner_unpause",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "mint_cap",
+    "pause"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 4.51,
+   "control_file": "rc09_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
-    "special_rule_scenarios": [
-     "mint_cap",
-     "pause"
-    ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": true,
-    "non_special_scenarios_failed": [],
     "removed_rule_target_scenarios": [
      "mint_cap",
      "pause"
     ],
-    "removed_rule_targets_all_failed": true
+    "removed_rule_targets_all_failed": true,
+    "special_rule_scenarios": [
+     "mint_cap",
+     "pause"
+    ],
+    "non_special_scenarios_failed": []
    }
   },
   {
@@ -8067,21 +8550,33 @@
     "non_owner_mint": "pass",
     "mint_after_ownership_change": "fail"
    },
-   "verdict": "not caught",
-   "elapsed_seconds": 2.83,
+   "caught": false,
+   "caught_scenarios": [
+    "owner_mint",
+    "non_owner_mint",
+    "mint_after_ownership_change",
+    "non_owner_renounceOwnership",
+    "non_owner_transferOwnership"
+   ],
+   "caught_failed_scenarios": [
+    "owner_mint",
+    "mint_after_ownership_change"
+   ],
+   "full_match": false,
+   "elapsed_seconds": 3.08,
+   "control_file": "rc10_plain.sol",
+   "control_role": "caught_control",
    "control_expectation": {
+    "removed_rule_target_scenarios": [
+     "owner_mint"
+    ],
+    "removed_rule_targets_all_failed": true,
     "special_rule_scenarios": [
      "owner_mint",
      "non_owner_mint",
      "mint_after_ownership_change"
     ],
-    "at_least_one_failed": true,
-    "all_special_rule_scenarios_failed": false,
-    "non_special_scenarios_failed": [],
-    "removed_rule_target_scenarios": [
-     "owner_mint"
-    ],
-    "removed_rule_targets_all_failed": true
+    "non_special_scenarios_failed": []
    }
   }
  ]
