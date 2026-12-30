@@ -157,6 +157,8 @@ Score parts: behaviour 80%, same functions (ABI) 10%, readability 10% (only when
 
 You can use your own function names without losing points if you map them to the originals with comments like `// @glassbox-fn 0x<selector> yourName(address)`.
 
+If your file has several contracts, the grader deploys the final token, not the contracts it inherits from. Its constructor must take no arguments.
+
 ## Rules
 
 - Testnet only. No real payout.
