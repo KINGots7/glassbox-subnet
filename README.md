@@ -107,6 +107,8 @@ The miner waits for the next round, which can take about 25 minutes. This is tes
 
 If your provider isn't OpenAI, set `GLASSBOX_LLM_BASE_URL`. To use the Claude Code CLI instead, pass `--solver claude-cli --claude-model <MODEL>`.
 
+For the full setup, from install and wallet to registration, checking your score and common errors, see the [mining guide](docs/MINING.md).
+
 ## What it can't do yet
 
 - Every graded contract is a generated token contract. Real contracts come next, as the [roadmap](docs/PITCH.md#6-go-to-market-10) explains.
