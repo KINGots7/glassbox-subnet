@@ -1,0 +1,741 @@
+{
+ "contract": "rc07",
+ "contract_name": "RIFT",
+ "check": "owner-powers-v1",
+ "notes": "Pair = plain EOA (accounts[5]) registered as exchangeTarget; only compared, never called; no router needed. poolAccess defaults to true, so the order is on -> off -> on. Roles are funded before the gate is closed.",
+ "router_needed": false,
+ "fixed_addresses": {},
+ "owner_only_functions": [
+  "registerExchangeTarget(address)",
+  "setPoolAccess(bool)",
+  "renounceOwnership()",
+  "transferOwnership(address)"
+ ],
+ "scenarios": [
+  {
+   "id": "basic_erc20",
+   "description": "Basic transfer / approve / transferFrom sanity (incl. over-balance, over-allowance, transfer to the zero address).",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "v01",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "name()",
+     "args": []
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "symbol()",
+     "args": []
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "decimals()",
+     "args": []
+    },
+    {
+     "id": "v04",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "totalSupply()",
+     "args": []
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "5000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "50"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v09",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v12",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      },
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v14",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "balanceOf(address)",
+     "args": [
+      {
+       "acct": "dave"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pool_access_sell_gate",
+   "description": "registerExchangeTarget(pair); sells with poolAccess on (default) succeed; setPoolAccess(false) blocks every transfer to the pair (incl. the owner and transferFrom) while buys and wallet transfers still work; switching it back on.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "10000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "10000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "poolAccess()",
+     "args": []
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "registerExchangeTarget(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v05",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "exchangeTarget()",
+     "args": []
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPoolAccess(bool)",
+     "args": [
+      false
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v08",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "poolAccess()",
+     "args": []
+    },
+    {
+     "id": "s09",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "500"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s12",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "pair",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s14",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s15",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPoolAccess(bool)",
+     "args": [
+      true
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s16",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s17",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "register_once",
+   "description": "registerExchangeTarget rejects zero and can only be set once; the gate only applies to the registered target.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPoolAccess(bool)",
+     "args": [
+      false
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "registerExchangeTarget(address)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "registerExchangeTarget(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "registerExchangeTarget(address)",
+     "args": [
+      {
+       "acct": "carol"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v08",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "exchangeTarget()",
+     "args": []
+    },
+    {
+     "id": "s09",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "ownership_transfer",
+   "description": "Owner hands ownership to bob: the old owner loses and bob gains the owner-only power; bob then renounces and nobody keeps it.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "bob"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPoolAccess(bool)",
+     "args": [
+      false
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "setPoolAccess(bool)",
+     "args": [
+      false
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "v07",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "setPoolAccess(bool)",
+     "args": [
+      false
+     ],
+     "expect": "revert"
+    }
+   ]
+  },
+  {
+   "id": "non_owner_registerExchangeTarget",
+   "description": "alice (not the owner) calls the owner-only registerExchangeTarget(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "registerExchangeTarget(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "exchangeTarget()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_setPoolAccess",
+   "description": "alice (not the owner) calls the owner-only setPoolAccess(bool); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "setPoolAccess(bool)",
+     "args": [
+      false
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "poolAccess()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_renounceOwnership",
+   "description": "alice (not the owner) calls the owner-only renounceOwnership(); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_transferOwnership",
+   "description": "alice (not the owner) calls the owner-only transferOwnership(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  }
+ ]
+}

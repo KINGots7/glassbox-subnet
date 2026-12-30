@@ -143,7 +143,7 @@
    "address": "0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231",
    "source_link": "https://repo.sourcify.dev/1/0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231",
    "explorer_link": "https://etherscan.io/address/0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231#code",
-   "category": "simple",
+   "category": "simple-looking, hidden deployer power",
    "compiler": "0.8.19+commit.7dd6d404",
    "optimizer": {
     "runs": 1,
@@ -239,7 +239,7 @@
     }
    ],
    "self_grade_verdict": "matches itself",
-   "owner_powers": "none (no owner)",
+   "owner_powers": "no owner functions; hidden deployer power: the deployer (_origin) can transferFrom any holder without an allowance",
    "sequence_coverage_default_seed": {
     "steps": 52,
     "tx_steps": 18,
@@ -656,7 +656,10 @@
      "zero_addr_approve",
      "zero_addr_transfer_from"
     ]
-   }
+   },
+   "rule_exceptions": [
+    "rule 7 (famous/meme names): DOGE-style name kept because no reserve has a max-wallet rule"
+   ]
   },
   {
    "id": "rc06",
@@ -667,7 +670,7 @@
    "address": "0xd6BD236986B7DCd10E9Bdc076F40A1160BeFD008",
    "source_link": "https://repo.sourcify.dev/56/0xd6BD236986B7DCd10E9Bdc076F40A1160BeFD008",
    "explorer_link": "https://bscscan.com/address/0xd6BD236986B7DCd10E9Bdc076F40A1160BeFD008#code",
-   "category": "limit (anti-bot cooldown)",
+   "category": "sell trap",
    "compiler": "0.8.34+commit.80d5c536",
    "optimizer": {
     "runs": 200,
@@ -771,7 +774,7 @@
     }
    ],
    "self_grade_verdict": "matches itself",
-   "owner_powers": "setPair + excludeFromProtection (anti-bot rule: a wallet can only sell in the same block it bought), disableAntiBot",
+   "owner_powers": "setPair turns on a sell trap: non-excluded holders can only sell (transfer to the pair) in the same block they bought (received from the pair); excludeFromProtection; disableAntiBot",
    "sequence_coverage_default_seed": {
     "steps": 56,
     "tx_steps": 18,
@@ -923,7 +926,7 @@
    "address": "0x0B672410A0971959351B18AaEb26C2D7150967fA",
    "source_link": "https://repo.sourcify.dev/56/0x0B672410A0971959351B18AaEb26C2D7150967fA",
    "explorer_link": "https://bscscan.com/address/0x0B672410A0971959351B18AaEb26C2D7150967fA#code",
-   "category": "owner power (transfer lock / whitelist) + limit",
+   "category": "owner power (transfer kill switch + whitelist)",
    "compiler": "0.8.0+commit.c7dfd78e",
    "optimizer": {
     "runs": 200,
@@ -1031,7 +1034,7 @@
     }
    ],
    "self_grade_verdict": "matches itself",
-   "owner_powers": "SetTrasferOFF (stops all transfers/approvals except whitelisted), Whitelist, setRule (max/min holding when limited)",
+   "owner_powers": "SetTrasferOFF (when transfers are off, only whitelisted senders can transfer/approve/transferFrom), Whitelist; setRule only stores values that no transfer checks",
    "sequence_coverage_default_seed": {
     "steps": 59,
     "tx_steps": 18,
@@ -1325,5 +1328,15 @@
     ]
    }
   }
+ ],
+ "review_changes_2026_12_30": [
+  "rc06 relabelled sell trap",
+  "rc08 holding limit removed (setRule inert)",
+  "rc05 recorded as rule-7 exception",
+  "limit added: real contracts keep readable revert strings",
+  "rc02 hidden deployer power found (transferFrom without allowance); reported separately from the 8-contract headline"
+ ],
+ "limits": [
+  "Real contracts often keep readable revert/error strings that generated hard-tier tasks strip, so they may be easier to read; scores are not comparable with generated-task scores."
  ]
 }

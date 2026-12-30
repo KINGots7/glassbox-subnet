@@ -1,0 +1,70 @@
+{
+ "known_events": {
+  "0x5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa": "Unpaused(address)",
+  "0x62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a258": "Paused(address)",
+  "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0": "OwnershipTransferred(address,address)",
+  "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925": "Approval(address,address,uint256)",
+  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef": "Transfer(address,address,uint256)"
+ },
+ "known_functions": {
+  "0x06fdde03": "name()",
+  "0x095ea7b3": "approve(address,uint256)",
+  "0x18160ddd": "totalSupply()",
+  "0x23b872dd": "transferFrom(address,address,uint256)",
+  "0x313ce567": "decimals()",
+  "0x3644e515": "DOMAIN_SEPARATOR()",
+  "0x39509351": "increaseAllowance(address,uint256)",
+  "0x3f4ba83a": "unpause()",
+  "0x40c10f19": "mint(address,uint256)",
+  "0x42966c68": "burn(uint256)",
+  "0x5c975abb": "paused()",
+  "0x70a08231": "balanceOf(address)",
+  "0x715018a6": "renounceOwnership()",
+  "0x7ecebe00": "nonces(address)",
+  "0x8456cb59": "pause()",
+  "0x8da5cb5b": "owner()",
+  "0x95d89b41": "symbol()",
+  "0x9dc29fac": "burn(address,uint256)",
+  "0xa457c2d7": "decreaseAllowance(address,uint256)",
+  "0xa9059cbb": "transfer(address,uint256)",
+  "0xd505accf": "permit(address,address,uint256,uint256,uint8,bytes32,bytes32)",
+  "0xdd62ed3e": "allowance(address,address)",
+  "0xf2fde38b": "transferOwnership(address)"
+ },
+ "remote_matches": {
+  "0x01ffc9a7": [
+   "pizza_mandate_apology(uint256)",
+   "supportsInterface(bytes4)"
+  ],
+  "0x4e487b71": [
+   "Panic(uint256)"
+  ]
+ },
+ "selectors": [
+  "0x01ffc9a7",
+  "0x06fdde03",
+  "0x095ea7b3",
+  "0x18160ddd",
+  "0x23b872dd",
+  "0x313ce567",
+  "0x391434e3",
+  "0x43000813",
+  "0x4a1406b1",
+  "0x4b637e8f",
+  "0x4e487b71",
+  "0x5b5e139f",
+  "0x70a08231",
+  "0x756c6160",
+  "0x7dc7a0d9",
+  "0x80ac58cd",
+  "0x95d89b41",
+  "0xa9059cbb",
+  "0xc4a11628",
+  "0xdd62ed3e",
+  "0xec442f05"
+ ],
+ "topics": [
+  "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+ ]
+}

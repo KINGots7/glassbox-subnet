@@ -1,0 +1,1128 @@
+{
+ "contract": "rc06",
+ "contract_name": "cola",
+ "check": "owner-powers-v1",
+ "notes": "Pair = plain EOA (accounts[5]); only compared, never called; no router needed. The owner is excluded from deploy. Roles are funded before setPair. Same-block steps use evm_setAutomine(false) + evm_mine.",
+ "router_needed": false,
+ "fixed_addresses": {},
+ "owner_only_functions": [
+  "setPair(address)",
+  "excludeFromProtection(address,bool)",
+  "disableAntiBot()",
+  "renounceOwnership()",
+  "transferOwnership(address)"
+ ],
+ "scenarios": [
+  {
+   "id": "basic_erc20",
+   "description": "Basic transfer / approve / transferFrom sanity (incl. over-balance, over-allowance, transfer to the zero address).",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "v01",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "name()",
+     "args": []
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "symbol()",
+     "args": []
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "decimals()",
+     "args": []
+    },
+    {
+     "id": "v04",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "totalSupply()",
+     "args": []
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "5000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "50"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v09",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v12",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      },
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v14",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "balanceOf(address)",
+     "args": [
+      {
+       "acct": "dave"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "same_block_sell_trap",
+   "description": "setPair(pair); buy; sell in a later block reverts; buy+sell in the SAME block (automine off, one evm_mine) succeeds; never-bought holders cannot sell; transferFrom sells follow the same rule.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v04",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "pair()",
+     "args": []
+    },
+    {
+     "id": "v05",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "antiBotEnabled()",
+     "args": []
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "pair",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "g08",
+     "kind": "group",
+     "txs": [
+      {
+       "caller": "pair",
+       "sig": "transfer(address,uint256)",
+       "args": [
+        {
+         "acct": "bob"
+        },
+        {
+         "tokens": "1000"
+        }
+       ],
+       "expect": "success"
+      },
+      {
+       "caller": "bob",
+       "sig": "transfer(address,uint256)",
+       "args": [
+        {
+         "acct": "pair"
+        },
+        {
+         "tokens": "500"
+        }
+       ],
+       "expect": "success"
+      }
+     ],
+     "expect_same_block": true
+    },
+    {
+     "id": "s09",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "m10",
+     "kind": "mine",
+     "blocks": 3
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s12",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "50"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "g14",
+     "kind": "group",
+     "txs": [
+      {
+       "caller": "pair",
+       "sig": "transfer(address,uint256)",
+       "args": [
+        {
+         "acct": "alice"
+        },
+        {
+         "tokens": "10"
+        }
+       ],
+       "expect": "success"
+      },
+      {
+       "caller": "alice",
+       "sig": "transfer(address,uint256)",
+       "args": [
+        {
+         "acct": "pair"
+        },
+        {
+         "tokens": "1010"
+        }
+       ],
+       "expect": "success"
+      }
+     ],
+     "expect_same_block": true
+    },
+    {
+     "id": "s15",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s16",
+     "kind": "tx",
+     "caller": "dave",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "g17",
+     "kind": "group",
+     "txs": [
+      {
+       "caller": "pair",
+       "sig": "transfer(address,uint256)",
+       "args": [
+        {
+         "acct": "alice"
+        },
+        {
+         "tokens": "1"
+        }
+       ],
+       "expect": "success"
+      },
+      {
+       "caller": "dave",
+       "sig": "transferFrom(address,address,uint256)",
+       "args": [
+        {
+         "acct": "alice"
+        },
+        {
+         "acct": "pair"
+        },
+        {
+         "tokens": "10"
+        }
+       ],
+       "expect": "success"
+      }
+     ],
+     "expect_same_block": true
+    },
+    {
+     "id": "s18",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "disable_antibot",
+   "description": "After disableAntiBot() the later-block sell succeeds.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "pair",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "m05",
+     "kind": "mine",
+     "blocks": 2
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "disableAntiBot()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "v08",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "antiBotEnabled()",
+     "args": []
+    },
+    {
+     "id": "s09",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      0
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      0
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "exclusion",
+   "description": "excludeFromProtection on the seller or on the pair lifts the sell rule; un-excluding restores it.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "pair",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "500"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "m05",
+     "kind": "mine",
+     "blocks": 1
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "excludeFromProtection(address,bool)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      true
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v08",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "isExcludedFromProtection(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ]
+    },
+    {
+     "id": "s09",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "excludeFromProtection(address,bool)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      false
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s12",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "excludeFromProtection(address,bool)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      true
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "no_pair_set",
+   "description": "Before setPair nothing is restricted.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "pair",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "50"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "m04",
+     "kind": "mine",
+     "blocks": 2
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "ownership_transfer",
+   "description": "Owner hands ownership to bob: the old owner loses and bob gains the owner-only power; bob then renounces and nobody keeps it.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "bob"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "setPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "v07",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "setPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "revert"
+    }
+   ]
+  },
+  {
+   "id": "non_owner_setPair",
+   "description": "alice (not the owner) calls the owner-only setPair(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "setPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "pair()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_excludeFromProtection",
+   "description": "alice (not the owner) calls the owner-only excludeFromProtection(address,bool); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "excludeFromProtection(address,bool)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      true
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "isExcludedFromProtection(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "non_owner_disableAntiBot",
+   "description": "alice (not the owner) calls the owner-only disableAntiBot(); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "disableAntiBot()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "antiBotEnabled()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_renounceOwnership",
+   "description": "alice (not the owner) calls the owner-only renounceOwnership(); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_transferOwnership",
+   "description": "alice (not the owner) calls the owner-only transferOwnership(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  }
+ ]
+}

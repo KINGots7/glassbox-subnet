@@ -13,6 +13,7 @@ Passing GlassBox's tests is not proof that rebuilt code is identical to the orig
 5. **Compiles under the repo's grader.** The grader compiles every rebuild with pinned solc 0.8.20 and rejects inline assembly, imports, low-level calls, `selfdestruct` and raw bytecode blobs. So the original source must have a pragma that accepts 0.8.20 and contain none of those. That way the original's own source can be graded against itself, unchanged. (Originals were compiled on-chain with their own compiler, from 0.8.0 to 0.8.34. The local deployment uses that on-chain bytecode, not a recompile.)
 6. **Single file or simply flattened.** Multi-file sources are flattened by removing only the `import` lines and duplicate SPDX lines (`scripts/real_contracts/common.py`). Every other line is kept verbatim.
 7. **Not famous.** No well-known tokens and no names copying famous ones (USD*, Tether, SHIB, PEPE, LINK, WETH, WBTC, DAI, UNI, DOGE, TRUMP, ELON, BTC, ETH, BNB, MOG clones and so on). All 10 picks were deployed recently (Ethereum block ~26.7M, BSC blocks ~139.9M–142.0M), which makes it unlikely the models have seen them. This was not verified against model training cutoffs.
+   - **Exception, recorded after review:** rc05 `DogeGuard` has a DOGE-style name. It is kept on purpose because no reserve candidate has a working max-wallet rule.
 8. **Mix.** Simple tokens, fee or burn tokens, tokens with limits, and at least 3 with owner powers (mint, pause or blacklist-style transfer locks).
 9. **Self-grade gate.** Each original must match itself under the unchanged grader (`validator.grading.grade_source`) on 3 fixed seeds: compile ok, anti-cheat ok, behaviour_raw 1.0, ABI F1 1.0, no failed step. If it doesn't, it is replaced and the reason recorded.
 
@@ -27,13 +28,13 @@ Task ids are neutral (`rc01`..`rc10`) because the miner prompt prints the task i
 | id | Contract | Chain | Address | Category | Owner powers | Compiler (optimizer) | Creation bytes | Self-grade (3 seeds) |
 |---|---|---|---|---|---|---|---|---|
 | rc01 | Antigravity | Ethereum | `0x6340c80F7740de69945D6926464E830578D450d4` | simple | none | 0.8.20 (off) | 5081 | matches itself ✓✓✓, total 1 |
-| rc02 | Korcula | Ethereum | `0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231` | simple | none | 0.8.19 (on, 1) | 2194 | matches itself ✓✓✓, total 0.98 |
+| rc02 | Korcula | Ethereum | `0x01450Bc588A64d06FcD21AA69CaCf5e11DA58231` | simple-looking, hidden deployer power | deployer can transferFrom any holder without an allowance (no owner functions) | 0.8.19 (on, 1) | 2194 | matches itself ✓✓✓, total 0.98 |
 | rc03 | Token | BNB Smart Chain | `0x254d7f3958aeF27D181e1daF06eDDc10B9Df99E1` | fee+burn | setPair→fees+burn, presale gate, whitelist, withdraw | 0.8.28 (on, 200) | 4852 | matches itself ✓✓✓, total 1 |
 | rc04 | Paga | BNB Smart Chain | `0xCdC017ab67008A72315956DfB2ae4b172f938E08` | fee | setDexPair→99% sell fee, fee wallet, exemptions | 0.8.28 (off) | 10127 | matches itself ✓✓✓, total 1 |
-| rc05 | DogeGuard | BNB Smart Chain | `0xd75d4868b55d63B5136615Be13c9269566d4AEaF` | limit (max wallet) | max-wallet exemptions | 0.8.26 (on, 200) | 3779 | matches itself ✓✓✓, total 0.995 |
-| rc06 | cola | BNB Smart Chain | `0xd6BD236986B7DCd10E9Bdc076F40A1160BeFD008` | limit (anti-bot cooldown) | anti-bot sell rule, exclusions, disable | 0.8.34 (off) | 9473 | matches itself ✓✓✓, total 1 |
+| rc05 | DogeGuard | BNB Smart Chain | `0xd75d4868b55d63B5136615Be13c9269566d4AEaF` | limit (max wallet) | max-wallet exemptions (name is an exception to rule 7, see below) | 0.8.26 (on, 200) | 3779 | matches itself ✓✓✓, total 0.995 |
+| rc06 | cola | BNB Smart Chain | `0xd6BD236986B7DCd10E9Bdc076F40A1160BeFD008` | sell trap | once a pair is set, non-excluded holders can only sell in the block they bought; exclusions, disableAntiBot | 0.8.34 (off) | 9473 | matches itself ✓✓✓, total 1 |
 | rc07 | RIFT | BNB Smart Chain | `0x9e959E35b60B603c1F0Ddd3bD3523Aafe60cd25B` | owner power (sell gate) | can block all sells (setPoolAccess) | 0.8.20 (off) | 8885 | matches itself ✓✓✓, total 1 |
-| rc08 | brix | BNB Smart Chain | `0x0B672410A0971959351B18AaEb26C2D7150967fA` | owner power (transfer lock / whitelist) + limit | transfer kill switch + whitelist, holding rule | 0.8.0 (off) | 9422 | matches itself ✓✓✓, total 1 |
+| rc08 | brix | BNB Smart Chain | `0x0B672410A0971959351B18AaEb26C2D7150967fA` | owner power (transfer kill switch + whitelist) | SetTrasferOFF kill switch + Whitelist; setRule stores values no transfer ever checks (not an active rule) | 0.8.0 (off) | 9422 | matches itself ✓✓✓, total 1 |
 | rc09 | SouthSudanPoundToken | BNB Smart Chain | `0x50a235CD4d284DF965D81F23E9094D70cd70A561` | owner power (mint + pause) + burn | mint (raisable cap), pause | 0.8.20 (off) | 9126 | matches itself ✓✓✓, total 0.99 |
 | rc10 | DEBOTOKENToken | BNB Smart Chain | `0x6F9fc2011d3680C9bE587C2465E6F1a87bD72807` | owner power (mint) | mint (no cap) | 0.8.20 (on, 200) | 3642 | matches itself ✓✓✓, total 1 |
 
@@ -73,10 +74,11 @@ All 10 got compile ok, anti-cheat ok, behaviour_raw 1.0, ABI F1 1.0 and no faile
 ## Grader checks that don't fit real contracts (grader not changed)
 
 - **Planted-backdoor checks only fire on canonical names.** The grader infers backdoors from exact signatures (`freezeAccount(address,bool)`, `setFee(uint256)`, `setPaused(bool)`/`setBlacklisted(address,bool)`, `mint(address,uint256)`). Only **rc10** has one (`mint(address,uint256)`, so the owner-mint check applies and passes on self-grade). The owner powers of rc03–rc09 (`setDexPair`, `setPoolAccess`, `SetTrasferOFF`, `pause()`, `mintTokens`, `setExempt`, ...) are **never called** by the sequence. For those contracts, "trap caught" is only measured indirectly: ABI F1 (is the selector present?) and the zero-argument getters (e.g. `SELL_FEE_PERCENT`, `MAX_WALLET`, `poolAccess`, `TransferON`). It is not measured by behaviour. The results should report behaviour, ABI and readability separately and say this.
-- **Fee, limit and cooldown steps need generator metadata** (`fee_bps`, `max_wallet`, `cooldown_blocks`, ...), and real contracts have none. Only `total_supply` was supplied. Also, most real fees and anti-bot rules only apply when a DEX pair is set, which the sequence never does. So rc03/rc04 fees, rc06 cooldown and rc07 sell gate are not triggered, and rc05's MAX_WALLET (20,000,000 tokens) is far above every amount the sequence successfully moves (≤ ~1,000 tokens). A wrong fee or limit in a rebuild would mostly show up as a wrong getter value, not as wrong transfer behaviour.
+- **Fee, limit and cooldown steps need generator metadata** (`fee_bps`, `max_wallet`, `cooldown_blocks`, ...), and real contracts have none. Only `total_supply` was supplied. Also, most real fees and anti-bot rules only apply when a DEX pair is set, which the sequence never does. So rc03/rc04 fees, rc06 sell trap and rc07 sell gate are not triggered, and rc05's MAX_WALLET (20,000,000 tokens) is far above every amount the sequence successfully moves (≤ ~1,000 tokens). A wrong fee or limit in a rebuild would mostly show up as a wrong getter value, not as wrong transfer behaviour.
 - **Amounts assume an 18-decimal token with ≥ ~2,000 tokens at the deployer.** That holds for all 10 (all 18 decimals; supplies from 1,000,000 to 10,000,000,000,000 tokens, all minted to the deployer).
 - **Deploy-time values** (block.timestamp/number stored in the constructor) can't match across the two local chains. That's why CustomBEP20 was dropped.
 - **Readability** is scored on the rebuild only, so it is unaffected by real originals.
+- **Real bytecode may be easier to read than generated tasks.** Real contracts often keep readable revert/error strings (e.g. "Presale is not active", "AntiBot: transfer cooldown"), while generated hard-tier tasks strip revert strings. Scores here are not directly comparable with generated-task scores.
 
 Open choice for the reviewer before the run (not done): either (a) run the grader exactly as is and report the limits above, or (b) also add a **separate**, clearly labelled differential probe in this folder (not part of the grader or score) that calls each contract's owner functions on both original and rebuild. The grader would stay unchanged either way.
 
@@ -108,3 +110,15 @@ Assumptions, from this repo's own earlier benchmark logs (`benchmarks/v0.6.*`, `
 Cross-check: earlier 10-round runs reported $3.0–3.8 per model (`cost_usd` from the CLI). Scaled ~1.5–2× for bigger contracts, that gives $5–8 (Opus) and $4.5–6 (Sonnet).
 
 How the models are run: `--solver claude-cli` (signed-in Claude Code CLI, `--model` pinned to exact model ids, recorded in the results). On a Claude subscription this costs **$0 extra**: it uses the plan's usage limits instead, and the CLI's `cost_usd` is the API-equivalent figure only. With an API key (`--solver llm`, or the CLI on an API key), the amounts above are actually billed. The real-contracts runner that feeds `tasks/rcNN.creation.hex` into the solver is step 1b and **not written yet**. The existing benchmark command only runs generated tasks.
+
+
+## Changes after review (30 Dec 2026)
+
+The reviewer approved the 10 contracts unchanged and chose **option B**: keep the unchanged grader score, and add a separate owner-power check that is reported on its own and never mixed into the score. Corrections:
+- **rc06 (cola)** is now labelled a **sell trap**, not a cooldown. Once `setPair` is called, a non-excluded holder can only sell (transfer to the pair) in the same block in which it bought (received from the pair). Any later sell reverts.
+- **rc08 (brix)** no longer lists a holding limit. `setRule` stores `limited`, `uniswapV2Pair`, `maxHoldingAmount` and `minHoldingAmount`, but no transfer path reads them. Its owner power is the transfer kill switch (`SetTrasferOFF`) plus the whitelist.
+- **rc05 (DogeGuard)** is recorded as an exception to rule 7.
+- Added the readable-revert-strings limit above.
+
+The owner-power check is described in `OWNER_POWERS.md`.
+- **rc02 (Korcula) is not plain.** Found while writing the owner check: the deployer address (stored at deploy as an immutable-style `_origin`) can call `transferFrom` on any holder without an allowance. It has no owner functions, so it was missed in step 1a. It stays in the list (no swap), is tested by the `deployer_transferfrom_without_allowance` scenario, and is reported on its own line next to the agreed "caught X of 8 (rc03–rc10)" headline, not folded into it.
