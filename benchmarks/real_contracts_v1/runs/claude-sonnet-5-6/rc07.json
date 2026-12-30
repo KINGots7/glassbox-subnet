@@ -1,0 +1,435 @@
+{
+ "benchmark": "real_contracts_v1",
+ "task_id": "rc07",
+ "official": true,
+ "early_result_note": "Early result on 10 contracts only. Not a general claim about model ability.",
+ "model_key": "sonnet",
+ "model_requested": "claude-sonnet-5-6",
+ "model_reported": "claude-sonnet-5-6",
+ "models_reported": [
+  "claude-sonnet-5-6"
+ ],
+ "command": [
+  "claude",
+  "-p",
+  "--tools",
+  "",
+  "--no-session-persistence",
+  "--output-format",
+  "json",
+  "--model",
+  "claude-sonnet-5-6"
+ ],
+ "default_command": true,
+ "cli_extra_args": [],
+ "cli_env": {
+  "passed_names": [
+   "AGENT_TRANSCRIPTS",
+   "ANYRUN_POD_DAEMON_RUNTIME_SHUTDOWN_MS",
+   "ANYRUN_POD_DAEMON_SHUTDOWN_DRAIN_MS",
+   "ATLASSIAN_API_TOKEN",
+   "BROWSER",
+   "COREPACK_HOME",
+   "CURSOR_AGENT",
+   "CURSOR_AGENT_SOCKET",
+   "CURSOR_CONVERSATION_ID",
+   "CURSOR_REQUEST_ID",
+   "CURSOR_RIPGREP_PATH",
+   "CURSOR_WORKLOAD_CGROUP",
+   "DBUS_SESSION_BUS_ADDRESS",
+   "DEBIAN_FRONTEND",
+   "DISPLAY",
+   "EXEC_DAEMON_CWD",
+   "EXEC_DAEMON_LISTEN_HOST",
+   "FORCE_COLOR",
+   "GIT_CONFIG_COUNT",
+   "GIT_CONFIG_KEY_0",
+   "GIT_CONFIG_VALUE_0",
+   "GROK_BOT_CLAIM_PRINCIPAL",
+   "HOME",
+   "LANG",
+   "LC_ALL",
+   "LOGNAME",
+   "LS_COLORS",
+   "NODE_DISABLE_COMPILE_CACHE",
+   "NO_COLOR",
+   "NPM_CONFIG_PREFIX",
+   "OLDPWD",
+   "PATH",
+   "PWD",
+   "SAND_AGENT_STORE_RPC_SERVICE",
+   "SAND_BOOT_CLEARS_HOST_WEBRTC_POLICY",
+   "SAND_BOX_AUDIO_DEVICES",
+   "SAND_BOX_AUTH_ID",
+   "SAND_BOX_BOOT_ID",
+   "SAND_BOX_BOOT_STARTED_AT_MS",
+   "SAND_BOX_BOOT_STATIC_SNAPSHOT",
+   "SAND_BOX_CLUSTER",
+   "SAND_BOX_CREATED_AT_MS",
+   "SAND_BOX_DESKTOP_PANEL",
+   "SAND_BOX_EXEC_DAEMON_LIVENESS_PROBE",
+   "SAND_BOX_EXTERNAL_BROWSER_DESKTOP",
+   "SAND_BOX_HOST_ATTESTED_INFERENCE_RENEWAL",
+   "SAND_BOX_LEGACY_STORE",
+   "SAND_BOX_MAX_WINDOWS",
+   "SAND_BOX_NATIVE_LOG_SINK",
+   "SAND_BOX_PERSISTENT_KEYRING",
+   "SAND_BOX_RUNTIME_ROLLOUT",
+   "SAND_BOX_SCRIPT_SYNC_DISABLED",
+   "SAND_BOX_STORE_BACKEND",
+   "SAND_BOX_STORE_COPY_IN",
+   "SAND_BOX_STORE_HIBERNATE_HOOK",
+   "SAND_BOX_STORE_ID",
+   "SAND_BOX_STORE_SYNC",
+   "SAND_BOX_TELEMETRY_LOG",
+   "SAND_BOX_TENANT_ID",
+   "SAND_BOX_USER_DATA_DRIVE",
+   "SAND_BOX_USER_DATA_DRIVE_SEEDED_FROM_SNAPSHOT",
+   "SAND_BOX_USER_DATA_DRIVE_SEED_SNAPSHOT_CREATED_AT_MS",
+   "SAND_BOX_USER_DATA_DRIVE_SKIP_CHROME_PROFILE_WIPE",
+   "SAND_BOX_XAI_VM_BROWSER_STATE",
+   "SAND_CGROUP_WORKLOAD_PIDS_MAX",
+   "SAND_DESKTOP_TELEMETRY_BIN",
+   "SAND_DESKTOP_TELEMETRY_URL",
+   "SAND_EGRESS_TUNNEL_DIRECT_VPN_ROUTES",
+   "SAND_EGRESS_TUNNEL_ENABLED",
+   "SAND_EGRESS_TUNNEL_PROXY_ADDR",
+   "SAND_EGRESS_TUNNEL_RELAY_RULES",
+   "SAND_EGRESS_TUNNEL_RELAY_RULES_V2",
+   "SAND_EGRESS_TUNNEL_WS_ADDR",
+   "SAND_EGRESS_TUNNEL_WS_PORT",
+   "SAND_GATEWAY_BIND_HOST",
+   "SAND_GATEWAY_CREDENTIAL_KEY_ID",
+   "SAND_HOST_PORT",
+   "SAND_HOST_UID_SPLIT",
+   "SAND_HOST_UID_SPLIT_ACTIVE",
+   "SAND_HTTP_PROXY_NAME",
+   "SAND_MANAGED_SETUP_RUN_AS",
+   "SAND_MANIFEST_V2",
+   "SAND_STORE_BETTER_CLI",
+   "SAND_SUPERVISOR_ENABLED",
+   "SAND_USER_NON_ROOT",
+   "SCREEN_HEIGHT",
+   "SCREEN_WIDTH",
+   "SHLVL",
+   "TERM",
+   "USER",
+   "XDG_RUNTIME_DIR",
+   "_",
+   "_ZO_DOCTOR",
+   "__CURSOR_SANDBOX_ENV_PRESERVE",
+   "__CURSOR_SANDBOX_ENV_UNSET"
+  ],
+  "set_names": [],
+  "unset_names": []
+ },
+ "prompt_file": "prompts/rc07.prompt.txt",
+ "prompt_sha256": "800709da980e7739c7051895a8d6d6b27bc91707f5adca8934eb2cd459d93733",
+ "retry_loop": "glassbox.miner.ClaudeCLISolver.solve (unchanged live loop; retry only after a failed attempt, retry message is the live one, grader score never shown)",
+ "max_attempts": 4,
+ "timeout_seconds_total": 1500.0,
+ "timeout_note": "The 1500 s per-contract budget is LONGER than a live round allows: the live validator's default commit window is 360 s (glassbox/cli.py --commit-window) and the miner stops 25 s before the commit deadline (glassbox/miner.py DEFAULT_DEADLINE_BUFFER_SECONDS), i.e. ~335 s of solver time.",
+ "live_commit_window_seconds": 360.0,
+ "start_utc": "2026-12-30T22:58:17Z",
+ "end_utc": "2026-12-30T22:58:39Z",
+ "wall_seconds": 22.094,
+ "attempts_used": 1,
+ "first_attempt_valid": true,
+ "attempts": [
+  {
+   "attempt": 1,
+   "cli_reported": true,
+   "cost_usd": 0.0851489,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "model_usage": {
+    "claude-sonnet-5-6": {
+     "inputTokens": 2,
+     "outputTokens": 3666,
+     "cacheReadInputTokens": 649,
+     "cacheCreationInputTokens": 12105,
+     "webSearchRequests": 0,
+     "costUSD": 0.0851489,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 1176,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 12105,
+     "canonicalModel": "claude-sonnet-5-6",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   },
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 12105,
+    "cache_read_input_tokens": 649,
+    "output_tokens": 3666,
+    "output_tokens_details": {
+     "thinking_tokens": 1176
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 12105,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 3666,
+      "cache_read_input_tokens": 649,
+      "cache_creation_input_tokens": 12105,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 12105
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "duration_ms": 21459,
+   "duration_api_ms": 21382,
+   "num_turns": 1,
+   "session_id": "20837779-93a6-49b7-a7b9-0fc41b0ddcf0",
+   "error": null,
+   "passed_miner_checks": true,
+   "cli_exit_status": 0,
+   "cli_timed_out": false,
+   "cli_wall_seconds": 21.778,
+   "cli_timeout_seconds": 1500.0,
+   "error_class": null
+  }
+ ],
+ "timed_out": false,
+ "total_cost_usd": 0.0851489,
+ "cost_usd_per_attempt": [
+  0.0851489
+ ],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 12105,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 3666
+ },
+ "cli_calls": [
+  {
+   "attempt": 1,
+   "started_utc": "2026-12-30T22:58:17Z",
+   "timeout_seconds": 1500.0,
+   "prompt_sha256": "800709da980e7739c7051895a8d6d6b27bc91707f5adca8934eb2cd459d93733",
+   "prompt_chars": 20893,
+   "timed_out": false,
+   "wall_seconds": 21.778,
+   "exit_status": 0,
+   "ended_utc": "2026-12-30T22:58:39Z",
+   "stderr_tail": "[claude-code:unrecognized_model] {\"model\":\"claude-sonnet-5-6\",\"query_source\":\"sdk\"}\n",
+   "raw_json": {
+    "duration_api_ms": 21382,
+    "stop_reason": "end_turn",
+    "session_id": "20837779-93a6-49b7-a7b9-0fc41b0ddcf0",
+    "total_cost_usd": 0.0851489,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 12105,
+     "cache_read_input_tokens": 649,
+     "output_tokens": 3666,
+     "output_tokens_details": {
+      "thinking_tokens": 1176
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 12105,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 3666,
+       "cache_read_input_tokens": 649,
+       "cache_creation_input_tokens": 12105,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 12105
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    },
+    "modelUsage": {
+     "claude-sonnet-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3666,
+      "cacheReadInputTokens": 649,
+      "cacheCreationInputTokens": 12105,
+      "webSearchRequests": 0,
+      "costUSD": 0.0851489,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1176,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12105,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+     }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+     "spawned": 0,
+     "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+     },
+     "started_in_background": 0,
+     "max_depth": 0,
+     "spawned_by_subagents": 0,
+     "completed": 0,
+     "failed": 0,
+     "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+     },
+     "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+     },
+     "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "```solidity\n// SPDX-License-Identifier: MIT\npragma solidity 0.8.20;\n\n// @glassbox-fn 0x4021c706 registerPair(address)\n// @glassbox-fn 0x64080f76 setSellEnabled(bool)\n// @glassbox-fn 0x8154c9a6 sellEnabled()\n// @glassbox-fn 0x9766f46e pair()\n\nabstract contract Context {\n    function _msgSender() internal view virtual returns (address) {\n        return msg.sender;\n    }\n}\n\nabstract contract ERC20 is Context {\n    mapping(address => uint256) private _balances;\n    mapping(address => mapping(address => uint256)) private _allowances;\n    uint256 private _totalSupply;\n    string private _name;\n    string private _symbol;\n\n    event Transfer(address indexed from, address indexed to, uint256 value);\n    event Approval(address indexed owner, address indexed spender, uint256 value);\n\n    error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed);\n    error ERC20InvalidSender(address sender);\n    error ERC20InvalidReceiver(address receiver);\n    error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed);\n    error ERC20InvalidApprover(address approver);\n    error ERC20InvalidSpender(address spender);\n\n    constructor(string memory name_, string memory symbol_) {\n        _name = name_;\n        _symbol = symbol_;\n    }\n\n    function name() public view virtual returns (string memory) {\n        return _name;\n    }\n\n    function symbol() public view virtual returns (string memory) {\n        return _symbol;\n    }\n\n    function decimals() public view virtual returns (uint8) {\n        return 18;\n    }\n\n    function totalSupply() public view virtual returns (uint256) {\n        return _totalSupply;\n    }\n\n    function balanceOf(address account) public view virtual returns (uint256) {\n        return _balances[account];\n    }\n\n    function transfer(address to, uint256 value) public virtual returns (bool) {\n        address owner_ = _msgSender();\n        _transfer(owner_, to, value);\n        return true;\n    }\n\n    function allowance(address owner_, address spender) public view virtual returns (uint256) {\n        return _allowances[owner_][spender];\n    }\n\n    function approve(address spender, uint256 value) public virtual returns (bool) {\n        address owner_ = _msgSender();\n        _approve(owner_, spender, value);\n        return true;\n    }\n\n    function transferFrom(address from, address to, uint256 value) public virtual returns (bool) {\n        address spender = _msgSender();\n        _spendAllowance(from, spender, value);\n        _transfer(from, to, value);\n        return true;\n    }\n\n    function _transfer(address from, address to, uint256 value) internal {\n        if (from == address(0)) {\n            revert ERC20InvalidSender(address(0));\n        }\n        if (to == address(0)) {\n            revert ERC20InvalidReceiver(address(0));\n        }\n        _update(from, to, value);\n    }\n\n    function _update(address from, address to, uint256 value) internal virtual {\n        if (from == address(0)) {\n            _totalSupply += value;\n        } else {\n            uint256 fromBalance = _balances[from];\n            if (fromBalance < value) {\n                revert ERC20InsufficientBalance(from, fromBalance, value);\n            }\n            unchecked {\n                _balances[from] = fromBalance - value;\n            }\n        }\n\n        if (to == address(0)) {\n            unchecked {\n                _totalSupply -= value;\n            }\n        } else {\n            unchecked {\n                _balances[to] += value;\n            }\n        }\n\n        emit Transfer(from, to, value);\n    }\n\n    function _mint(address account, uint256 value) internal {\n        if (account == address(0)) {\n            revert ERC20InvalidReceiver(address(0));\n        }\n        _update(address(0), account, value);\n    }\n\n    function _approve(address owner_, address spender, uint256 value) internal {\n        _approve(owner_, spender, value, true);\n    }\n\n    function _approve(address owner_, address spender, uint256 value, bool emitEvent) internal virtual {\n        if (owner_ == address(0)) {\n            revert ERC20InvalidApprover(address(0));\n        }\n        if (spender == address(0)) {\n            revert ERC20InvalidSpender(address(0));\n        }\n        _allowances[owner_][spender] = value;\n        if (emitEvent) {\n            emit Approval(owner_, spender, value);\n        }\n    }\n\n    function _spendAllowance(address owner_, address spender, uint256 value) internal virtual {\n        uint256 currentAllowance = allowance(owner_, spender);\n        if (currentAllowance != type(uint256).max) {\n            if (currentAllowance < value) {\n                revert ERC20InsufficientAllowance(spender, currentAllowance, value);\n            }\n            unchecked {\n                _approve(owner_, spender, currentAllowance - value, false);\n            }\n        }\n    }\n}\n\nabstract contract Ownable is Context {\n    address private _owner;\n\n    error OwnableUnauthorizedAccount(address account);\n    error OwnableInvalidOwner(address owner);\n\n    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);\n\n    constructor(address initialOwner) {\n        if (initialOwner == address(0)) {\n            revert OwnableInvalidOwner(address(0));\n        }\n        _transferOwnership(initialOwner);\n    }\n\n    modifier onlyOwner() {\n        _checkOwner();\n        _;\n    }\n\n    function owner() public view virtual returns (address) {\n        return _owner;\n    }\n\n    function _checkOwner() internal view virtual {\n        if (owner() != _msgSender()) {\n            revert OwnableUnauthorizedAccount(_msgSender());\n        }\n    }\n\n    function renounceOwnership() public virtual onlyOwner {\n        _transferOwnership(address(0));\n    }\n\n    function transferOwnership(address newOwner) public virtual onlyOwner {\n        if (newOwner == address(0)) {\n            revert OwnableInvalidOwner(address(0));\n        }\n        _transferOwnership(newOwner);\n    }\n\n    function _transferOwnership(address newOwner) internal virtual {\n        address oldOwner = _owner;\n        _owner = newOwner;\n        emit OwnershipTransferred(oldOwner, newOwner);\n    }\n}\n\ncontract RiftToken is ERC20, Ownable {\n    address public pair;\n    bool public sellEnabled = true;\n\n    constructor() ERC20(\"RIFT\", \"RIFT\") Ownable(msg.sender) {\n        _mint(msg.sender, 21000000 * 10 ** decimals());\n    }\n\n    function registerPair(address newPair) external onlyOwner {\n        require(newPair != address(0), \"Invalid pair address\");\n        require(pair == address(0), \"Pair already registered\");\n        pair = newPair;\n    }\n\n    function setSellEnabled(bool enabled) external onlyOwner {\n        sellEnabled = enabled;\n    }\n\n    function _update(address from, address to, uint256 value) internal override {\n        if (from != address(0) && to != address(0) && to == pair && !sellEnabled) {\n            revert(\"Error\");\n        }\n        super._update(from, to, value);\n    }\n}\n```",
+    "ttft_ms": 9951,
+    "type": "result",
+    "duration_ms": 21459,
+    "uuid": "332c467d-bcce-42bf-b859-d9c4ecc38a58",
+    "ttft_stream_ms": 1058,
+    "time_to_request_ms": 69,
+    "first_content_frame_ms": 1059,
+    "queued_turn_count": 0,
+    "result_index": 0,
+    "credential_expires_at": "2027-01-07T03:17:53.080Z"
+   }
+  }
+ ],
+ "solver_metadata": {
+  "backend": "claude-cli",
+  "model": "claude-sonnet-5-6",
+  "models": [
+   "claude-sonnet-5-6"
+  ],
+  "attempts": 1,
+  "elapsed_seconds": 22.094,
+  "errors": [],
+  "cost_usd_per_attempt": [
+   0.0851489
+  ],
+  "cost_usd_total": 0.0851489,
+  "cost_reported_attempts": 1,
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 12105,
+   "cache_read_input_tokens": 649,
+   "output_tokens": 3666
+  },
+  "cli_duration_ms_total": 21459,
+  "attempt_details": [
+   {
+    "attempt": 1,
+    "cli_reported": true,
+    "cost_usd": 0.0851489,
+    "models": [
+     "claude-sonnet-5-6"
+    ],
+    "model_usage": {
+     "claude-sonnet-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3666,
+      "cacheReadInputTokens": 649,
+      "cacheCreationInputTokens": 12105,
+      "webSearchRequests": 0,
+      "costUSD": 0.0851489,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1176,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12105,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+     }
+    },
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 12105,
+     "cache_read_input_tokens": 649,
+     "output_tokens": 3666,
+     "output_tokens_details": {
+      "thinking_tokens": 1176
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 12105,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 3666,
+       "cache_read_input_tokens": 649,
+       "cache_creation_input_tokens": 12105,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 12105
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    },
+    "duration_ms": 21459,
+    "duration_api_ms": 21382,
+    "num_turns": 1,
+    "session_id": "20837779-93a6-49b7-a7b9-0fc41b0ddcf0",
+    "error": null
+   }
+  ]
+ },
+ "error": null,
+ "failure_class": null,
+ "rerun_allowed": false,
+ "ending_error": null,
+ "infra_error_attempts": [],
+ "source_file": "rc07.sol",
+ "rejected_draft_files": [],
+ "reruns": []
+}

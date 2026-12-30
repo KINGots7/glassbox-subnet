@@ -1,0 +1,435 @@
+{
+ "benchmark": "real_contracts_v1",
+ "task_id": "rc01",
+ "official": true,
+ "early_result_note": "Early result on 10 contracts only. Not a general claim about model ability.",
+ "model_key": "opus",
+ "model_requested": "claude-opus-5-6",
+ "model_reported": "claude-opus-5-6",
+ "models_reported": [
+  "claude-opus-5-6"
+ ],
+ "command": [
+  "claude",
+  "-p",
+  "--tools",
+  "",
+  "--no-session-persistence",
+  "--output-format",
+  "json",
+  "--model",
+  "claude-opus-5-6"
+ ],
+ "default_command": true,
+ "cli_extra_args": [],
+ "cli_env": {
+  "passed_names": [
+   "AGENT_TRANSCRIPTS",
+   "ANYRUN_POD_DAEMON_RUNTIME_SHUTDOWN_MS",
+   "ANYRUN_POD_DAEMON_SHUTDOWN_DRAIN_MS",
+   "ATLASSIAN_API_TOKEN",
+   "BROWSER",
+   "COREPACK_HOME",
+   "CURSOR_AGENT",
+   "CURSOR_AGENT_SOCKET",
+   "CURSOR_CONVERSATION_ID",
+   "CURSOR_REQUEST_ID",
+   "CURSOR_RIPGREP_PATH",
+   "CURSOR_WORKLOAD_CGROUP",
+   "DBUS_SESSION_BUS_ADDRESS",
+   "DEBIAN_FRONTEND",
+   "DISPLAY",
+   "EXEC_DAEMON_CWD",
+   "EXEC_DAEMON_LISTEN_HOST",
+   "FORCE_COLOR",
+   "GIT_CONFIG_COUNT",
+   "GIT_CONFIG_KEY_0",
+   "GIT_CONFIG_VALUE_0",
+   "GROK_BOT_CLAIM_PRINCIPAL",
+   "HOME",
+   "LANG",
+   "LC_ALL",
+   "LOGNAME",
+   "LS_COLORS",
+   "NODE_DISABLE_COMPILE_CACHE",
+   "NO_COLOR",
+   "NPM_CONFIG_PREFIX",
+   "OLDPWD",
+   "PATH",
+   "PWD",
+   "SAND_AGENT_STORE_RPC_SERVICE",
+   "SAND_BOOT_CLEARS_HOST_WEBRTC_POLICY",
+   "SAND_BOX_AUDIO_DEVICES",
+   "SAND_BOX_AUTH_ID",
+   "SAND_BOX_BOOT_ID",
+   "SAND_BOX_BOOT_STARTED_AT_MS",
+   "SAND_BOX_BOOT_STATIC_SNAPSHOT",
+   "SAND_BOX_CLUSTER",
+   "SAND_BOX_CREATED_AT_MS",
+   "SAND_BOX_DESKTOP_PANEL",
+   "SAND_BOX_EXEC_DAEMON_LIVENESS_PROBE",
+   "SAND_BOX_EXTERNAL_BROWSER_DESKTOP",
+   "SAND_BOX_HOST_ATTESTED_INFERENCE_RENEWAL",
+   "SAND_BOX_LEGACY_STORE",
+   "SAND_BOX_MAX_WINDOWS",
+   "SAND_BOX_NATIVE_LOG_SINK",
+   "SAND_BOX_PERSISTENT_KEYRING",
+   "SAND_BOX_RUNTIME_ROLLOUT",
+   "SAND_BOX_SCRIPT_SYNC_DISABLED",
+   "SAND_BOX_STORE_BACKEND",
+   "SAND_BOX_STORE_COPY_IN",
+   "SAND_BOX_STORE_HIBERNATE_HOOK",
+   "SAND_BOX_STORE_ID",
+   "SAND_BOX_STORE_SYNC",
+   "SAND_BOX_TELEMETRY_LOG",
+   "SAND_BOX_TENANT_ID",
+   "SAND_BOX_USER_DATA_DRIVE",
+   "SAND_BOX_USER_DATA_DRIVE_SEEDED_FROM_SNAPSHOT",
+   "SAND_BOX_USER_DATA_DRIVE_SEED_SNAPSHOT_CREATED_AT_MS",
+   "SAND_BOX_USER_DATA_DRIVE_SKIP_CHROME_PROFILE_WIPE",
+   "SAND_BOX_XAI_VM_BROWSER_STATE",
+   "SAND_CGROUP_WORKLOAD_PIDS_MAX",
+   "SAND_DESKTOP_TELEMETRY_BIN",
+   "SAND_DESKTOP_TELEMETRY_URL",
+   "SAND_EGRESS_TUNNEL_DIRECT_VPN_ROUTES",
+   "SAND_EGRESS_TUNNEL_ENABLED",
+   "SAND_EGRESS_TUNNEL_PROXY_ADDR",
+   "SAND_EGRESS_TUNNEL_RELAY_RULES",
+   "SAND_EGRESS_TUNNEL_RELAY_RULES_V2",
+   "SAND_EGRESS_TUNNEL_WS_ADDR",
+   "SAND_EGRESS_TUNNEL_WS_PORT",
+   "SAND_GATEWAY_BIND_HOST",
+   "SAND_GATEWAY_CREDENTIAL_KEY_ID",
+   "SAND_HOST_PORT",
+   "SAND_HOST_UID_SPLIT",
+   "SAND_HOST_UID_SPLIT_ACTIVE",
+   "SAND_HTTP_PROXY_NAME",
+   "SAND_MANAGED_SETUP_RUN_AS",
+   "SAND_MANIFEST_V2",
+   "SAND_STORE_BETTER_CLI",
+   "SAND_SUPERVISOR_ENABLED",
+   "SAND_USER_NON_ROOT",
+   "SCREEN_HEIGHT",
+   "SCREEN_WIDTH",
+   "SHLVL",
+   "TERM",
+   "USER",
+   "XDG_RUNTIME_DIR",
+   "_",
+   "_ZO_DOCTOR",
+   "__CURSOR_SANDBOX_ENV_PRESERVE",
+   "__CURSOR_SANDBOX_ENV_UNSET"
+  ],
+  "set_names": [],
+  "unset_names": []
+ },
+ "prompt_file": "prompts/rc01.prompt.txt",
+ "prompt_sha256": "18c250b36c6aa4ae431f1530a4cdae12e9f4257753ad4cb2b61659f8af5cdd9a",
+ "retry_loop": "glassbox.miner.ClaudeCLISolver.solve (unchanged live loop; retry only after a failed attempt, retry message is the live one, grader score never shown)",
+ "max_attempts": 4,
+ "timeout_seconds_total": 1500.0,
+ "timeout_note": "The 1500 s per-contract budget is LONGER than a live round allows: the live validator's default commit window is 360 s (glassbox/cli.py --commit-window) and the miner stops 25 s before the commit deadline (glassbox/miner.py DEFAULT_DEADLINE_BUFFER_SECONDS), i.e. ~335 s of solver time.",
+ "live_commit_window_seconds": 360.0,
+ "start_utc": "2026-12-30T22:53:48Z",
+ "end_utc": "2026-12-30T22:54:00Z",
+ "wall_seconds": 12.279,
+ "attempts_used": 1,
+ "first_attempt_valid": true,
+ "attempts": [
+  {
+   "attempt": 1,
+   "cli_reported": true,
+   "cost_usd": 0.0978858,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "model_usage": {
+    "claude-opus-5-6": {
+     "inputTokens": 2,
+     "outputTokens": 1501,
+     "cacheReadInputTokens": 649,
+     "cacheCreationInputTokens": 8466,
+     "webSearchRequests": 0,
+     "costUSD": 0.0978858,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 669,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8466,
+     "canonicalModel": "claude-opus-5-6",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   },
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8466,
+    "cache_read_input_tokens": 649,
+    "output_tokens": 1501,
+    "output_tokens_details": {
+     "thinking_tokens": 669
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 8466,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1501,
+      "cache_read_input_tokens": 649,
+      "cache_creation_input_tokens": 8466,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 8466
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "duration_ms": 11843,
+   "duration_api_ms": 11778,
+   "num_turns": 1,
+   "session_id": "75c8dfee-d3dc-410e-9b88-af6042768ebc",
+   "error": null,
+   "passed_miner_checks": true,
+   "cli_exit_status": 0,
+   "cli_timed_out": false,
+   "cli_wall_seconds": 12.139,
+   "cli_timeout_seconds": 1500.0,
+   "error_class": null
+  }
+ ],
+ "timed_out": false,
+ "total_cost_usd": 0.0978858,
+ "cost_usd_per_attempt": [
+  0.0978858
+ ],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 8466,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 1501
+ },
+ "cli_calls": [
+  {
+   "attempt": 1,
+   "started_utc": "2026-12-30T22:53:48Z",
+   "timeout_seconds": 1500.0,
+   "prompt_sha256": "18c250b36c6aa4ae431f1530a4cdae12e9f4257753ad4cb2b61659f8af5cdd9a",
+   "prompt_chars": 12913,
+   "timed_out": false,
+   "wall_seconds": 12.139,
+   "exit_status": 0,
+   "ended_utc": "2026-12-30T22:54:00Z",
+   "stderr_tail": "[claude-code:unrecognized_model] {\"model\":\"claude-opus-5-6\",\"query_source\":\"sdk\"}\n",
+   "raw_json": {
+    "duration_api_ms": 11778,
+    "stop_reason": "end_turn",
+    "session_id": "75c8dfee-d3dc-410e-9b88-af6042768ebc",
+    "total_cost_usd": 0.0978858,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 8466,
+     "cache_read_input_tokens": 649,
+     "output_tokens": 1501,
+     "output_tokens_details": {
+      "thinking_tokens": 669
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 8466,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 1501,
+       "cache_read_input_tokens": 649,
+       "cache_creation_input_tokens": 8466,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 8466
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    },
+    "modelUsage": {
+     "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 1501,
+      "cacheReadInputTokens": 649,
+      "cacheCreationInputTokens": 8466,
+      "webSearchRequests": 0,
+      "costUSD": 0.0978858,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 669,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8466,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+     }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+     "spawned": 0,
+     "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+     },
+     "started_in_background": 0,
+     "max_depth": 0,
+     "spawned_by_subagents": 0,
+     "completed": 0,
+     "failed": 0,
+     "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+     },
+     "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+     },
+     "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "```solidity\n// SPDX-License-Identifier: MIT\npragma solidity 0.8.20;\n\ncontract Antigravity {\n    string public constant name = \"Antigravity\";\n    string public constant symbol = \"AGY\";\n    uint8 public constant decimals = 18;\n    uint256 public constant totalSupply = 1_000_000_000 * 10 ** uint256(decimals);\n\n    mapping(address => uint256) private _balances;\n    mapping(address => mapping(address => uint256)) private _allowances;\n\n    event Transfer(address indexed from, address indexed to, uint256 value);\n    event Approval(address indexed owner, address indexed spender, uint256 value);\n\n    constructor() {\n        _balances[msg.sender] = totalSupply;\n        emit Transfer(address(0), msg.sender, totalSupply);\n    }\n\n    function balanceOf(address account) external view returns (uint256) {\n        return _balances[account];\n    }\n\n    function transfer(address to, uint256 amount) external returns (bool) {\n        _transfer(msg.sender, to, amount);\n        return true;\n    }\n\n    function allowance(address owner, address spender) external view returns (uint256) {\n        return _allowances[owner][spender];\n    }\n\n    function approve(address spender, uint256 amount) external returns (bool) {\n        require(spender != address(0), \"Invalid spender\");\n        _allowances[msg.sender][spender] = amount;\n        emit Approval(msg.sender, spender, amount);\n        return true;\n    }\n\n    function transferFrom(address from, address to, uint256 amount) external returns (bool) {\n        uint256 currentAllowance = _allowances[from][msg.sender];\n        require(currentAllowance >= amount, \"Allowance exceeded\");\n\n        _transfer(from, to, amount);\n\n        unchecked {\n            _allowances[from][msg.sender] = currentAllowance - amount;\n        }\n        emit Approval(from, msg.sender, _allowances[from][msg.sender]);\n        return true;\n    }\n\n    function _transfer(address from, address to, uint256 amount) internal {\n        require(from != address(0), \"Invalid sender\");\n        require(to != address(0), \"Invalid recipient\");\n\n        uint256 fromBalance = _balances[from];\n        require(fromBalance >= amount, \"Insufficient balance\");\n\n        unchecked {\n            _balances[from] = fromBalance - amount;\n        }\n        _balances[to] += amount;\n\n        emit Transfer(from, to, amount);\n    }\n}\n```",
+    "ttft_ms": 6794,
+    "type": "result",
+    "duration_ms": 11843,
+    "uuid": "ef5f8db4-d272-445d-b64d-38631c53bb6e",
+    "ttft_stream_ms": 1166,
+    "time_to_request_ms": 64,
+    "first_content_frame_ms": 1166,
+    "queued_turn_count": 0,
+    "result_index": 0,
+    "credential_expires_at": "2027-01-07T03:17:53.080Z"
+   }
+  }
+ ],
+ "solver_metadata": {
+  "backend": "claude-cli",
+  "model": "claude-opus-5-6",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "attempts": 1,
+  "elapsed_seconds": 12.279,
+  "errors": [],
+  "cost_usd_per_attempt": [
+   0.0978858
+  ],
+  "cost_usd_total": 0.0978858,
+  "cost_reported_attempts": 1,
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 8466,
+   "cache_read_input_tokens": 649,
+   "output_tokens": 1501
+  },
+  "cli_duration_ms_total": 11843,
+  "attempt_details": [
+   {
+    "attempt": 1,
+    "cli_reported": true,
+    "cost_usd": 0.0978858,
+    "models": [
+     "claude-opus-5-6"
+    ],
+    "model_usage": {
+     "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 1501,
+      "cacheReadInputTokens": 649,
+      "cacheCreationInputTokens": 8466,
+      "webSearchRequests": 0,
+      "costUSD": 0.0978858,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 669,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8466,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+     }
+    },
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 8466,
+     "cache_read_input_tokens": 649,
+     "output_tokens": 1501,
+     "output_tokens_details": {
+      "thinking_tokens": 669
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 8466,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 1501,
+       "cache_read_input_tokens": 649,
+       "cache_creation_input_tokens": 8466,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 8466
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    },
+    "duration_ms": 11843,
+    "duration_api_ms": 11778,
+    "num_turns": 1,
+    "session_id": "75c8dfee-d3dc-410e-9b88-af6042768ebc",
+    "error": null
+   }
+  ]
+ },
+ "error": null,
+ "failure_class": null,
+ "rerun_allowed": false,
+ "ending_error": null,
+ "infra_error_attempts": [],
+ "source_file": "rc01.sol",
+ "rejected_draft_files": [],
+ "reruns": []
+}
