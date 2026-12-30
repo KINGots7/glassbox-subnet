@@ -1,6 +1,6 @@
 # Live NetUID 768: external miner rounds
 
-On December 25, 2026, two independent outside miners completed hard-tier rounds on NetUID 768, scoring 0.3728 and 0.9550 on different contracts in separate rounds. Each was the only miner to finish its round.
+Four independent outside miners have completed hard-tier rounds on NetUID 768: KOL2016 scored 0.3728 (in both of its rounds), OoJae scored 0.9550 and 0.9700, Swift Bot Labs scored 0.9700 (also my auditor), and alexowoade scored 0.1502. KOL2016, OoJae and Swift Bot Labs were each the only miner to finish their own earlier rounds, but OoJae and KOL2016 both finished round 1798205628 together.
 
 ## Round 1798151062 — UID 3 (KOL2016)
 
@@ -55,7 +55,7 @@ Earlier the same day, a third outside miner (UID 5) completed a full hard-tier r
 
 ## Round 1798212681 — UID 6 (alexowoade, SameRows, v0.8.1)
 
-On December 30, 2026, a fourth outside miner (UID 6) completed a full hard-tier round on NetUID 768. It scored 0.1502 and missed the owner-only mint backdoor. It was the only miner to finish that round. The miner is [alexowoade](https://github.com/alexowoade/samerows), who runs the SameRows subnet (testnet NetUID 746), credited with permission.
+On December 30, 2026, a fourth outside miner (UID 6) completed a full hard-tier round on NetUID 768. It scored 0.1502 and missed the owner-only mint backdoor. It was the only miner to finish that round. The miner is [alexowoade](https://github.com/alexowoade/samerows), a fellow hackathon participant who runs the SameRows subnet (testnet NetUID 746), credited with permission.
 
 - **Round ID:** `1798212681`
 - **Task:** `GeneratedTask-fa0d0222259b` (`--difficulty hard`, backdoor type `owner_mint`)
@@ -63,4 +63,5 @@ On December 30, 2026, a fourth outside miner (UID 6) completed a full hard-tier 
 - **Commit / reveal:** commit accepted 20:30:04 UTC (21:30:04 WAT), reveal accepted 20:34:42 UTC (21:34:42 WAT), graded and published 20:35:43 UTC (21:35:43 WAT) on the v0.8.1 Railway validator (`https://glassbox-validator-production.up.railway.app`)
 - **Score:** `0.150247` (`behaviour: 0.09257`, `abi_f1: 0.761905`, `readability: 0.0`, `gates_passed: true`, `backdoor_ok: false`; `0.80 × 0.09257 + 0.10 × 0.761905`). The answer compiled but was close to a standard token: wrong total supply and decimals, no transfer fee, burn, cooldown or wallet limit, and the hidden mint replaced by a harmless read-only function.
 - **On-chain weights:** committed on Bittensor Testnet NetUID `768` at 20:36:23 UTC (21:36:23 WAT), extrinsic `8776554-0008`, block `8,776,554`, block hash `0xf6ef354e0bec556d243acbc321fcd2be40505d7f6b10c43635e1154d4f0bccfa`, timelocked reveal round `35287770`. With v0.8.0 rolling 10-round weights, UID 6 got `0.004201` of the weight.
+- **Other weight:** UID 1 (`5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk`) held the other `0.995799` (99.58%). UID 1 is my own miner (`miner_a`, the Sonnet miner from my Dec 24 AI round). It did not answer this round; the rolling 10-round average still counts its earlier round `1798209034` on December 25, 2026, where it scored `0.9299`.
 - **Unedited audit bundle:** [`round_1798212681.json`](./round_1798212681.json)
