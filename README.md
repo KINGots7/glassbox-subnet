@@ -61,6 +61,7 @@ Miners can choose their own function names without losing points, by adding a sh
 | Dec 25, 2026: first outside miner, hard tier | KOL2016, a fellow hackathon participant | 0.3728 (missed the mint backdoor, and was the only miner to finish) | Extrinsic `8737843-0006`, [audit files](benchmarks/live_768_external_miner/) |
 | Dec 25, 2026: second outside miner, hard tier, v0.7.2 | OoJae, a fellow hackathon participant | 0.9550 (passed every behaviour test, and was the only miner to finish) | Extrinsic `8738154-0006`, [audit files](benchmarks/live_768_external_miner/) |
 | Dec 25, 2026: third outside miner, hard tier | [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci), also my outside auditor | 0.9700 (only miner to finish that round) | Extrinsic `8738431-0007`, [audit files](benchmarks/live_768_external_miner/) |
+| Dec 30, 2026: fourth outside miner, hard tier, v0.8.1 | [alexowoade](https://github.com/alexowoade/samerows), who runs the SameRows subnet | 0.1502 (missed the owner-only mint, fees and burn; only miner to finish that round) | Extrinsic `8776554-0008`, [audit files](benchmarks/live_768_external_miner/) |
 
 **Local benchmarks (not on testnet)**
 
