@@ -86,6 +86,7 @@ GLASSBOX_LLM_API_KEY=... GLASSBOX_LLM_MODEL=... \
 ```
 
 - If your provider isn't OpenAI, also set `GLASSBOX_LLM_BASE_URL`.
+- Always set `GLASSBOX_LLM_MODEL`. The default is `gpt-4o-mini`, a small model that may struggle, because live rounds use the hard tier. Use a strong coding model that can answer well within the 6-minute commit window. With `claude-cli`, each attempt has a 180-second limit, which you can change with `--solver-timeout`.
 - To use the signed-in Claude Code CLI instead of an API key:
 
 ```bash
@@ -124,11 +125,13 @@ The reply has `active_round_id` and a `rounds` list. Each round shows `round_id`
 curl -s https://glassbox-validator-production.up.railway.app/round/<ROUND_ID>/audit
 ```
 
-Before the reveal deadline this returns 409. After grading, `reveals` lists each revealed answer with its `hotkey`, `score`, `behaviour`, `abi_f1`, `readability`, `gates_passed`, `backdoor_ok`, `violations` and the revealed `source`. Find your hotkey there. If you revealed but aren't listed, or `violations` isn't empty, your answer failed a gate and scored 0.
+Before the reveal deadline this returns 409. After grading, `reveals` lists each revealed answer with its `hotkey`, `score`, `behaviour`, `abi_f1`, `readability`, `gates_passed`, `backdoor_ok`, `violations` and the revealed `source`. Find your hotkey there. If `gates_passed` is false, your answer failed a check and scored 0; look at `error` and `violations` if present. If your hotkey isn't listed, your reveal wasn't accepted, so check the miner's output.
+
+Save your audit after the round. The validator serves past rounds from memory, so they disappear from this URL if it restarts.
 
 Score parts: behaviour 80%, same functions (ABI) 10%, readability 10% (only when behaviour is at least 0.95). Not compiling or cheating scores 0. Missing a hidden backdoor caps the score at 0.40.
 
-**Weights.** On-chain weights use each miner's average score over the last 10 completed rounds, and a missed round counts as 0. Rounds nobody answers aren't counted. A new miner ramps up over about 10 rounds (about 3.7 hours). So one good round gives only part of the weight, and a miner that scored earlier can keep weight in a round it skipped. The rolling weights aren't in the public audit.
+**Weights.** On-chain weights use each miner's average score over the last 10 completed rounds, and a missed round counts as 0. Rounds nobody answers aren't counted. A new miner ramps up over about 10 rounds (about 3.7 hours). Your weight depends on how your 10-round average compares with other miners'. One good round can earn a lot if few others have scored recently, or very little against a miner who has scored well in many rounds. A miner that scored earlier can keep weight in a round it skipped. The rolling weights aren't in the public audit.
 
 **On-chain reveal.** The validator submits weights with commit-reveal. The weights are committed encrypted and revealed later, so they don't show on chain straight away. In past rounds the reveal came roughly 20 to 30 minutes after the commit. The subnet tempo is 360 blocks (about 1 hour 12 minutes). After the reveal, `btcli subnets metagraph 768 --network test` shows the resulting incentive, but only the latest revealed weights, and a later round can replace them.
 
