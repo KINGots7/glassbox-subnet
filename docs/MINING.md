@@ -105,7 +105,7 @@ The miner prints `waiting for a new round...` and waits for the next round, whic
 round <id>: hotkey=<your hotkey> commit=accepted reveal=accepted
 ```
 
-Timing on the live validator: a new round starts about every 22 minutes, the commit window is 6 minutes, and the reveal window is 1 minute. The miner handles the reveal by itself. Your rebuild must compile with solc 0.8.20 as one self-contained file. The miner checks this and asks the model to fix errors, up to 4 attempts.
+Timing on the live validator: a new round starts about every 22 minutes, the commit window is 6 minutes, and the reveal window is 1 minute. Gaps between rounds are sometimes longer than 22 minutes, so a miner that has waited a while isn't broken. The miner handles the reveal by itself. Your rebuild must compile with solc 0.8.20 as one self-contained file. The miner checks this and asks the model to fix errors, up to 4 attempts.
 
 ## 6. Check your score
 
@@ -153,7 +153,8 @@ Score parts: behaviour 80%, same functions (ABI) 10%, readability 10% (only when
 | Score 0, `compile gate failed` | Your source doesn't compile with solc 0.8.20 | Look at the revealed source in the audit |
 | Score 0, `anti-cheat gate failed` | Banned code: `import`, inline assembly, `delegatecall`, `callcode`, low-level `call`/`staticcall`, `selfdestruct`, Foundry cheatcodes (`vm.`), long raw hex bytecode, or forwarding to a hardcoded address | Write plain Solidity in one file with no imports |
 | `forge build` fails with `manifest.yml` / "validation error" | `forge` on PATH is not Foundry | Use `~/.foundry/bin/forge` |
-| solc download fails | No internet on the first `forge build` | Connect and rerun `forge build` so solc 0.8.20 is cached |
+| solc download fails | No internet on the first `forge build`, or a fresh container where Forge can't fetch solc | Connect and rerun `forge build` so solc 0.8.20 is cached. If it still fails, install it yourself into Foundry's solc folder: `mkdir -p ~/.svm/0.8.20 && curl -L -o ~/.svm/0.8.20/solc-0.8.20 https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.20+commit.a1b79de6 && chmod +x ~/.svm/0.8.20/solc-0.8.20`, then rerun `forge build` |
+| Miner seems stuck on `waiting for a new round...` | Gaps between rounds can be longer than 22 minutes | This is normal. Leave it running; check the latest round with `curl https://glassbox-validator-production.up.railway.app/round` |
 
 You can use your own function names without losing points if you map them to the originals with comments like `// @glassbox-fn 0x<selector> yourName(address)`.
 
