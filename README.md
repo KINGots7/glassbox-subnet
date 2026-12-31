@@ -115,9 +115,8 @@ For the full setup, from install and wallet to registration, checking your score
 
 ## What it can't do yet
 
-- Every graded contract is a generated token contract. Real contracts come next, as the [roadmap](docs/PITCH.md#6-go-to-market-10) explains.
 - Passing the tests is strong evidence, not a mathematical proof. A secret trigger on one exact value can still slip through.
-- Live rounds still use generated contracts only.
+- Live rounds still use generated contracts only. Real contracts come later, as the [roadmap](docs/PITCH.md#how-i-get-from-generated-contracts-to-real-ones) explains.
 - There is one validator, which I run.
 - There are no paying customers yet.
 
@@ -126,5 +125,6 @@ For the full setup, from install and wallet to registration, checking your score
 - [Pitch](docs/PITCH.md): incentives, market, economics and roadmap
 - [Technical documentation](docs/TECHNICAL.md): architecture, scoring details, commands, release history and full benchmarks
 - [Benchmark files](benchmarks/): unedited results for each round
+- [Leaderboard](docs/LEADERBOARD.md): every published miner and model result in three tables, generated from the benchmark files
 
 Built solo by Mohammed Oluwaseyi (Temp3st, [@KINGots7](https://github.com/KINGots7)).
