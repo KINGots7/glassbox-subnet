@@ -15,7 +15,16 @@ git clone https://github.com/KINGots7/glassbox-subnet
 cd glassbox-subnet
 python3 -m venv .venv
 .venv/bin/pip install -e ".[bittensor]"
-forge build                                   # downloads solc 0.8.20 once
+forge build                                   # needs solc 0.8.20 in ~/.svm
+```
+
+`foundry.toml` sets `offline = true`, so `forge build` never downloads solc by itself. On a fresh machine or container, `~/.svm` is empty and the build stops with `Error: can't install missing solc 0.8.20 in offline mode`. Install solc 0.8.20 once into Foundry's solc folder, then build again (Linux x86-64):
+
+```bash
+mkdir -p ~/.svm/0.8.20 && curl -L -o ~/.svm/0.8.20/solc-0.8.20 https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.20+commit.a1b79de6 && chmod +x ~/.svm/0.8.20/solc-0.8.20
+~/.svm/0.8.20/solc-0.8.20 --version             # Version: 0.8.20+commit.a1b79de6.Linux.g++
+sha256sum ~/.svm/0.8.20/solc-0.8.20             # 0479d44fdf9c501c25337fdc540419f1593b884a87b47f023da4f1c700fda782
+forge build --offline                           # Compiler run successful!
 ```
 
 Check that `forge` is Foundry: `forge --version` should print something like `forge Version: 1.11.0`. Another tool also called `forge` (the Atlassian Forge CLI) can hide Foundry on your PATH. GlassBox itself looks in `~/.foundry/bin` first, so it still works, but your own `forge build` would fail. If that happens, run `~/.foundry/bin/forge build`.
@@ -99,13 +108,13 @@ GLASSBOX_LLM_API_KEY=... GLASSBOX_LLM_MODEL=... \
 - If your wallet isn't in the default folder, add `--wallet-path <DIR>`.
 - `--rounds 0` keeps mining every round. Stop it with Ctrl+C.
 
-The miner prints `waiting for a new round...` and waits for the next round, which can take about 25 minutes. It skips a round that has less than 2 minutes of commit time left. When it's done you'll see:
+The miner prints `waiting for a new round...` and waits for the next round, which can take about 23 minutes. It skips a round that has less than 2 minutes of commit time left. When it's done you'll see:
 
 ```
 round <id>: hotkey=<your hotkey> commit=accepted reveal=accepted
 ```
 
-Timing on the live validator: a new round starts about every 22 minutes, the commit window is 6 minutes, and the reveal window is 1 minute. Gaps between rounds are sometimes longer than 22 minutes, so a miner that has waited a while isn't broken. The miner handles the reveal by itself. Your rebuild must compile with solc 0.8.20 as one self-contained file. The miner checks this and asks the model to fix errors, up to 4 attempts.
+Timing on the live validator: A new round opens about every 22.6 minutes. Miners have 6 minutes to commit, then 1 minute to reveal. After that, there's a wait of about 15.6 minutes with no open round. This is normal, so leave the miner running. The miner handles the reveal by itself. Your rebuild must compile with solc 0.8.20 as one self-contained file. The miner checks this and asks the model to fix errors, up to 4 attempts.
 
 ## 6. Check your score
 
@@ -153,8 +162,8 @@ Score parts: behaviour 80%, same functions (ABI) 10%, readability 10% (only when
 | Score 0, `compile gate failed` | Your source doesn't compile with solc 0.8.20 | Look at the revealed source in the audit |
 | Score 0, `anti-cheat gate failed` | Banned code: `import`, inline assembly, `delegatecall`, `callcode`, low-level `call`/`staticcall`, `selfdestruct`, Foundry cheatcodes (`vm.`), long raw hex bytecode, or forwarding to a hardcoded address | Write plain Solidity in one file with no imports |
 | `forge build` fails with `manifest.yml` / "validation error" | `forge` on PATH is not Foundry | Use `~/.foundry/bin/forge` |
-| solc download fails | No internet on the first `forge build`, or a fresh container where Forge can't fetch solc | Connect and rerun `forge build` so solc 0.8.20 is cached. If it still fails, install it yourself into Foundry's solc folder: `mkdir -p ~/.svm/0.8.20 && curl -L -o ~/.svm/0.8.20/solc-0.8.20 https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.20+commit.a1b79de6 && chmod +x ~/.svm/0.8.20/solc-0.8.20`, then rerun `forge build` |
-| Miner seems stuck on `waiting for a new round...` | Gaps between rounds can be longer than 22 minutes | This is normal. Leave it running; check the latest round with `curl https://glassbox-validator-production.up.railway.app/round` |
+| `can't install missing solc 0.8.20 in offline mode` | Fresh machine or container: solc 0.8.20 isn't in `~/.svm` yet, and `offline = true` stops Forge from downloading it | Install it with the commands in step 1, then run `forge build --offline` |
+| Miner seems stuck on `waiting for a new round...` | After each round's reveal there is a wait of about 15.6 minutes with no open round | This is normal, so leave the miner running. Check the latest round with `curl -s https://glassbox-validator-production.up.railway.app/round` |
 
 You can use your own function names without losing points if you map them to the originals with comments like `// @glassbox-fn 0x<selector> yourName(address)`.
 
