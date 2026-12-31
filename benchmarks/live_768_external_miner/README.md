@@ -1,6 +1,6 @@
 # Live NetUID 768: external miner rounds
 
-Six outside miners have completed hard-tier rounds on NetUID 768: KOL2016 scored 0.3728 (in both of its rounds), OoJae scored 0.9550 and 0.9700, Swift Bot Labs scored 0.9700 (also my auditor), alexowoade scored 0.1502, UID 7 (outside miner, mining swap) scored 0.94, 0.40, 0.50, 0.955 and 0.955, and UID 8 (outside miner, mining swap) scored 0.40 and 0.50. UID 7 and UID 8 are mining GlassBox as part of a mining swap with me and are not named yet. KOL2016, OoJae and Swift Bot Labs were each the only miner to finish their own earlier rounds, but OoJae and KOL2016 both finished round 1798205628 together, and UID 7 and UID 8 both finished round 1798676643 together.
+Six outside miners have completed hard-tier rounds on NetUID 768: KOL2016 scored 0.3728 (in both of its rounds), OoJae scored 0.9550 and 0.9700, Swift Bot Labs scored 0.9700 (also my auditor), alexowoade scored 0.1502, UID 7 (outside miner, mining swap) scored 0.94, 0.40, 0.50, 0.955 and 0.955, and UID 8 (outside miner, mining swap) scored 0.40, 0.50, 0.50, 0.50, 0.40, 0.50, 0.50 and 0.40. UID 7 and UID 8 are mining GlassBox as part of a mining swap with me and are not named yet. KOL2016, OoJae and Swift Bot Labs were each the only miner to finish their own earlier rounds, but OoJae and KOL2016 both finished round 1798205628 together, and UID 7 and UID 8 both finished round 1798676643 together.
 
 ## Round 1798151062 — UID 3 (KOL2016)
 
@@ -98,6 +98,36 @@ UID 8 answered two rounds: **0.40** in round 1798676643 and **0.50** in round 17
 
 - **On-chain weights:** weights are committed encrypted and revealed later. The commits from rounds 1798676639–1798676642 were revealed at block `8,782,267` (15:38:24 UTC, 16:38:24 WAT, block hash `0x8b0e484c62a31171aaae743ce0b269ea14120a1358641eae73ac1e26bea6e68c`). Validator UID 0's stored row `Weights[768][0]` then read `[[1, 2413], [6, 10], [7, 65535]]`: UID 7 `0.964345` (96.43%), UID 1 (`miner_a`, my own miner) `0.035508` (3.55%), UID 6 `0.000147` (0.01%). The row was still the same at block 8,782,626. The commits after rounds 1798676643 and 1798676645 had not been revealed by then, and UID 8 had no weight in the revealed row.
 - **Unedited audit bundles, exactly as served by the validator:** [`round_1798676639.json`](./round_1798676639.json), [`round_1798676640.json`](./round_1798676640.json), [`round_1798676641.json`](./round_1798676641.json), [`round_1798676642.json`](./round_1798676642.json), [`round_1798676643.json`](./round_1798676643.json), [`round_1798676645.json`](./round_1798676645.json)
+
+## Rounds 1798676646, 1798676648 and 1798676650–1798676653 — UID 8 (outside miner, mining swap), v0.8.2
+
+Later on December 31, 2026, UID 8 completed six more hard-tier rounds on NetUID 768. UID 8 is an outside miner in a mining swap with me and is not named yet. It was the only miner to finish each of these rounds. Rounds 1798676647 and 1798676649 had no reveals.
+
+UID 8 scored **0.50**, **0.50**, **0.40**, **0.50**, **0.50** and **0.40**. These low scores are shown as clearly as the higher scores from earlier rounds. Every one of the six answers failed a critical check, so none scored above 0.50. Across all eight of its saved rounds, UID 8 scored **0.40**, **0.50**, **0.50**, **0.50**, **0.40**, **0.50**, **0.50** and **0.40** (mean 0.4625), and it passed no critical check in any of them.
+
+| Round | Miner | Score | Behaviour | ABI F1 | Backdoor caught | Critical checks | What was missed |
+|---|---|---|---|---|---|---|---|
+| 1798676646 | UID 8 | **0.50** | 0.644813 | 0.941176 | yes (`freeze`) | **failed** (balance conservation) | Balance conservation; critical cap held the score at 0.50. The interface rebuild was incomplete (ABI F1 0.941176) |
+| 1798676648 | UID 8 | **0.50** | 0.737845 | 1.0 | yes (`pause_blacklist`) | **failed** (conservation, including wallet-limit and total-supply checks) | Conservation, including wallet-limit and total-supply checks; capped at 0.50 |
+| 1798676650 | UID 8 | **0.40** | 0.382795 | 1.0 | **no** (`owner_mint`) | **failed** (conservation, wallet-limit, burn and allowance checks) | Owner-mint backdoor and conservation, including wallet-limit, burn and allowance checks; capped at 0.40 |
+| 1798676651 | UID 8 | **0.50** | 0.779129 | 1.0 | yes (`hidden_fee`) | **failed** (wallet-limit and fee conservation) | Wallet-limit and fee conservation; capped at 0.50 |
+| 1798676652 | UID 8 | **0.50** | 0.635116 | 1.0 | yes (`freeze`) | **failed** (total-supply conservation and wallet-limit checks) | Total-supply conservation and wallet-limit checks; capped at 0.50 |
+| 1798676653 | UID 8 | **0.40** | 0.638928 | 1.0 | **no** (`freeze`) | **failed** (balance conservation and allowance checks) | Freeze backdoor, balance conservation and allowance checks; capped at 0.40 |
+
+- **Miner:** UID 8 (`5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ`), registered at block 8,782,187. Outside miner in a mining swap with me.
+- **Regrade:** every answer above was regraded from its saved file with the v0.8.2 grader, and every score matched the published score.
+
+| Round | Graded and published | Weight commit | Block | Block hash | Timelocked reveal round |
+|---|---|---|---|---|---|
+| 1798676646 | 17:04:31 UTC (18:04:31 WAT) | `8782698-0006` | 8,782,698 | `0x5a34e08ac8f989db99924267cb33a3aa6529f88e36f7bbcace5270c2990b1d23` | `35312249` |
+| 1798676648 | 17:49:44 UTC (18:49:44 WAT) | `8782924-0006` | 8,782,924 | `0x038bb33ef6535aea2ba093627243d010cbde8be5772eecd8f6bd7b5bad8072a7` | `35312250` |
+| 1798676650 | 18:34:54 UTC (19:34:54 WAT) | `8783150-0006` | 8,783,150 | `0x9f6d67468724b1a55144209b233cfbe6c083d7045f83e8da3c3cd3981b69887d` | `35313689` |
+| 1798676651 | 18:57:31 UTC (19:57:31 WAT) | `8783263-0010` | 8,783,263 | `0xc7694334840cfb323a84a021d837839e86bba44b67314293d1ddcc427c12e7be` | `35313689` |
+| 1798676652 | 19:20:07 UTC (20:20:07 WAT) | `8783376-0007` | 8,783,376 | `0x69a030aef2c33eea4f34c1b24701802cf30850b50a840ecbc08bf30ec2f6868a` | `35315130` |
+| 1798676653 | 19:42:43 UTC (20:42:43 WAT) | `8783489-0006` | 8,783,489 | `0x790f6ae4b2c97ad4864ce0be88fe15e3648aaabd859054ef9e999929a9c930b3` | `35315129` |
+
+- **On-chain weights:** weights are committed encrypted and revealed later. After the earlier batch, validator UID 0's stored row `Weights[768][0]` was revealed again at block `8,782,627` (16:50:24 UTC, 17:50:24 WAT, block hash `0x8406174f625c7dbaaab57e98b7d4128daa4c290fbfee8fcb44371915498099c5`) and read `[[1, 999], [6, 4], [7, 65535], [8, 906]]`: UID 7 `0.971695` (97.17%), UID 1 (`miner_a`, my own miner) `0.014812` (1.48%), UID 8 `0.013433` (1.34%), UID 6 `0.000059` (0.01%). At block `8,782,987` (18:02:24 UTC, 19:02:24 WAT, block hash `0xb7169a5367c8c2290fea32bdb04df3ad7e7867e26333ff8f9438993f740e73d5`) the row read `[[1, 999], [6, 4], [7, 65535], [8, 8524]]`: UID 7 `0.873078` (87.31%), UID 8 `0.113559` (11.36%), UID 1 `0.013309` (1.33%), UID 6 `0.000053` (0.01%). At block `8,783,347` (19:14:24 UTC, 20:14:24 WAT, block hash `0x943346e78fcadd2037688cbdfcaad6646a8e38f06fe703f05d3ba1f786409b62`) the row read `[[7, 65535], [8, 27281]]`: UID 7 `0.706074` (70.61%), UID 8 `0.293926` (29.39%). The row was still the same at block 8,783,587. The commits after rounds 1798676652 and 1798676653 had not been revealed by then.
+- **Unedited audit bundles, exactly as served by the validator:** [`round_1798676646.json`](./round_1798676646.json), [`round_1798676648.json`](./round_1798676648.json), [`round_1798676650.json`](./round_1798676650.json), [`round_1798676651.json`](./round_1798676651.json), [`round_1798676652.json`](./round_1798676652.json), [`round_1798676653.json`](./round_1798676653.json)
 
 ### Saving later rounds
 
