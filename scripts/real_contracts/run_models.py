@@ -678,11 +678,17 @@ def _caught_str(v) -> str:
     return "n/a" if v is None else ("yes" if v else "no")
 
 
+def resolve_out_dir(path: str) -> Path:
+    """--out-dir: relative paths are resolved against the repo root."""
+    p = Path(path).expanduser()
+    return (p if p.is_absolute() else PROJECT_ROOT / p).resolve()
+
+
 def cmd_score(args) -> int:
     meta = load_contracts()
     if args.dry_run_originals:
         label = "dry run: verified original source used as if it were the miner output (NOT a model result)"
-        out_dir = DRY_RUN_DIR
+        src_dir = DRY_RUN_DIR
         model_id = None
 
         def get_source(cid):
@@ -690,10 +696,10 @@ def cmd_score(args) -> int:
     else:
         model_id = MODEL_IDS[args.model]
         label = f"model {model_id} (one official run per contract, live retry loop, max {DEFAULT_MAX_ATTEMPTS} attempts)"
-        out_dir = RUNS_DIR / model_id
+        src_dir = RUNS_DIR / model_id
 
         def get_source(cid):
-            rec_path = out_dir / f"{cid}.json"
+            rec_path = src_dir / f"{cid}.json"
             if not rec_path.exists():
                 return None, {"status": "no official run (scored as failure)"}
             rec = json.loads(rec_path.read_text())
@@ -709,11 +715,21 @@ def cmd_score(args) -> int:
                 "model_reported": rec.get("model_reported"),
                 "reruns": len(rec.get("reruns") or []),
             }
-            sol = out_dir / f"{cid}.sol"
+            sol = src_dir / f"{cid}.sol"
             if not rec.get("source_file") or not sol.exists():
                 info["status"] = f"ran, no valid source ({rec.get('failure_class') or 'failure'}; scored as failure)"
                 return None, info
             return sol.read_text(), info
+
+    # Reads always come from src_dir. Writes go to src_dir by default, or ONLY
+    # to --out-dir when given (src_dir is then never written to).
+    out_dir = src_dir
+    if args.out_dir:
+        out_dir = resolve_out_dir(args.out_dir)
+        src_res = src_dir.resolve()
+        if out_dir == src_res or src_res in out_dir.parents:
+            print(f"--out-dir must not be {_rel(src_dir)} or inside it", file=sys.stderr)
+            return 2
 
     contracts = parse_contracts(args.contracts)
     results = []
@@ -772,6 +788,11 @@ def cmd_score(args) -> int:
         "timeout_note": None if args.dry_run_originals else TIMEOUT_NOTE,
         "results": results,
     }
+    if args.out_dir:
+        from validator import __version__ as grader_version
+
+        summary["grader_version"] = grader_version
+        summary["scored_from"] = _rel(src_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "results.json").write_text(json.dumps(summary, indent=1, default=str) + "\n")
 
@@ -870,6 +891,7 @@ def main(argv=None) -> int:
     g.add_argument("--model", choices=sorted(MODEL_IDS))
     g.add_argument("--dry-run-originals", action="store_true")
     sc.add_argument("--contracts")
+    sc.add_argument("--out-dir", help="write results.json / RESULTS.md here instead of the source dir (relative to the repo root); the source dir is not modified")
     args = ap.parse_args(argv)
     if args.cmd == "solve":
         if args.rerun_infra_error and not (args.reason or "").strip():

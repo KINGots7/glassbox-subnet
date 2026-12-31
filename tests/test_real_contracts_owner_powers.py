@@ -416,3 +416,20 @@ def test_score_counts_missing_outputs_as_failures(monkeypatch, tmp_path):
     assert by["rc02"]["total"] == 0.0 and by["rc02"]["caught"] is False
     md = (tmp_path / "runs" / "claude-opus-5-6" / "RESULTS.md").read_text()
     assert "Early result on 10 contracts" in md and "of 8" not in md
+
+
+def test_score_out_dir_writes_only_there(monkeypatch, tmp_path):
+    # Empty source dir: every contract is scored as a failure, so no grader/chain runs.
+    runs = tmp_path / "runs"
+    src = runs / rm.MODEL_IDS["opus"]
+    src.mkdir(parents=True)
+    monkeypatch.setattr(rm, "RUNS_DIR", runs)
+    out = tmp_path / "rescored"
+    assert rm.main(["score", "--model", "opus", "--out-dir", str(out)]) == 0
+    assert list(src.iterdir()) == []
+    res = json.loads((out / "results.json").read_text())
+    assert (out / "RESULTS.md").exists()
+    assert res["grader_version"] == __import__("validator").__version__
+    assert res["scored_from"] == str(src)  # outside the repo, so _rel keeps it absolute
+    assert rm.main(["score", "--model", "opus", "--out-dir", str(src / "x")]) == 2
+    assert not (src / "x").exists()

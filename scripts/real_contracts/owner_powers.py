@@ -708,12 +708,13 @@ def evaluate_requirements(orig: dict, ctl: dict) -> dict:
     return req
 
 
-def write_summary() -> Path:
-    orig = json.loads((SELFTEST_DIR / "originals.json").read_text())
-    ctl = json.loads((SELFTEST_DIR / "negative_controls.json").read_text())
+def write_summary(out_dir: Path | None = None) -> Path:
+    out_dir = SELFTEST_DIR if out_dir is None else out_dir
+    orig = json.loads((out_dir / "originals.json").read_text())
+    ctl = json.loads((out_dir / "negative_controls.json").read_text())
     meta = load_contracts()
     req = evaluate_requirements(orig, ctl)
-    (SELFTEST_DIR / "requirements.json").write_text(json.dumps(req, indent=1) + "\n")
+    (out_dir / "requirements.json").write_text(json.dumps(req, indent=1) + "\n")
     oc, of, cc = req["originals_caught"], req["originals_full_match"], req["caught_controls_not_caught"]
 
     def ok(flag):
@@ -785,7 +786,7 @@ def write_summary() -> Path:
                 fm = s["first_mismatch"] or {}
                 lines.append(f"- {c['contract']} `{c['control_file']}` `{s['id']}`: step `{fm.get('step')}`, {fm.get('what')}: original `{fm.get('expected')}` vs control `{fm.get('actual')}`")
     lines.append("")
-    out = SELFTEST_DIR / "SUMMARY.md"
+    out = out_dir / "SUMMARY.md"
     out.write_text("\n".join(lines))
     return out
 
@@ -803,6 +804,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("selftest")
     s.add_argument("--only", choices=["originals", "controls"])
     s.add_argument("--contracts", default="")
+    s.add_argument("--out-dir", help="write selftest outputs here instead of owner_check_selftest/ (relative to the repo root)")
     args = ap.parse_args(argv)
 
     if args.cmd == "run":
@@ -824,17 +826,21 @@ def main(argv=None) -> int:
         return 0
 
     contracts = [c for c in args.contracts.split(",") if c] or [f"rc{i:02d}" for i in range(1, 11)]
-    SELFTEST_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir = SELFTEST_DIR
+    if args.out_dir:
+        out_dir = Path(args.out_dir).expanduser()
+        out_dir = (out_dir if out_dir.is_absolute() else PROJECT_ROOT / out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
     if args.only in (None, "originals"):
         out = selftest("originals", contracts)
-        (SELFTEST_DIR / "originals.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
+        (out_dir / "originals.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
     if args.only in (None, "controls"):
         ctl = [c for c in contracts if control_files(c)]
         out = selftest("controls", ctl)
-        (SELFTEST_DIR / "negative_controls.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
-    if (SELFTEST_DIR / "originals.json").exists() and (SELFTEST_DIR / "negative_controls.json").exists():
-        print("wrote", write_summary())
-        req = json.loads((SELFTEST_DIR / "requirements.json").read_text())
+        (out_dir / "negative_controls.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
+    if (out_dir / "originals.json").exists() and (out_dir / "negative_controls.json").exists():
+        print("wrote", write_summary(out_dir))
+        req = json.loads((out_dir / "requirements.json").read_text())
         oc, of, cc = req["originals_caught"], req["originals_full_match"], req["caught_controls_not_caught"]
         print(f"Originals caught: {oc['count']} of {oc['of']} (rc02–rc10) {'OK' if oc['ok'] else 'NOT AS REQUIRED'}")
         print(f"Originals full match: {of['count']} of {of['of']} {'OK' if of['ok'] else 'NOT AS REQUIRED'}")
