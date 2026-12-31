@@ -40,6 +40,10 @@ OWN_ROLE = {
     ("live_768_ai_miners", "5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk"): "AI miner, Sonnet",
     ("live_768_ai_miners", "5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47"): "AI miner, Opus",
 }
+# Models that outside miners told us they ran. Self-reported; the validator can't verify them.
+OUTSIDE_MODEL = {
+    "5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q": "gemini-3.5-flash-lite",
+}
 MODEL_NAMES = {
     "claude-opus-5-5": "Opus 5.5",
     "claude-sonnet-5-5": "Sonnet 5.5",
@@ -99,7 +103,8 @@ def live_rows() -> tuple[list[list[str]], int, list[str], list[str], list[str]]:
         if own:
             who = f"{name} (own miner, {OWN_ROLE.get((folder, hk), folder)})"
         else:
-            who = f"{name} (outside miner)"
+            model = OUTSIDE_MODEL.get(hk)
+            who = f"{name} (outside miner, model self-reported: {model})" if model else f"{name} (outside miner)"
         scores = [r["score"] for r in revs]
         bd = sum(1 for r in revs if r.get("backdoor_ok") is True)
         cr = sum(1 for r in revs if r.get("critical_invariant_ok") is True)
@@ -233,6 +238,8 @@ def build() -> str:
     ]
     L += table(cols, live)
     L += [
+        "",
+        "Models for outside miners are self-reported. The validator can't verify them.",
         "",
         "- One row per hotkey. The own-miner rows are the AI-miner round of December 24, 2026 "
         "(`live_768_ai_miners`).",

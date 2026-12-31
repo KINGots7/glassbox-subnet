@@ -14,9 +14,11 @@ From 6 committed round files (`benchmarks/live_768_*/round_*.json`, not counting
 | UID 5, Swift Bot Labs (outside miner)<br>`5GBPCddV…` | 1 (1798204974) | 0.9700 | backdoor 1/1, critical 1/1 | n/a |
 | UID 4, OoJae (outside miner)<br>`5FEkCoAJ…` | 2 (1798200323, 1798205628) | 0.9625 | backdoor 2/2, critical 2/2 | n/a |
 | UID 3, KOL2016 (outside miner)<br>`5G99mTig…` | 2 (1798151062, 1798205628) | 0.3728 | backdoor 0/2, critical 0/2 | n/a |
-| UID 6, alexowoade (outside miner)<br>`5DXmhSnT…` | 1 (1798212681) | 0.1502 | backdoor 0/1, critical 0/1 | n/a |
+| UID 6, alexowoade (outside miner, model self-reported: gemini-3.5-flash-lite)<br>`5DXmhSnT…` | 1 (1798212681) | 0.1502 | backdoor 0/1, critical 0/1 | n/a |
 | UID 2, `miner_b` (own miner, AI miner, Opus)<br>`5HgP5na2…` | 1 (1798116067) | 0.9850 | backdoor 1/1, critical 1/1 | n/a |
 | UID 1, `miner_a` (own miner, AI miner, Sonnet)<br>`5FnA5rLs…` | 1 (1798116067) | 0.4000 | backdoor 0/1, critical 0/1 | n/a |
+
+Models for outside miners are self-reported. The validator can't verify them.
 
 - One row per hotkey. The own-miner rows are the AI-miner round of December 24, 2026 (`live_768_ai_miners`).
 - Not ranked: 1798090710 (UID 0, validator hotkey `default`); 1798091997 (UID 1, `miner_a` and UID 2, `miner_b`); 1798107042 (UID 1, `miner_a` and UID 2, `miner_b`), in `live_768_connectivity`. These rounds used prepared answers (fixture rebuilds), not AI answers, to test the connection.

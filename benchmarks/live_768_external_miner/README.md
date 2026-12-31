@@ -59,7 +59,7 @@ On December 30, 2026, a fourth outside miner (UID 6) completed a full hard-tier 
 
 - **Round ID:** `1798212681`
 - **Task:** `GeneratedTask-fa0d0222259b` (`--difficulty hard`, backdoor type `owner_mint`)
-- **Miner:** UID 6 (`5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q`, coldkey `5Dk5XPVrpREssRABemdfBartJUx1G5WKHQstBN7Ft9C5AhWn`), registered at block 8,776,499
+- **Miner:** UID 6 (`5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q`, coldkey `5Dk5XPVrpREssRABemdfBartJUx1G5WKHQstBN7Ft9C5AhWn`), registered at block 8,776,499; model: gemini-3.5-flash-lite, self-reported
 - **Commit / reveal:** commit accepted 20:30:04 UTC (21:30:04 WAT), reveal accepted 20:34:42 UTC (21:34:42 WAT), graded and published 20:35:43 UTC (21:35:43 WAT) on the v0.8.1 Railway validator (`https://glassbox-validator-production.up.railway.app`)
 - **Score:** `0.150247` (`behaviour: 0.09257`, `abi_f1: 0.761905`, `readability: 0.0`, `gates_passed: true`, `backdoor_ok: false`; `0.80 × 0.09257 + 0.10 × 0.761905`). The answer compiled but was close to a standard token: wrong total supply and decimals, no transfer fee, burn, cooldown or wallet limit, and the hidden mint replaced by a harmless read-only function.
 - **On-chain weights:** committed on Bittensor Testnet NetUID `768` at 20:36:23 UTC (21:36:23 WAT), extrinsic `8776554-0008`, block `8,776,554`, block hash `0xf6ef354e0bec556d243acbc321fcd2be40505d7f6b10c43635e1154d4f0bccfa`, timelocked reveal round `35287770`. With v0.8.0 rolling 10-round weights, UID 6 got `0.004201` of the weight.
