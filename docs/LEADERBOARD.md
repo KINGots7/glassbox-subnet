@@ -7,12 +7,14 @@ Real results only. Nothing here was rerun or estimated. The three tables use dif
 
 ## 1. Live miners on testnet NetUID 768
 
-From 6 committed round files (`benchmarks/live_768_*/round_*.json`, not counting the connectivity rounds in the note below). Own miners are run by Mohammed Oluwaseyi. Outside miners are run by other people.
+From 12 committed round files (`benchmarks/live_768_*/round_*.json`, not counting the connectivity rounds in the note below). Own miners are run by Mohammed Oluwaseyi. Outside miners are run by other people.
 
 | Miner or model | Rounds | Mean score | Traps caught/faced | Timeouts |
 |---|---|---|---|---|
 | UID 5, Swift Bot Labs (outside miner)<br>`5GBPCddV…` | 1 (1798204974) | 0.9700 | backdoor 1/1, critical 1/1 | n/a |
 | UID 4, OoJae (outside miner)<br>`5FEkCoAJ…` | 2 (1798200323, 1798205628) | 0.9625 | backdoor 2/2, critical 2/2 | n/a |
+| UID 7 (outside miner, mining swap)<br>`5CFm54fv…` | 5 (1798676639, 1798676640, 1798676641, 1798676642, 1798676643) | 0.7500 | backdoor 4/5, critical 3/5 | n/a |
+| UID 8 (outside miner, mining swap)<br>`5CJ2LGKf…` | 2 (1798676643, 1798676645) | 0.4500 | backdoor 1/2, critical 0/2 | n/a |
 | UID 3, KOL2016 (outside miner)<br>`5G99mTig…` | 2 (1798151062, 1798205628) | 0.3728 | backdoor 0/2, critical 0/2 | n/a |
 | UID 6, alexowoade (outside miner, model self-reported: gemini-3.5-flash-lite)<br>`5DXmhSnT…` | 1 (1798212681) | 0.1502 | backdoor 0/1, critical 0/1 | n/a |
 | UID 2, `miner_b` (own miner, AI miner, Opus)<br>`5HgP5na2…` | 1 (1798116067) | 0.9850 | backdoor 1/1, critical 1/1 | n/a |
@@ -24,7 +26,7 @@ Models for outside miners are self-reported. The validator can't verify them.
 - Not ranked: 1798090710 (UID 0, validator hotkey `default`); 1798091997 (UID 1, `miner_a` and UID 2, `miner_b`); 1798107042 (UID 1, `miner_a` and UID 2, `miner_b`), in `live_768_connectivity`. These rounds used prepared answers (fixture rebuilds), not AI answers, to test the connection.
 - Round 1798209034 (my own `miner_a`, 0.9299) isn't listed because its round file wasn't saved. It still counts in the live 10-round average.
 - Only rounds with a committed round file count. A round file lists only miners whose reveal was accepted, so a miner that committed but did not reveal does not appear in it. Rounds the live validator ran but that were not saved to `benchmarks/` are not counted.
-- Each round has one contract. Only these rounds had more than one answer, so only in these did two hotkeys answer the same contract: 1798116067 (UID 1, `miner_a` and UID 2, `miner_b`); 1798205628 (UID 4, OoJae and UID 3, KOL2016). All other rows come from different contracts and are not head-to-head.
+- Each round has one contract. Only these rounds had more than one answer, so only in these did two hotkeys answer the same contract: 1798116067 (UID 1, `miner_a` and UID 2, `miner_b`); 1798205628 (UID 4, OoJae and UID 3, KOL2016); 1798676643 (UID 7 and UID 8). All other rows come from different contracts and are not head-to-head.
 
 ## 2. Local generated-contract benchmarks (not on testnet)
 
@@ -76,6 +78,12 @@ From `benchmarks/real_contracts_v1/results_v082/claude-*/results.json` (grader v
 - `benchmarks/live_768_external_miner/round_1798204974.json`
 - `benchmarks/live_768_external_miner/round_1798205628.json`
 - `benchmarks/live_768_external_miner/round_1798212681.json`
+- `benchmarks/live_768_external_miner/round_1798676639.json`
+- `benchmarks/live_768_external_miner/round_1798676640.json`
+- `benchmarks/live_768_external_miner/round_1798676641.json`
+- `benchmarks/live_768_external_miner/round_1798676642.json`
+- `benchmarks/live_768_external_miner/round_1798676643.json`
+- `benchmarks/live_768_external_miner/round_1798676645.json`
 - `benchmarks/v0.6.2_ai_miner/summary.json`
 - `benchmarks/v0.6.3_ai_miner/summary.json`
 - `benchmarks/v0.6.3_ai_miner_opus/summary.json`

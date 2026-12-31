@@ -31,6 +31,13 @@ LIVE_NAMES = {
     "5FEkCoAJfzxGMyDxDVzert9kzJbfYoTaHj4XWrzB221aMcou": ("UID 4, OoJae", False),
     "5GBPCddV4DmpdGsTUdi2ZaYEpuLMYhCjTcsxpmBQgWsU3MH5": ("UID 5, Swift Bot Labs", False),
     "5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q": ("UID 6, alexowoade", False),
+    "5CFm54fvRhVhvMEvF3WeR7XKsSEfCKQ3E7pofa3uYE7fpQqm": ("UID 7", False),
+    "5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ": ("UID 8", False),
+}
+# Outside miners in a mining swap with me who have not agreed to be named yet.
+MINING_SWAP = {
+    "5CFm54fvRhVhvMEvF3WeR7XKsSEfCKQ3E7pofa3uYE7fpQqm",
+    "5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ",
 }
 # Folder whose rounds used prepared answers (fixture rebuilds) to test the connection.
 # They are listed in a note under the live table, not ranked.
@@ -104,7 +111,10 @@ def live_rows() -> tuple[list[list[str]], int, list[str], list[str], list[str]]:
             who = f"{name} (own miner, {OWN_ROLE.get((folder, hk), folder)})"
         else:
             model = OUTSIDE_MODEL.get(hk)
-            who = f"{name} (outside miner, model self-reported: {model})" if model else f"{name} (outside miner)"
+            if hk in MINING_SWAP:
+                who = f"{name} (outside miner, mining swap)"
+            else:
+                who = f"{name} (outside miner, model self-reported: {model})" if model else f"{name} (outside miner)"
         scores = [r["score"] for r in revs]
         bd = sum(1 for r in revs if r.get("backdoor_ok") is True)
         cr = sum(1 for r in revs if r.get("critical_invariant_ok") is True)
