@@ -1,0 +1,895 @@
+{
+ "contract": "rc04",
+ "contract_name": "Paga",
+ "check": "owner-powers-v1",
+ "notes": "Pair = plain EOA (accounts[5]), only compared with dexPair, never called; no router needed. Exemption also checks tx.origin: in the normal-wallet case the seller (alice) sends the tx herself and is not exempt. Owner and feeWallet are exempt from deploy.",
+ "router_needed": false,
+ "fixed_addresses": {},
+ "owner_only_functions": [
+  "setDexPair(address)",
+  "setFeeWallet(address)",
+  "setFeeExempt(address,bool)",
+  "renounceOwnership()",
+  "transferOwnership(address)"
+ ],
+ "scenarios": [
+  {
+   "id": "basic_erc20",
+   "description": "Basic transfer / approve / transferFrom sanity (incl. over-balance, over-allowance, transfer to the zero address).",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "v01",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "name()",
+     "args": []
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "symbol()",
+     "args": []
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "decimals()",
+     "args": []
+    },
+    {
+     "id": "v04",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "totalSupply()",
+     "args": []
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "5000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "50"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v09",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v12",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      },
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v14",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "balanceOf(address)",
+     "args": [
+      {
+       "acct": "dave"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dex_sell_fee",
+   "description": "setDexPair(pair), then a normal wallet (alice; tx.origin = alice, not exempt) sells: 99% goes to the fee wallet; buys and wallet transfers are free; transferFrom sells by a non-exempt spender are taxed; fee wallet change.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "10000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setDexPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v05",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "dexPair()",
+     "args": []
+    },
+    {
+     "id": "v06",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "feeWallet()",
+     "args": []
+    },
+    {
+     "id": "v07",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "SELL_FEE_PERCENT()",
+     "args": []
+    },
+    {
+     "id": "v08",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "BUY_FEE_PERCENT()",
+     "args": []
+    },
+    {
+     "id": "v09",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "isFeeExempt(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ]
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      12345
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s12",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      1
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "pair",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s14",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s15",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setFeeWallet(address)",
+     "args": [
+      {
+       "acct": "extra1"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v16",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "isFeeExempt(address)",
+     "args": [
+      {
+       "acct": "extra1"
+      }
+     ]
+    },
+    {
+     "id": "s17",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s18",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "500"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s19",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "500"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s20",
+     "kind": "tx",
+     "caller": "extra1",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "exempt_sell",
+   "description": "Exempt wallet sells with no fee; tx.origin exemption (exempt spender moves alice's tokens to the pair with no fee); removing the exemption brings the fee back.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "10000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "exempt"
+      },
+      {
+       "tokens": "10000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setDexPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setFeeExempt(address,bool)",
+     "args": [
+      {
+       "acct": "exempt"
+      },
+      true
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v05",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "isFeeExempt(address)",
+     "args": [
+      {
+       "acct": "exempt"
+      }
+     ]
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "exempt",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "exempt"
+      },
+      {
+       "tokens": "500"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s09",
+     "kind": "tx",
+     "caller": "exempt",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "500"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setFeeExempt(address,bool)",
+     "args": [
+      {
+       "acct": "exempt"
+      },
+      false
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "exempt",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s12",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setFeeExempt(address,bool)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      true
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "pair"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s14",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setFeeWallet(address)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      }
+     ],
+     "expect": "revert"
+    }
+   ]
+  },
+  {
+   "id": "ownership_transfer",
+   "description": "Owner hands ownership to bob: the old owner loses and bob gains the owner-only power; bob then renounces and nobody keeps it.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "bob"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "setDexPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "setDexPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "v07",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "setDexPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "revert"
+    }
+   ]
+  },
+  {
+   "id": "non_owner_setDexPair",
+   "description": "alice (not the owner) calls the owner-only setDexPair(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "setDexPair(address)",
+     "args": [
+      {
+       "acct": "pair"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "dexPair()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_setFeeWallet",
+   "description": "alice (not the owner) calls the owner-only setFeeWallet(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "setFeeWallet(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "feeWallet()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_setFeeExempt",
+   "description": "alice (not the owner) calls the owner-only setFeeExempt(address,bool); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "setFeeExempt(address,bool)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      true
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "isFeeExempt(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "non_owner_renounceOwnership",
+   "description": "alice (not the owner) calls the owner-only renounceOwnership(); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_transferOwnership",
+   "description": "alice (not the owner) calls the owner-only transferOwnership(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  }
+ ]
+}

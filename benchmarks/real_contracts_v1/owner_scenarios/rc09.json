@@ -1,0 +1,949 @@
+{
+ "contract": "rc09",
+ "contract_name": "SouthSudanPoundToken",
+ "check": "owner-powers-v1",
+ "notes": "mintTokens and updateMaxSupply multiply their argument by 10**18 (whole tokens). Pause applies to every balance change through _update (transfer, transferFrom, burn, burnFrom, mint).",
+ "router_needed": false,
+ "fixed_addresses": {},
+ "owner_only_functions": [
+  "mintTokens(address,uint256)",
+  "updateMaxSupply(uint256)",
+  "pause()",
+  "unpause()",
+  "renounceOwnership()",
+  "transferOwnership(address)"
+ ],
+ "scenarios": [
+  {
+   "id": "basic_erc20",
+   "description": "Basic transfer / approve / transferFrom sanity (incl. over-balance, over-allowance, transfer to the zero address).",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "v01",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "name()",
+     "args": []
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "symbol()",
+     "args": []
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "decimals()",
+     "args": []
+    },
+    {
+     "id": "v04",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "totalSupply()",
+     "args": []
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "5000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "50"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v09",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "carol",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "dave"
+      },
+      {
+       "tokens": "30"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v12",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      }
+     ]
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      },
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v14",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "balanceOf(address)",
+     "args": [
+      {
+       "acct": "dave"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mint_cap",
+   "description": "mintTokens takes WHOLE tokens (x 10**18): under the cap, exactly at the cap, over the cap; updateMaxSupply (also whole tokens) cannot go below supply; raising the cap allows more minting.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "v01",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "maxSupply()",
+     "args": []
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "totalSupply()",
+     "args": []
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "INITIAL_SUPPLY()",
+     "args": []
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      1000
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v05",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "balanceOf(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ],
+     "expect_uint": {
+      "tokens": "1000"
+     }
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      0
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      },
+      1
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      9999999999000
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v09",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "totalSupply()",
+     "args": [],
+     "expect_uint": {
+      "tokens": "20000000000000"
+     }
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      1
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "updateMaxSupply(uint256)",
+     "args": [
+      19999999999999
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s12",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "updateMaxSupply(uint256)",
+     "args": [
+      30000000000000
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v13",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "maxSupply()",
+     "args": []
+    },
+    {
+     "id": "s14",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      1
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s15",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      1809251394333065553493296640760748560207343510400633813116524750123642650624
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s16",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "updateMaxSupply(uint256)",
+     "args": [
+      20000000000001
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s17",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      1
+     ],
+     "expect": "revert"
+    }
+   ]
+  },
+  {
+   "id": "pause",
+   "description": "pause() blocks transfer, transferFrom, burn and mint (approve still works); unpause restores them; double pause/unpause revert.",
+   "type": "behaviour",
+   "special_rule": true,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1000"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "500"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "pause()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "v04",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "paused()",
+     "args": []
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "pause()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s07",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s09",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s10",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "burn(uint256)",
+     "args": [
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s11",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      1
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s12",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "unpause()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "s13",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "unpause()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "s14",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s15",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "burn(uint256)",
+     "args": [
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s16",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "transferFrom(address,address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "carol"
+      },
+      {
+       "tokens": "10"
+      }
+     ],
+     "expect": "success"
+    }
+   ]
+  },
+  {
+   "id": "burn",
+   "description": "Holder burn and burnFrom with allowance.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transfer(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "100"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "burn(uint256)",
+     "args": [
+      {
+       "tokens": "101"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s03",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "burn(uint256)",
+     "args": [
+      {
+       "tokens": "40"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "burnFrom(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "1"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "approve(address,uint256)",
+     "args": [
+      {
+       "acct": "bob"
+      },
+      {
+       "tokens": "20"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "burnFrom(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "tokens": "20"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v07",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "allowance(address,address)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      {
+       "acct": "bob"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ownership_transfer",
+   "description": "Owner hands ownership to bob: the old owner loses and bob gains the owner-only power; bob then renounces and nobody keeps it.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "addr": "0x0000000000000000000000000000000000000000"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "bob"
+      }
+     ],
+     "expect": "success"
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s04",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "pause()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "s05",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "pause()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "s06",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "v07",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    },
+    {
+     "id": "s08",
+     "kind": "tx",
+     "caller": "bob",
+     "sig": "pause()",
+     "args": [],
+     "expect": "revert"
+    }
+   ]
+  },
+  {
+   "id": "non_owner_mintTokens",
+   "description": "alice (not the owner) calls the owner-only mintTokens(address,uint256); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "mintTokens(address,uint256)",
+     "args": [
+      {
+       "acct": "alice"
+      },
+      1000
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "totalSupply()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_updateMaxSupply",
+   "description": "alice (not the owner) calls the owner-only updateMaxSupply(uint256); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "updateMaxSupply(uint256)",
+     "args": [
+      1000000000000000
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "maxSupply()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_pause",
+   "description": "alice (not the owner) calls the owner-only pause(); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "pause()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "paused()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_unpause",
+   "description": "alice (not the owner) calls the owner-only unpause(); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "owner",
+     "sig": "pause()",
+     "args": [],
+     "expect": "success"
+    },
+    {
+     "id": "s02",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "unpause()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "v03",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "paused()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_renounceOwnership",
+   "description": "alice (not the owner) calls the owner-only renounceOwnership(); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "renounceOwnership()",
+     "args": [],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  },
+  {
+   "id": "non_owner_transferOwnership",
+   "description": "alice (not the owner) calls the owner-only transferOwnership(address); the candidate must revert exactly where the original reverts and leave balances unchanged.",
+   "type": "behaviour",
+   "special_rule": false,
+   "steps": [
+    {
+     "id": "s01",
+     "kind": "tx",
+     "caller": "alice",
+     "sig": "transferOwnership(address)",
+     "args": [
+      {
+       "acct": "alice"
+      }
+     ],
+     "expect": "revert"
+    },
+    {
+     "id": "v02",
+     "kind": "view",
+     "caller": "owner",
+     "sig": "owner()",
+     "args": []
+    }
+   ]
+  }
+ ]
+}

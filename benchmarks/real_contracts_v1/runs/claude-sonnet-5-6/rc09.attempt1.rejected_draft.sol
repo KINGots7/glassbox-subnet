@@ -1,0 +1,1 @@
+Bash{"command":"which solc solcjs forge cast; python3 -I -c 'import Crypto, sys' ; python3 -I -c 'import eth_utils'; pip list 2>/dev/null | grep -iE 'solc|sha3|crypto|eth'; ls ~/.solc-select ~/.svm 2>/dev/null"}
