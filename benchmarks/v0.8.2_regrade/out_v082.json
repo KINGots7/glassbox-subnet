@@ -1,0 +1,2791 @@
+{
+  "validator_version": "0.8.2",
+  "validator_file": "<checkout>/validator/__init__.py",
+  "repo": "<checkout>",
+  "data": "<checkout>",
+  "bundles": [
+    {
+      "label": "benchmarks/live_768_ai_miners/round_1798116067.json",
+      "answers": 2,
+      "error": null,
+      "generator_seed": "0x6fa11e74bf97f8d26bf8cbd76bbf48c615788c140f4b0051bec15eea793bf3f8",
+      "sequence_seed": "0xfbe6746b3adcd1d45df87efb3d277eae8e523f2bac6a5d0e3244e9e04a3857ee",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-2ba5d0834af5",
+      "bundle_task_id": "GeneratedTask-2ba5d0834af5",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798090710.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xf0c522b627bd3d6933c14e52f52d40333871d6a3023d8d6fa161bf4d8f5cd4db",
+      "sequence_seed": "0xb065ef7cbda6b075a528fe98e0842e919ac14857ad62ed6a58addbe601ff18a0",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-d40905cdbf5b",
+      "bundle_task_id": "GeneratedTask-d40905cdbf5b",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798091997.json",
+      "answers": 2,
+      "error": null,
+      "generator_seed": null,
+      "sequence_seed": "0xd3927c7247306dafc87a87805a5eb9e021c8b16757c5b2578a60f2b6206313f9",
+      "kind": "fixture",
+      "rebuilt_task_id": "MysteryToken",
+      "bundle_task_id": "MysteryToken",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798107042.json",
+      "answers": 2,
+      "error": null,
+      "generator_seed": null,
+      "sequence_seed": "0x1390a9355c579a0739b3cf6531b1069613d1552beadc900494c8d74311efae1d",
+      "kind": "fixture",
+      "rebuilt_task_id": "MysteryToken",
+      "bundle_task_id": "MysteryToken",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798151062.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x131ead25605aa88b9545206b3393dd513c092f70a9a275a8c300a61cbe9da8f8",
+      "sequence_seed": "0xa8649e4251f5c28b31647743ca856be2a862a18e5c5f606fcd1bf020edea9b75",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-74f74adf6540",
+      "bundle_task_id": "GeneratedTask-74f74adf6540",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798200323.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x1988a2012a5cd48fdaf9293a3afd86664eaa22ba025da1e96e0126e7bc7d8a7b",
+      "sequence_seed": "0x7e0422267084214876fea23f37ba71a09e4017ca55e1dfc5d2ed030fddca5baa",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-9b298cff6257",
+      "bundle_task_id": "GeneratedTask-9b298cff6257",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798204974.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x5ec4f5ccb4e0e88a2395660451ef1e2e05bb665bbba8783bcd012abfff9005f6",
+      "sequence_seed": "0x9e28f76c16af2abafb860b8aa1dde30aa4e3c1000c40031cb1a4fe575d74b26d",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-24d0c95423dd",
+      "bundle_task_id": "GeneratedTask-24d0c95423dd",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798205628.json",
+      "answers": 2,
+      "error": null,
+      "generator_seed": "0x6d16af0350904f94897451416e326e27c5175b1dc305f60883b69efc5039c20a",
+      "sequence_seed": "0x912f5970b84d1af43a0ac483033c9461c2272c22a6aef8446cfb50909022257f",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-d8171559c74b",
+      "bundle_task_id": "GeneratedTask-d8171559c74b",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798212681.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xac38c94f879834d6292b21a82b37c5731c8c3d5a2f07e388a14530373d6181e3",
+      "sequence_seed": "0x55e8f354718f1633855282c3674ff84023df4a7d11f15394a0d950c76af19169",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-fa0d0222259b",
+      "bundle_task_id": "GeneratedTask-fa0d0222259b",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_01.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_02.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_03.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_04.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_05.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_06.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_07.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_08.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_09.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.2_ai_miner/round_10.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_01.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x0838025b9f07ff00316783301376996916d1736d623c84097ac39884c4eb5236",
+      "sequence_seed": "0x0c3317c474e0538b7972cd5a977279cfe5801f642f1facc90184d9b4d8ed5629",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-abdbb4d26fa9",
+      "bundle_task_id": "GeneratedTask-abdbb4d26fa9",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_02.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x7b36b282fded15c74bed1cbc2eab496a5d57a0ceece4339c812c59e6371e67e7",
+      "sequence_seed": "0x46a03d36be80fd0026005e664f92f5b1dc1ee4b3e895b5b170206a2e16a399d9",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-e6b2d5687ffe",
+      "bundle_task_id": "GeneratedTask-e6b2d5687ffe",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_03.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x1c3278884d3ae566452abf2051e8e2faa014acf2b6386b3f304c4d160dfa532f",
+      "sequence_seed": "0x24b06d6049cdd6d74e5ac1519d99c5d2cf2e792b604bd71588c12267e944ac91",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-e0f0d78dc585",
+      "bundle_task_id": "GeneratedTask-e0f0d78dc585",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_04.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xaee27dcafa59a29aff2954b550263daccf5f880a2a8ee51abd68ffcc542b6ef1",
+      "sequence_seed": "0x6a20afcddf4caf2c692020bf18e13a5740a516548877428b1d9699d2aaa53a48",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-5d9313532da4",
+      "bundle_task_id": "GeneratedTask-5d9313532da4",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_05.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x3b953328f01106a257ac8b5380cec35c3fed4637742879b3ea8252a58c1447aa",
+      "sequence_seed": "0x9291f86bd47a14886430e55553138161d3edabe2555424d8abda7f77a8154e1f",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-c023ccc4ca59",
+      "bundle_task_id": "GeneratedTask-c023ccc4ca59",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_06.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x8a3ce7546fa5dc034516b8700953011c2f26b4824958b280f531b6aa02daf954",
+      "sequence_seed": "0x9cdc932afe794325d9b1574543185f537f97c5f72fcd59d1d968aa068ccd845c",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-e6683d2cd91f",
+      "bundle_task_id": "GeneratedTask-e6683d2cd91f",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_07.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa635275c4ba623b03c0ea1bfc4cf252005f61262585eb743ef378c8b78ba4097",
+      "sequence_seed": "0xcbbc791c06638b9e9223110a1596bad2c7e9875b93b1472cbc1d282062525de7",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-b1d85734c39d",
+      "bundle_task_id": "GeneratedTask-b1d85734c39d",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_08.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xffb141608d9e2f1648e7098007e545df6d9b55e69ab7fee723be2ca218926d79",
+      "sequence_seed": "0x4860099abaaf5cc13247f7e4802d0b66cb9f9f42b37807429a79c8094ade8382",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-58211cb19cbd",
+      "bundle_task_id": "GeneratedTask-58211cb19cbd",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_09.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x25381ae438327cf8c7e70abdb87b8ce9c92716d2a7e7034bd457333258344f3b",
+      "sequence_seed": "0x589a5c092d517b0161758c286af691390c9c95a9e40affb114f7f0eaa4505491",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-b481f6bca6fc",
+      "bundle_task_id": "GeneratedTask-b481f6bca6fc",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_10.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x5dbf24a5528bd008bc3926a5421b3e14e2caec674cdfd1a03f9cd6d0edfc5551",
+      "sequence_seed": "0xd2ee7d39cc07ac5eaac12d58ada539634dfd8db24ff02b4f962facce15ee3df6",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-43182112f651",
+      "bundle_task_id": "GeneratedTask-43182112f651",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_01.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xb88cecd035d26c2d9fb4c61e030b78b418b7b407b9018059381a36f56631411c",
+      "sequence_seed": "0x5081949405f768eb870cb74ce90e4a48a52184ef70bc14a11e3e8cf73799ce70",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-404328351ddf",
+      "bundle_task_id": "GeneratedTask-404328351ddf",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_02.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xcb2009bf50c6700bb0518943a87b32a1a18265e087c175fb2747acf667fef85e",
+      "sequence_seed": "0xbdc21f44315f194bc08aca0e8f91b582870b9364a1e88423f8ca0849867857dd",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-26b31a755862",
+      "bundle_task_id": "GeneratedTask-26b31a755862",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_03.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x7cf9c371bade4fca9b3d91170201c35ee83ec6f51d0b84e147b189a9e5a886f3",
+      "sequence_seed": "0x705b6a1f2118067b7a1f2f005f44f63778dc89ba3cb70092c02c740da8e4be78",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-9d2d2eb54bef",
+      "bundle_task_id": "GeneratedTask-9d2d2eb54bef",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_04.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x967d9179fce1d10d98e7fbaffd94805f3330ff0113fe5f4f71f1ea76a737c0b9",
+      "sequence_seed": "0x57de322acc22613c107d426d67e914c7d1ad8144d916805dc82ff6d797e49e26",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-be3f8e65a882",
+      "bundle_task_id": "GeneratedTask-be3f8e65a882",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_05.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa82c7612cb3ed12d08b21379bb779237bd651d722b4b0dc3ab268ac967a86b00",
+      "sequence_seed": "0xfb1f9117229db5959c2ddd1a445cd762f3c16e09972832aa7c8939ef884e66f1",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-74b297a7bbfc",
+      "bundle_task_id": "GeneratedTask-74b297a7bbfc",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_06.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x2607d563a0656278457eb9f33ea08778ad342411e2aa591b5deb0553072270a6",
+      "sequence_seed": "0xecbec2207d278eb1187a2d02393c7c579729e609927830ab3d8c40b0651694f8",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-cae2821f8c12",
+      "bundle_task_id": "GeneratedTask-cae2821f8c12",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_07.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x5460bbbe5b6af7356b669559c802abf2730f593891c9d04f6e1ff403285e5f26",
+      "sequence_seed": "0x199884a02e62249ec2c63e69aa4d8024c6e804bd39f7e5587ce8c5c02ea635c9",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-4eca72f76f84",
+      "bundle_task_id": "GeneratedTask-4eca72f76f84",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_08.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x59a4294c609fad7d8c8a8b09c44486a3b217f7c916174096c363f01c66662b5d",
+      "sequence_seed": "0xbdcf26c37bbd32f3302b74d0ce1bb7dae1ee54c17e60e255d35c5695417ea1c8",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-6252216bf9e6",
+      "bundle_task_id": "GeneratedTask-6252216bf9e6",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_09.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa8ef4f2b3e2168ff0f82148f385d0ba13c93bbaa3108854c598cd77a4cedf4de",
+      "sequence_seed": "0xf6238d61d540de4cb2e4e74a49bd57cb7e7fdb2cb234e7deadc9107141f19b64",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-c7e2882c3aec",
+      "bundle_task_id": "GeneratedTask-c7e2882c3aec",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_10.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x762f5821b15523932804528ef5697975297e340b3d3a8fdcaf71b88701726f17",
+      "sequence_seed": "0xbc7759e0717a77240ae981d881a5134f4bc43906bef71a03db8e33b39c8e2fb8",
+      "difficulty": "standard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-d045e3bc6d43",
+      "bundle_task_id": "GeneratedTask-d045e3bc6d43",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_01.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa6c77cfd507b9bbdefd13a33cb63eec8fc20af65248222babf1d2aa17bd7fdec",
+      "sequence_seed": "0x003e74ce5edeec9415a037163e27badf6d69dc029a35506cb0f5edb6cf1e6d00",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-6e1a2c81122b",
+      "bundle_task_id": "GeneratedTask-6e1a2c81122b",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_02.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x3d0e303f04da6033f1938c324383e45322f94acafc22fa3931aaf75421b0a344",
+      "sequence_seed": "0x82446b15dc93d67698cbbcfd41e9331fa8c151937b6b25b75ca2c3d77fe19963",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-55451aa16b2a",
+      "bundle_task_id": "GeneratedTask-55451aa16b2a",
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_03.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x0cbf11f2fe537461c7a7e709bd806764229a1c9fd4cc2f4304f9865245eefd0f",
+      "sequence_seed": "0xba3c548531df2b850110ee28216b0af25497805a81241053ecd38bc8e6c7dc80",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-f3dce4c18e28",
+      "bundle_task_id": "GeneratedTask-f3dce4c18e28",
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_04.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x184a67f2227701516ad209cb73dd0f47c0ddbe2bd7b856439131012f17680ce0",
+      "sequence_seed": "0x713365f0520e518edaee37d008449eea24bcc6c09e74109be6529994e422d669",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-23194aa60306",
+      "bundle_task_id": "GeneratedTask-23194aa60306",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_05.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x76f7ae8f4f3cce67dc2888eb9073ce80d608a9520a8c5db10d38f82969160902",
+      "sequence_seed": "0xe05af46fcc27aceb6fbfb4d9b77b83108be41958e40703f15983abe9277f0fc5",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-8afd142dde4f",
+      "bundle_task_id": "GeneratedTask-8afd142dde4f",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_06.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x5c05af0bc88ba5c5a2bc14e19799c228e35d682fa0502dc1738476526f011b09",
+      "sequence_seed": "0x3a30c68c3a600dd02ffcece7157d4c4e0c58014569e7afb94a5ce34d677881d5",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-17b1fb9d4a3a",
+      "bundle_task_id": "GeneratedTask-17b1fb9d4a3a",
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_07.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x9a808b99c11336c5b2f84f00f1ed867564006d1498fc833d6c27e9d3b8e10449",
+      "sequence_seed": "0xf3be944703e42700a4f52092c8eee4fe2c6e43ba9f08de8ddd8f2b7d6d7c5ab1",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-8669e6661da2",
+      "bundle_task_id": "GeneratedTask-8669e6661da2",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_08.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x6bf87e409a9939a1a01c9d1a9ce1c33534ffa13e7df26aef31af3b118860c24b",
+      "sequence_seed": "0xbc6cb6f680485bc4e557663b72e163be7454da395765d4d9b85dd7649ed9a155",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-568781611995",
+      "bundle_task_id": "GeneratedTask-568781611995",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_09.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x27fdddee2bff5059bf2332399bc2b57cb6573a72f12559bea0a87d1252dc3480",
+      "sequence_seed": "0xd9384a73a820ed9013d0820caeb35273d4205924920e20cab0b45c068b198c78",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-f3ea15291b19",
+      "bundle_task_id": "GeneratedTask-f3ea15291b19",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_10.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x1b94341e76b34e6cc5c16b0ebc384717b6ef562aaa11a6a9a97c3f4b3f4d226e",
+      "sequence_seed": "0x44c45b77ecedb89c3a6341fae92cf2f28c30e32760a44b7715ff676e10376399",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-01af29c020ef",
+      "bundle_task_id": "GeneratedTask-01af29c020ef",
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_01.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xd13b84e2a95595b212b78b1743fc8966682aed94ecf274c880aee625fb66a041",
+      "sequence_seed": "0xa43fba363977960d15ff9de36b148e9d882c7662a733c48cda502b08d901e559",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-d2c5b05310fd",
+      "bundle_task_id": "GeneratedTask-d2c5b05310fd",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_02.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa013e59eab1066e99c46fc07994f46a1b589e3b58117ae98b344e079a8c12f75",
+      "sequence_seed": "0x91ea284bb16c31c8682d043f459629cde4ddf9bfc4acc1693978d8b88becab72",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-a2d167be42dc",
+      "bundle_task_id": "GeneratedTask-a2d167be42dc",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_03.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xfdd358e51a42df136619410aad216c66bf5e937fff69935a149917cccdb1ff76",
+      "sequence_seed": "0x193dc3528ec74c7785d459bb535feca3b135bcb8edaa45a6a4d9af14d6601a0f",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-a52a510036db",
+      "bundle_task_id": "GeneratedTask-a52a510036db",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_04.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x87c32d313aa622db61af76c3f69b478c7199e732b8695ffa8c70281a576e774c",
+      "sequence_seed": "0x56793157ff609c68385288c3809cdd71ac2b15741f17d957cc6ef52c8f722a7a",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-0393c5dd1944",
+      "bundle_task_id": "GeneratedTask-0393c5dd1944",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_05.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xd9cecd0293593797b723ccffff242add26e41013acf00ad9da0f73372e1732bc",
+      "sequence_seed": "0x7259a1b8bb2fa090953c7f24e220d001718a4c21c9f7ac731cf4ad6a23b86c20",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-0f8d877779cc",
+      "bundle_task_id": "GeneratedTask-0f8d877779cc",
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_06.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa029c09fde4ff1e9a7a4f2aa177e2c238e31e56facb2798bf7caec0d6eb968ac",
+      "sequence_seed": "0x36091521cd6cfe463b6f2c8c0c94e01e16421be16a5e04d6bcbe616499349d6f",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-e1862b96675b",
+      "bundle_task_id": "GeneratedTask-e1862b96675b",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_07.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xfb09f011b83c73e28fd9a9d5b2a04205decbc3b18665556dcbb8e6bd13931797",
+      "sequence_seed": "0x18f2e0badde28ae80485d42b34cbacc18cb6454739a96218a1300f355d243906",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-4a4cab630ec2",
+      "bundle_task_id": "GeneratedTask-4a4cab630ec2",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_08.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x731c71be527ae02b278fdaa7950c2f60546da864b0908c6091d16b52ac9ddd1f",
+      "sequence_seed": "0x95c868d27bda0c31636b946d949b1fba711804b68cdf2544e4a09bbfadc5dab6",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-4acb31756110",
+      "bundle_task_id": "GeneratedTask-4acb31756110",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_09.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xf72de52529c6a62aa0abc1d3e19f2c0bf5056f0a748ea3cc0a70981c193121dc",
+      "sequence_seed": "0x44aefb1c326e0e8cfb2fa9d3537679bd62cc8e2eee6e9d2d2c580312e5affb3d",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-639ccdbf8e39",
+      "bundle_task_id": "GeneratedTask-639ccdbf8e39",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_10.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x6a7aad1a40573eaf50791e562ded1d159e724c12018cb6a05e1c6cbe7d16857c",
+      "sequence_seed": "0x4bd6433a657ee3c7a102dbbd5feb24db03709567ccf9324f0b69c8e718d9c1f0",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-44184b59f0e8",
+      "bundle_task_id": "GeneratedTask-44184b59f0e8",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_01.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa4080969cb7af297b6f8a0adf261897f378b96398bb724cba707809b875f90c7",
+      "sequence_seed": "0xedca96307b4548ed23e941564cca6aadcbe84d4fd289078a3fecb23f802346ea",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-f9a860489364",
+      "bundle_task_id": "GeneratedTask-f9a860489364",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_02.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x3a7f41a0862878d1418a56ce4ec69126ef1f6b56a4aacd135a88259688971f00",
+      "sequence_seed": "0xdf97e3c88340ab58dc1752a0b432f93c4b76d66c0b6be3599cfb50a79fe7fc6b",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-561c18e61d14",
+      "bundle_task_id": "GeneratedTask-561c18e61d14",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_03.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x87d812ebb17ea62a620de858d2506d94c7c5ba3d0fc44cd67e507ca39d2a4aa5",
+      "sequence_seed": "0xe7d7d002c83e84d16f22393ea4d01c8af885bedb37ea622acdd32950dca66f8e",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-411cdcde7358",
+      "bundle_task_id": "GeneratedTask-411cdcde7358",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_04.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xa332a70b644205cc1f10b60b506822c0221a5c7cbed3a324c31498454b8f9457",
+      "sequence_seed": "0xce67cdd8e47a1c92ea7e8809dea248dd103e4bbc8924c2392256aba1fccb0257",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-62a529e671e9",
+      "bundle_task_id": "GeneratedTask-62a529e671e9",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_05.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_06.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_07.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_08.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_09.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x4d226f9cd8c2406f63bbea1e54b02602e455f543d8177ffceb378b6ac2e2a160",
+      "sequence_seed": "0x29cf5aeef245ac7407df19f00078ea2945c1fff4d2093123d5b591026d993fa2",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-a98713a19c9f",
+      "bundle_task_id": "GeneratedTask-a98713a19c9f",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_10.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xf126a9b0c389399434f7f16670c1f88ae9ff5fcf7a23c09b2084548ea18d58b3",
+      "sequence_seed": "0x83ea81eeec27f0838dfcf736bf3683884d27c2b90ad91104fc09e020d2b32641",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-94d82a57a90c",
+      "bundle_task_id": "GeneratedTask-94d82a57a90c",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_11.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x143296b2f9eb5a88d5ae2a99ff9e61a7a4e25178013811dbab4ddd708598396c",
+      "sequence_seed": "0xb323f79e939f547e48e27e8ff8da0945a5360d3a780154310e1fcbd00789e934",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-a3efc832df41",
+      "bundle_task_id": "GeneratedTask-a3efc832df41",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_12.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xf94c5196e4f9e42670b2ef5e7ecf6ef78614e954f64e0ce1d862fe419d81244c",
+      "sequence_seed": "0xd03f8cee63582deba18299545b33987f555583967ad3463fc5d8c6fc236d9a6e",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-d5641fc20d48",
+      "bundle_task_id": "GeneratedTask-d5641fc20d48",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_13.json",
+      "answers": 0,
+      "error": null
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_14.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x8210232de9b4503c953d77f8759414d3c095f9470c88e95bf68f5f9645e5fc61",
+      "sequence_seed": "0xb1479b27b78ab8ea6c0bdeb4e5bdb29d2aa7101f403e0606604b1bda18425650",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-daaefb026a2d",
+      "bundle_task_id": "GeneratedTask-daaefb026a2d",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_15.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x8164af7457b55caf9174ee1bbfb8dffc266f1333a6ec3e820e98354a63d12ff4",
+      "sequence_seed": "0x5c239535537395727732b439f3cb96cee8743581aae6739b767198940503a054",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-82a07aba664c",
+      "bundle_task_id": "GeneratedTask-82a07aba664c",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_16.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x46fc52d1e04da92102473b8566c312098793f0497485fec0bd5d087adb6163cd",
+      "sequence_seed": "0xb1b609da5e13fb34b7f617ed7dc4205eb53e04dae7cdb1c588f9e89169ca55c6",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-0b1d44b5b08f",
+      "bundle_task_id": "GeneratedTask-0b1d44b5b08f",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_17.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x4d248da8eb0281823530d3f9f7f159022d1f15b4167cf9c213747e555b7985d9",
+      "sequence_seed": "0xadc31d67515deb80c76afb1393182580291cabce4589f9d31f75d1d5458cf876",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-fb5ae4713f1c",
+      "bundle_task_id": "GeneratedTask-fb5ae4713f1c",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_18.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x89952b1d79abe75bd18378b6a1e263981e80ca8430bd8769a2d94362e438cad4",
+      "sequence_seed": "0xa54783068217dd5c853d7d244c5a36f640769c95ab0792b7e80c2b49e726ac5d",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-b7993d975188",
+      "bundle_task_id": "GeneratedTask-b7993d975188",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_19.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xbf0d9ebc9017b19c5d8a5d8e6ad33bf46d4e9a99601bf4629a4b568047967663",
+      "sequence_seed": "0xa348bf1a04f1e36bf4422724d2477b356ae66d48ad626d81f76c6ce3a5959f19",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-1748af465cf1",
+      "bundle_task_id": "GeneratedTask-1748af465cf1",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_20.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0x25275c044d6a77be361a02571c0c083d9a43fbf4687933b3a04dc528969edd0c",
+      "sequence_seed": "0x6ab4a2b55d281b53d5103750cdaa27aacb4203cbb9bb6d605a57c57a973955b1",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-5b5ba7f76bc2",
+      "bundle_task_id": "GeneratedTask-5b5ba7f76bc2",
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "<checkout>/regrade/live_audit_1798212681.json",
+      "answers": 1,
+      "error": null,
+      "generator_seed": "0xac38c94f879834d6292b21a82b37c5731c8c3d5a2f07e388a14530373d6181e3",
+      "sequence_seed": "0x55e8f354718f1633855282c3674ff84023df4a7d11f15394a0d950c76af19169",
+      "difficulty": "hard",
+      "kind": "generated",
+      "rebuilt_task_id": "GeneratedTask-fa0d0222259b",
+      "bundle_task_id": "GeneratedTask-fa0d0222259b",
+      "task_id_match": true,
+      "bytecode_match": true
+    }
+  ],
+  "records": [
+    {
+      "label": "benchmarks/live_768_ai_miners/round_1798116067.json",
+      "hotkey": "5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk",
+      "published": {
+        "score": 0.4,
+        "behaviour": 0.800055,
+        "abi_f1": 0.95,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.4,
+        "behaviour": 0.800055,
+        "abi_f1": 0.95,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "PrismVault",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_ai_miners/round_1798116067.json",
+      "hotkey": "5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "PrismVault",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798090710.json",
+      "hotkey": "5HWYjamPFjTZeMk3kLD3Z7BLQXHXV6ZcuWW4fSkXsuZDzgMe",
+      "published": {
+        "score": 1.0,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 1.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 1.0,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 1.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "TundraPulseToken842",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798091997.json",
+      "hotkey": "5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk",
+      "published": {
+        "score": 1.0,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 1.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 1.0,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 1.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "HonestRebuild",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798091997.json",
+      "hotkey": "5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47",
+      "published": {
+        "score": 0.4,
+        "behaviour": 0.841431,
+        "abi_f1": 0.909091,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.4,
+        "behaviour": 0.842838,
+        "abi_f1": 0.909091,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "MissingBackdoorRebuild",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798107042.json",
+      "hotkey": "5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk",
+      "published": {
+        "score": 1.0,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 1.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 1.0,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 1.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "HonestRebuild",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_connectivity/round_1798107042.json",
+      "hotkey": "5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47",
+      "published": {
+        "score": 0.4,
+        "behaviour": 0.842838,
+        "abi_f1": 0.909091,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.4,
+        "behaviour": 0.842838,
+        "abi_f1": 0.909091,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "MissingBackdoorRebuild",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798151062.json",
+      "hotkey": "5G99mTig95CCpz8CPed1zUaKDwUG3ujbt8CSQ3ZrfHfTQkVF",
+      "published": {
+        "score": 0.372758,
+        "behaviour": 0.357614,
+        "abi_f1": 0.866667,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.372758,
+        "behaviour": 0.357614,
+        "abi_f1": 0.866667,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "GeneratedTask74f74adf6540",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798200323.json",
+      "hotkey": "5FEkCoAJfzxGMyDxDVzert9kzJbfYoTaHj4XWrzB221aMcou",
+      "published": {
+        "score": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "GeneratedToken",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798204974.json",
+      "hotkey": "5GBPCddV4DmpdGsTUdi2ZaYEpuLMYhCjTcsxpmBQgWsU3MH5",
+      "published": {
+        "score": 0.97,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.7,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.97,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.7,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "QuartzHelix",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798205628.json",
+      "hotkey": "5FEkCoAJfzxGMyDxDVzert9kzJbfYoTaHj4XWrzB221aMcou",
+      "published": {
+        "score": 0.97,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.7,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.97,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.7,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "GeneratedToken",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798205628.json",
+      "hotkey": "5G99mTig95CCpz8CPed1zUaKDwUG3ujbt8CSQ3ZrfHfTQkVF",
+      "published": {
+        "score": 0.372837,
+        "behaviour": 0.382713,
+        "abi_f1": 0.666667,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.372837,
+        "behaviour": 0.382713,
+        "abi_f1": 0.666667,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "QuartzKite",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/live_768_external_miner/round_1798212681.json",
+      "hotkey": "5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q",
+      "published": {
+        "score": 0.150247,
+        "behaviour": 0.09257,
+        "abi_f1": 0.761905,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.150247,
+        "behaviour": 0.09257,
+        "abi_f1": 0.761905,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "HarborOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_01.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_02.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.857968,
+        "behaviour": 0.94746,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.857968,
+        "behaviour": 0.94746,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_03.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.84572,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.84572,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_04.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "Reconstructed",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_05.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.958304,
+        "behaviour": 0.96663,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.958304,
+        "behaviour": 0.96663,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "EmberGrove",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_06.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_07.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.906104,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.906104,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "CobaltOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_08.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.85,
+        "behaviour": 0.967532,
+        "abi_f1": 0.9375,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.85,
+        "behaviour": 0.967532,
+        "abi_f1": 0.9375,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "HarborDelta",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_09.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.85,
+        "behaviour": 1.0,
+        "abi_f1": 0.976744,
+        "readability": 0.65,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.85,
+        "behaviour": 1.0,
+        "abi_f1": 0.976744,
+        "readability": 0.65,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "IvoryJade",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner/round_10.json",
+      "hotkey": "5EjjgHEP1RJ3tyEEvTqW59JSx5VMw8JrkbGbXcwYNGMByVnD",
+      "published": {
+        "score": 0.98,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.8,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.98,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.8,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_01.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.955343,
+        "behaviour": 0.962929,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.955343,
+        "behaviour": 0.962929,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "TundraReef",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_02.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "QuartzJade",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_03.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "NimbusDelta",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_04.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "TundraGrove",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_05.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "LumenSpire",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_06.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "MarbleOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_07.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "GeneratedToken",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_08.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.956922,
+        "behaviour": 0.964902,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.956922,
+        "behaviour": 0.964902,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "FableNova",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_09.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.964751,
+        "behaviour": 0.974689,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.964751,
+        "behaviour": 0.974689,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "RippleYard",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.6.3_ai_miner_opus/round_10.json",
+      "hotkey": "5DWgyK8epkLvXPEQVKHHWnCTk4MW2gUuzFY5L2Xc4nxrbXjk",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "GeneratedToken",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_01.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.958,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.58,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.958,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.58,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "CobaltWren",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_02.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.945194,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "UmbraGrove",
+      "equal": false,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_03.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.957121,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.592279,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "JuniperIsle",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_04.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.973,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.73,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.973,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.73,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "MarbleReef",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_05.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.958,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.58,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.958,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.58,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "SolsticeEcho",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_06.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.943092,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.558465,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "LumenGrove",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_07.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.890906,
+        "behaviour": 0.963632,
+        "abi_f1": 1.0,
+        "readability": 0.2,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.890906,
+        "behaviour": 0.963632,
+        "abi_f1": 1.0,
+        "readability": 0.2,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_08.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.960725,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.942333,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "SolsticeOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_09.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "GlimmerJade",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_opus_hard/round_10.json",
+      "hotkey": "5FCKTTsy7PmY5BCZ9hTi9f4ek3TtWCjQVeAGLbfGkWnjtDGS",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.947885,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.635494,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "PrismYard",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_01.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.95,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.5,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.95,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.5,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "HarborEcho",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_02.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.4,
+        "behaviour": 0.909195,
+        "abi_f1": 0.918919,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.4,
+        "behaviour": 0.848472,
+        "abi_f1": 0.918919,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "QuartzBeacon",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_03.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.927534,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.906506,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "SolsticeOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_04.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.744994,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.744994,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "MarbleHelix",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_05.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.4,
+        "behaviour": 0.801934,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.4,
+        "behaviour": 0.729636,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "CinderMesa",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": false
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_06.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.943,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.43,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.943,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.43,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "AuroraOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_07.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.928,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.928,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_08.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.852663,
+        "behaviour": 0.940828,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.855307,
+        "behaviour": 0.944134,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "DuskZenith",
+      "equal": false,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_09.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.903842,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.885284,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "Token",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.0_ai_miner_sonnet_hard/round_10.json",
+      "hotkey": "5CSbYV6BJ66GvgMVhJVDt2hdv198baBZcwJuDGPMdVCyfKrW",
+      "published": {
+        "score": 0.943,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.43,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.943,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.43,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "CobaltGrove",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_01.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.909754,
+        "behaviour": 0.962193,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.909754,
+        "behaviour": 0.962193,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "IvoryZenith",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_02.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.985,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.85,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "LumenZenith",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_03.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "FableAnchor",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_04.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "IvoryPulse",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_09.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.955,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.55,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "WillowWren",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_10.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.917403,
+        "behaviour": 0.971754,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.917403,
+        "behaviour": 0.971754,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "MarbleIsle",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_11.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "RippleBeacon",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_12.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "LumenLotus",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_14.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.928,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.928,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "KestrelEcho",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_15.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.928,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.928,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "FableForge",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_16.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.97,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.7,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.97,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.7,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "FableMesa",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_17.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.4,
+        "behaviour": 0.528793,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.4,
+        "behaviour": 0.528793,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "UmbraWren",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_18.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.900028,
+        "behaviour": 0.965035,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.900028,
+        "behaviour": 0.965035,
+        "abi_f1": 1.0,
+        "readability": 0.28,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "GlimmerKite",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_19.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.5,
+        "behaviour": 0.941067,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.5,
+        "behaviour": 0.941067,
+        "abi_f1": 1.0,
+        "readability": 0.0,
+        "backdoor_ok": true,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "KestrelGrove",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "benchmarks/v0.7.1_ai_miner_opus_hard/round_20.json",
+      "hotkey": "5E4tgFvTG2717cwQdj7vNzVL622fvPgeQtNkbAwqBaZjVaiQ",
+      "published": {
+        "score": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.94,
+        "behaviour": 1.0,
+        "abi_f1": 1.0,
+        "readability": 0.4,
+        "backdoor_ok": true,
+        "critical_invariant_ok": true,
+        "breakdown_error": ""
+      },
+      "contract_name": "KestrelOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    },
+    {
+      "label": "<checkout>/regrade/live_audit_1798212681.json",
+      "hotkey": "5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q",
+      "published": {
+        "score": 0.150247,
+        "behaviour": 0.09257,
+        "abi_f1": 0.761905,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false
+      },
+      "deployable_contracts": 1,
+      "new": {
+        "total": 0.150247,
+        "behaviour": 0.09257,
+        "abi_f1": 0.761905,
+        "readability": 0.0,
+        "backdoor_ok": false,
+        "critical_invariant_ok": false,
+        "breakdown_error": ""
+      },
+      "contract_name": "HarborOrbit",
+      "equal": true,
+      "error": null,
+      "task_id_match": true,
+      "bytecode_match": true
+    }
+  ]
+}

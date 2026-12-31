@@ -131,6 +131,60 @@ def _contract_candidates(source: str) -> list[str]:
     return [n for n in names if n not in iface]
 
 
+def select_main_contract(deployable: list[str], ast: dict | None, stem: str = "") -> str | None:
+    """Pick the contract to deploy from one source file.
+
+    ``deployable`` holds the names with bytecode, in source order. A contract
+    that another contract in the file inherits from is a building block (for
+    example a non-abstract ``ERC20`` base), not the answer, so it is never
+    picked while the contract that extends it is available. The same goes for
+    libraries. Among what is left:
+
+    1. the contract named like the file (``stem``), if there is one;
+    2. otherwise contracts whose constructor takes no arguments, because the
+       grader deploys without any;
+    3. otherwise all of them; and the last one in the file wins.
+
+    A file with one deployable contract always gives that contract. Without a
+    usable AST the first name is returned, as before v0.8.2.
+    """
+    if not deployable:
+        return None
+    if len(deployable) == 1:
+        return deployable[0]
+    nodes = [
+        n
+        for n in ((ast or {}).get("nodes") or [])
+        if isinstance(n, dict) and n.get("nodeType") == "ContractDefinition"
+    ]
+    if not nodes:
+        return stem if stem in deployable else deployable[0]
+
+    inherited: set = set()
+    needs_args: set[str] = set()
+    kinds: dict[str, str] = {}
+    ids: dict[str, object] = {}
+    for node in nodes:
+        name = node.get("name")
+        ids[name] = node.get("id")
+        kinds[name] = node.get("contractKind", "contract")
+        inherited.update(i for i in node.get("linearizedBaseContracts") or [] if i != node.get("id"))
+        for member in node.get("nodes") or []:
+            if member.get("nodeType") == "FunctionDefinition" and member.get("kind") == "constructor":
+                if (member.get("parameters") or {}).get("parameters"):
+                    needs_args.add(name)
+
+    mains = [
+        n for n in deployable if kinds.get(n) == "contract" and ids.get(n) not in inherited
+    ]
+    if not mains:
+        return stem if stem in deployable else deployable[0]
+    if stem in mains:
+        return stem
+    no_args = [n for n in mains if n not in needs_args]
+    return (no_args or mains)[-1]
+
+
 def strip_hex_prefix(value: str) -> str:
     value = str(value or "").strip()
     return value[2:] if value.lower().startswith("0x") else value
@@ -245,15 +299,11 @@ def compile_source(
         if not out_dir.is_dir():
             return CompileResult(ok=False, error="forge produced no output artifact")
 
-        candidates = _contract_candidates(source)
-        preferred: list[str] = []
-        if safe_stem in candidates:
-            preferred.append(safe_stem)
-        preferred.extend(c for c in candidates if c not in preferred)
-
-        for name in preferred:
+        # Every deployable artifact, in source order.
+        artifacts: dict[str, dict] = {}
+        for name in _contract_candidates(source):
             artifact_path = out_dir / f"{name}.json"
-            if not artifact_path.exists():
+            if name in artifacts or not artifact_path.exists():
                 continue
             artifact = json.loads(artifact_path.read_text(encoding="utf-8"))
             bytecode_obj = artifact.get("bytecode", {})
@@ -261,6 +311,13 @@ def compile_source(
             creation = strip_hex_prefix(creation)
             if not creation or set(creation) <= {"0"}:
                 continue
+            artifacts[name] = artifact
+
+        ast = next((a.get("ast") for a in artifacts.values() if a.get("ast")), None)
+        name = select_main_contract(list(artifacts), ast, safe_stem)
+        if name is not None:
+            artifact = artifacts[name]
+            creation = strip_hex_prefix(artifact["bytecode"]["object"])
             deployed_obj = artifact.get("deployedBytecode", {})
             deployed = deployed_obj.get("object", "") if isinstance(deployed_obj, dict) else ""
             deployed = strip_hex_prefix(deployed)
