@@ -2,7 +2,7 @@
 
 **A Bittensor subnet where miners turn unreadable smart contracts back into Solidity, and validators test whether the result can be trusted.**
 
-Live on Bittensor testnet: **NetUID 768** · Version: **v0.8.1** · [MIT License](LICENSE) · Track 1, 2026 Bittensor Global Hackathon
+Live on Bittensor testnet: **NetUID 768** · Version: **v0.8.2** (live) · [MIT License](LICENSE) · Track 1, 2026 Bittensor Global Hackathon
 
 ## The problem
 
@@ -63,6 +63,10 @@ Miners can choose their own function names without losing points, by adding a sh
 | Dec 25, 2026: third outside miner, hard tier | [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci), also my outside auditor | 0.9700 (only miner to finish that round) | Extrinsic `8738431-0007`, [audit files](benchmarks/live_768_external_miner/) |
 | Dec 30, 2026: fourth outside miner, hard tier, v0.8.1 | [alexowoade](https://github.com/alexowoade/samerows), a fellow hackathon participant who runs the SameRows subnet | 0.1502 (missed the owner-only mint, fees and burn; only miner to finish that round) | Extrinsic `8776554-0008`, [audit files](benchmarks/live_768_external_miner/) |
 
+**Real contracts (not on testnet)**
+
+Real contracts test, 10 verified tokens from Ethereum and BNB Chain: Opus and Sonnet each caught 9 of 9 real owner powers and limits. Early result, one run each. Graded locally, not on testnet. [Details](benchmarks/real_contracts_v1/README.md). The first grading (v0.8.1) showed Opus at 7 of 9 because of a grader bug (it deployed an inherited base contract instead of the token), fixed in v0.8.2.
+
 **Local benchmarks (not on testnet)**
 
 | Tier | Model | Rounds | Mean score |
@@ -113,6 +117,7 @@ For the full setup, from install and wallet to registration, checking your score
 
 - Every graded contract is a generated token contract. Real contracts come next, as the [roadmap](docs/PITCH.md#6-go-to-market-10) explains.
 - Passing the tests is strong evidence, not a mathematical proof. A secret trigger on one exact value can still slip through.
+- Live rounds still use generated contracts only.
 - There is one validator, which I run.
 - There are no paying customers yet.
 
