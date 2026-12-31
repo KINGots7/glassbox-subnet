@@ -14,7 +14,7 @@ From 18 committed round files (`benchmarks/live_768_*/round_*.json`, not countin
 | UID 5, Swift Bot Labs (outside miner)<br>`5GBPCddV…` | 1 (1798204974) | 0.9700 | backdoor 1/1, critical 1/1 | n/a |
 | UID 4, OoJae (outside miner)<br>`5FEkCoAJ…` | 2 (1798200323, 1798205628) | 0.9625 | backdoor 2/2, critical 2/2 | n/a |
 | UID 7 (outside miner, mining swap)<br>`5CFm54fv…` | 5 (1798676639, 1798676640, 1798676641, 1798676642, 1798676643) | 0.7500 | backdoor 4/5, critical 3/5 | n/a |
-| UID 8 (outside miner, mining swap)<br>`5CJ2LGKf…` | 8 (1798676643, 1798676645, 1798676646, 1798676648, 1798676650, 1798676651, 1798676652, 1798676653) | 0.4625 | backdoor 5/8, critical 0/8 | n/a |
+| udirobert (AeroLoop), outside miner, mining swap, model self-reported: DeepSeek V4.1 Flash<br>`5CJ2LGKf…` | 8 (1798676643, 1798676645, 1798676646, 1798676648, 1798676650, 1798676651, 1798676652, 1798676653) | 0.4625 | backdoor 5/8, critical 0/8 | n/a |
 | UID 3, KOL2016 (outside miner)<br>`5G99mTig…` | 2 (1798151062, 1798205628) | 0.3728 | backdoor 0/2, critical 0/2 | n/a |
 | UID 6, alexowoade (outside miner, model self-reported: gemini-3.5-flash-lite)<br>`5DXmhSnT…` | 1 (1798212681) | 0.1502 | backdoor 0/1, critical 0/1 | n/a |
 | UID 2, `miner_b` (own miner, AI miner, Opus)<br>`5HgP5na2…` | 1 (1798116067) | 0.9850 | backdoor 1/1, critical 1/1 | n/a |

@@ -1436,6 +1436,36 @@ Audit files: `benchmarks/v0.6.2_ai_miner/summary.json` and `round_01.json`
 Later milestones: more complex targets (proxies, assembly-heavy originals,
 multi-contract systems).
 
+## Known limits: payout design
+
+v0.8.2 keeps the current payout. Paying only the best 10-round average is the leading option for mainnet. It stops cheap copies, but not an owner who pays for separate solves.
+
+`scripts/payout_sim.py` simulates one owner with several hotkeys against 3
+equally good honest miners (fair share 25%). It compares three payouts:
+
+- **now**: today's payout. Weight follows (10-round average score) ** 3.
+- **cap**: as now, but the owner is paid for one hotkey only (one coldkey).
+- **best**: only the hotkey with the best 10-round average is paid.
+
+And two ways the owner can play:
+
+- **copies**: one solve submitted from every hotkey with cosmetic edits.
+- **separate**: a separate solve for every hotkey.
+
+Scores are drawn from UID 7's first five live scores. This is a simple model,
+not a live test. Owner's share of pay (`python3 scripts/payout_sim.py`):
+
+| What the owner does | Keys | Today | Cap per coldkey | Best only |
+|---|---|---|---|---|
+| Copies one answer to all keys | 1 | 25.0% | 25.0% | 25.1% |
+| Copies one answer to all keys | 4 | 56.1% | 25.0% | 25.4% |
+| Copies one answer to all keys | 10 | 75.8% | 25.1% | 25.7% |
+| Solves separately with each key | 1 | 25.0% | 25.0% | 24.8% |
+| Solves separately with each key | 4 | 57.1% | 30.9% | 57.0% |
+| Solves separately with each key | 10 | 76.9% | 33.6% | 77.3% |
+
+Thanks to Buğra and the Loophole team (testnet subnet 770) for an independent review of the payout design.
+
 ## Disclaimer
 
 Differential replay is **strong behavioural evidence**, not a formal proof.

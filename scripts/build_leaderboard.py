@@ -34,10 +34,15 @@ LIVE_NAMES = {
     "5CFm54fvRhVhvMEvF3WeR7XKsSEfCKQ3E7pofa3uYE7fpQqm": ("UID 7", False),
     "5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ": ("UID 8", False),
 }
-# Outside miners in a mining swap with me who have not agreed to be named yet.
+# Outside miners in a mining swap with me. UID 7 has not agreed to be named yet.
 MINING_SWAP = {
     "5CFm54fvRhVhvMEvF3WeR7XKsSEfCKQ3E7pofa3uYE7fpQqm",
     "5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ",
+}
+# Full labels for mining-swap miners who agreed to be named.
+SWAP_LABELS = {
+    "5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ":
+        "udirobert (AeroLoop), outside miner, mining swap, model self-reported: DeepSeek V4.1 Flash",
 }
 # Folder whose rounds used prepared answers (fixture rebuilds) to test the connection.
 # They are listed in a note under the live table, not ranked.
@@ -111,7 +116,9 @@ def live_rows() -> tuple[list[list[str]], int, list[str], list[str], list[str]]:
             who = f"{name} (own miner, {OWN_ROLE.get((folder, hk), folder)})"
         else:
             model = OUTSIDE_MODEL.get(hk)
-            if hk in MINING_SWAP:
+            if hk in SWAP_LABELS:
+                who = SWAP_LABELS[hk]
+            elif hk in MINING_SWAP:
                 who = f"{name} (outside miner, mining swap)"
             else:
                 who = f"{name} (outside miner, model self-reported: {model})" if model else f"{name} (outside miner)"

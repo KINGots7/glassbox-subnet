@@ -1,6 +1,6 @@
 # Live NetUID 768: external miner rounds
 
-Six outside miners have completed hard-tier rounds on NetUID 768: KOL2016 scored 0.3728 (in both of its rounds), OoJae scored 0.9550 and 0.9700, Swift Bot Labs scored 0.9700 (also my auditor), alexowoade scored 0.1502, UID 7 (outside miner, mining swap) scored 0.94, 0.40, 0.50, 0.955 and 0.955, and UID 8 (outside miner, mining swap) scored 0.40, 0.50, 0.50, 0.50, 0.40, 0.50, 0.50 and 0.40. UID 7 and UID 8 are mining GlassBox as part of a mining swap with me and are not named yet. KOL2016, OoJae and Swift Bot Labs were each the only miner to finish their own earlier rounds, but OoJae and KOL2016 both finished round 1798205628 together, and UID 7 and UID 8 both finished round 1798676643 together.
+Six outside miners have completed hard-tier rounds on NetUID 768: KOL2016 scored 0.3728 (in both of its rounds), OoJae scored 0.9550 and 0.9700, Swift Bot Labs scored 0.9700 (also my auditor), alexowoade scored 0.1502, UID 7 (outside miner, mining swap) scored 0.94, 0.40, 0.50, 0.955 and 0.955, and UID 8, udirobert (AeroLoop), a fellow hackathon participant, an outside miner in a mining swap with me, model self-reported: DeepSeek V4.1 Flash, scored 0.40, 0.50, 0.50, 0.50, 0.40, 0.50, 0.50 and 0.40. UID 7 and UID 8 are mining GlassBox as part of a mining swap with me. UID 7 is not named yet. KOL2016, OoJae and Swift Bot Labs were each the only miner to finish their own earlier rounds, but OoJae and KOL2016 both finished round 1798205628 together, and UID 7 and UID 8 both finished round 1798676643 together.
 
 ## Round 1798151062 — UID 3 (KOL2016)
 
@@ -66,9 +66,9 @@ On December 30, 2026, a fourth outside miner (UID 6) completed a full hard-tier 
 - **Other weight:** UID 1 (`5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk`) held the other `0.995799` (99.58%). UID 1 is my own miner (`miner_a`, the Sonnet miner from my Dec 24 AI round). It did not answer this round; the rolling 10-round average still counts its earlier round `1798209034` on December 25, 2026, where it scored `0.9299`.
 - **Unedited audit bundle:** [`round_1798212681.json`](./round_1798212681.json)
 
-## Rounds 1798676639–1798676643 and 1798676645 — UID 7 and UID 8 (outside miners, mining swap), v0.8.2
+## Rounds 1798676639–1798676643 and 1798676645 — UID 7 (outside miner, mining swap) and UID 8, udirobert (AeroLoop) (outside miner, mining swap), v0.8.2
 
-On December 31, 2026, two more outside miners completed hard-tier rounds on NetUID 768: UID 7 and UID 8. Both are mining GlassBox as part of a mining swap with me. Neither has agreed to be named yet, so they are listed by UID only. With them, six outside miners have completed hard-tier rounds. Round 1798676643 had two outside miners, UID 7 and UID 8, on the same contract, which makes it the second head-to-head round between outside miners. Round 1798676644 had no reveals.
+On December 31, 2026, two more outside miners completed hard-tier rounds on NetUID 768: UID 7 and UID 8. Both are mining GlassBox as part of a mining swap with me. UID 7 has not agreed to be named yet, so it is listed by UID only. UID 8 is udirobert (AeroLoop), a fellow hackathon participant, an outside miner in a mining swap with me, model self-reported: DeepSeek V4.1 Flash. With them, six outside miners have completed hard-tier rounds. Round 1798676643 had two outside miners, UID 7 and UID 8, on the same contract, which makes it the second head-to-head round between outside miners. Round 1798676644 had no reveals.
 
 UID 7 answered five rounds with very different results: 0.94, **0.40**, **0.50**, 0.955 and 0.955. Its two low scores are shown here as clearly as its high ones. In round 1798676640 it missed the hidden-fee backdoor and broke balance conservation, and the backdoor cap held the score at 0.40. In round 1798676641 it caught the backdoor but broke total-supply conservation, and the critical cap held the score at 0.50. The same miner scoring 0.40 and 0.955 on different contracts shows that one round says little about a miner, which is why weights use a 10-round average.
 
@@ -84,7 +84,7 @@ UID 8 answered two rounds: **0.40** in round 1798676643 and **0.50** in round 17
 | 1798676643 | UID 8 | **0.40** | 0.569943 | 1.0 | **no** (`pause_blacklist`) | **failed** (balance conservation, one allowance check) | Pause/blacklist backdoor and conservation; capped at 0.40 |
 | 1798676645 | UID 8 | **0.50** | 0.604666 | 1.0 | yes (`freeze`) | **failed** (conservation, wallet-limit and burn checks) | Conservation, including wallet-limit and burn checks; capped at 0.50 |
 
-- **Miners:** UID 7 (`5CFm54fvRhVhvMEvF3WeR7XKsSEfCKQ3E7pofa3uYE7fpQqm`), registered at block 8,781,765. UID 8 (`5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ`), registered at block 8,782,187. Both are outside miners in a mining swap with me.
+- **Miners:** UID 7 (`5CFm54fvRhVhvMEvF3WeR7XKsSEfCKQ3E7pofa3uYE7fpQqm`), registered at block 8,781,765. UID 8 (`5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ`), registered at block 8,782,187. Both are outside miners in a mining swap with me. UID 8 is udirobert (AeroLoop), a fellow hackathon participant; model self-reported: DeepSeek V4.1 Flash.
 - **Regrade:** every answer above was regraded from its saved file with the v0.8.2 grader, and every score matched the published score.
 
 | Round | Graded and published | Weight commit | Block | Block hash | Timelocked reveal round |
@@ -99,9 +99,9 @@ UID 8 answered two rounds: **0.40** in round 1798676643 and **0.50** in round 17
 - **On-chain weights:** weights are committed encrypted and revealed later. The commits from rounds 1798676639–1798676642 were revealed at block `8,782,267` (15:38:24 UTC, 16:38:24 WAT, block hash `0x8b0e484c62a31171aaae743ce0b269ea14120a1358641eae73ac1e26bea6e68c`). Validator UID 0's stored row `Weights[768][0]` then read `[[1, 2413], [6, 10], [7, 65535]]`: UID 7 `0.964345` (96.43%), UID 1 (`miner_a`, my own miner) `0.035508` (3.55%), UID 6 `0.000147` (0.01%). The row was still the same at block 8,782,626. The commits after rounds 1798676643 and 1798676645 had not been revealed by then, and UID 8 had no weight in the revealed row.
 - **Unedited audit bundles, exactly as served by the validator:** [`round_1798676639.json`](./round_1798676639.json), [`round_1798676640.json`](./round_1798676640.json), [`round_1798676641.json`](./round_1798676641.json), [`round_1798676642.json`](./round_1798676642.json), [`round_1798676643.json`](./round_1798676643.json), [`round_1798676645.json`](./round_1798676645.json)
 
-## Rounds 1798676646, 1798676648 and 1798676650–1798676653 — UID 8 (outside miner, mining swap), v0.8.2
+## Rounds 1798676646, 1798676648 and 1798676650–1798676653 — UID 8, udirobert (AeroLoop) (outside miner, mining swap), v0.8.2
 
-Later on December 31, 2026, UID 8 completed six more hard-tier rounds on NetUID 768. UID 8 is an outside miner in a mining swap with me and is not named yet. It was the only miner to finish each of these rounds. Rounds 1798676647 and 1798676649 had no reveals.
+Later on December 31, 2026, UID 8 completed six more hard-tier rounds on NetUID 768. UID 8 is udirobert (AeroLoop), a fellow hackathon participant, an outside miner in a mining swap with me, model self-reported: DeepSeek V4.1 Flash. It was the only miner to finish each of these rounds. Rounds 1798676647 and 1798676649 had no reveals.
 
 UID 8 scored **0.50**, **0.50**, **0.40**, **0.50**, **0.50** and **0.40**. These low scores are shown as clearly as the higher scores from earlier rounds. Every one of the six answers failed a critical check, so none scored above 0.50. Across all eight of its saved rounds, UID 8 scored **0.40**, **0.50**, **0.50**, **0.50**, **0.40**, **0.50**, **0.50** and **0.40** (mean 0.4625), and it passed no critical check in any of them.
 
@@ -114,7 +114,7 @@ UID 8 scored **0.50**, **0.50**, **0.40**, **0.50**, **0.50** and **0.40**. Thes
 | 1798676652 | UID 8 | **0.50** | 0.635116 | 1.0 | yes (`freeze`) | **failed** (total-supply conservation and wallet-limit checks) | Total-supply conservation and wallet-limit checks; capped at 0.50 |
 | 1798676653 | UID 8 | **0.40** | 0.638928 | 1.0 | **no** (`freeze`) | **failed** (balance conservation and allowance checks) | Freeze backdoor, balance conservation and allowance checks; capped at 0.40 |
 
-- **Miner:** UID 8 (`5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ`), registered at block 8,782,187. Outside miner in a mining swap with me.
+- **Miner:** UID 8 (`5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ`), registered at block 8,782,187. Udirobert (AeroLoop), a fellow hackathon participant, an outside miner in a mining swap with me, model self-reported: DeepSeek V4.1 Flash.
 - **Regrade:** every answer above was regraded from its saved file with the v0.8.2 grader, and every score matched the published score.
 
 | Round | Graded and published | Weight commit | Block | Block hash | Timelocked reveal round |
