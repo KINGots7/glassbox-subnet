@@ -135,9 +135,9 @@ claims.
 
 ### Known limits (from an outside audit)
 
-An outside audit of the scoring code reproduced all published grades and
-caught every planted scoring bug, and it also found the limits below. I am
-listing them openly.
+An outside audit of the scoring code at commit 08c45fe (v0.7.2) reproduced the
+63 grades published at that commit and caught every planted scoring bug, and it
+also found the limits below. I am listing them openly.
 
 - **Known limit: many hotkeys.** An outside audit found that one operator could
   earn more by sending the same answer from several hotkeys. Identical answers

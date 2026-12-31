@@ -894,6 +894,7 @@ This release implements eight audit fixes before going live:
    ABI, bytecode, generator seed, sequence seed, derived scenario, and revealed
    miner sources/scores; `--audit-out` exports JSON to a file; the sim/validator
    CLI and the web demo surface the published seed and audit bundle.
+   Regrade a published round with the GlassBox version that graded it. Later versions change the tests, so older scores can differ.
 
 ## Second-round audit fixes (v0.6.0)
 
