@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -33,11 +32,11 @@ LIVE_NAMES = {
     "5GBPCddV4DmpdGsTUdi2ZaYEpuLMYhCjTcsxpmBQgWsU3MH5": ("UID 5, Swift Bot Labs", False),
     "5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q": ("UID 6, alexowoade", False),
 }
-# What the own hotkeys ran in each folder, as described in that folder's README.
+# Folder whose rounds used prepared answers (fixture rebuilds) to test the connection.
+# They are listed in a note under the live table, not ranked.
+CONNECTIVITY_FOLDER = "live_768_connectivity"
+# What the own hotkeys ran in each ranked folder, as described in that folder's README.
 OWN_ROLE = {
-    ("live_768_connectivity", "5HWYjamPFjTZeMk3kLD3Z7BLQXHXV6ZcuWW4fSkXsuZDzgMe"): "fixture rebuild for a connectivity test",
-    ("live_768_connectivity", "5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk"): "fixture rebuild for a connectivity test",
-    ("live_768_connectivity", "5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47"): "fixture rebuild for a connectivity test",
     ("live_768_ai_miners", "5FnA5rLsr3izXoyffbkpGBbbq2oVGSBwEzx2Ys8oGmMEBPpk"): "AI miner, Sonnet",
     ("live_768_ai_miners", "5HgP5na2PUgm2HJgLU8axzVHKcGr9H4fp9NRWBnJYPsQVd47"): "AI miner, Opus",
 }
@@ -61,18 +60,6 @@ def fmt_mean(scores: list[float]) -> str:
     return f"{sum(scores) / len(scores):.4f}" if scores else "n/a"
 
 
-def data_commit() -> str:
-    """Short hash of the last commit that changed benchmarks/."""
-    try:
-        out = subprocess.run(
-            ["git", "log", "-1", "--format=%h", "--abbrev=7", "--", "benchmarks"],
-            cwd=ROOT, capture_output=True, text=True, check=True,
-        ).stdout.strip()
-        return out or "unknown"
-    except (OSError, subprocess.CalledProcessError):
-        return "unknown"
-
-
 def table(header: list[str], rows: list[list[str]]) -> list[str]:
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
     lines += ["| " + " | ".join(r) + " |" for r in rows]
@@ -84,12 +71,19 @@ def trap_cell(bd_ok: int, crit_ok: int, faced: int) -> str:
 
 
 # ---------------------------------------------------------------- table 1
-def live_rows() -> tuple[list[list[str]], int, list[str], list[str]]:
+def live_rows() -> tuple[list[list[str]], int, list[str], list[str], list[str]]:
     groups: dict[tuple[str, str], list[dict]] = {}
     shared: list[str] = []
+    connectivity: list[str] = []
     files = sorted(BENCH.glob("live_768_*/round_*.json"))
+    ranked = 0
     for f in files:
         d = load(f)
+        if f.parent.name == CONNECTIVITY_FOLDER:
+            who = " and ".join(LIVE_NAMES.get(r["hotkey"], ("unknown",))[0] for r in d.get("reveals", []))
+            connectivity.append(f"{d['round_id']} ({who})")
+            continue
+        ranked += 1
         if len(d.get("reveals", [])) > 1:
             who = " and ".join(LIVE_NAMES.get(r["hotkey"], ("unknown",))[0] for r in d["reveals"])
             shared.append(f"{d['round_id']} ({who})")
@@ -118,7 +112,7 @@ def live_rows() -> tuple[list[list[str]], int, list[str], list[str]]:
             "n/a",
         ]))
     rows.sort(key=lambda x: (x[0], x[1]))
-    return [r[2] for r in rows], len(files), [rel(f) for f in files], shared
+    return [r[2] for r in rows], ranked, [rel(f) for f in files], shared, connectivity
 
 
 # ---------------------------------------------------------------- table 2
@@ -127,34 +121,61 @@ def local_runs() -> list[Path]:
     return [d for d in dirs if (d / "summary.json").is_file()]
 
 
-def local_rows() -> tuple[list[list[str]], list[str]]:
-    rows, seeds = [], {}
+def host_paused(p: dict) -> bool:
+    """Commit accepted, no solver error, but the reveal was rejected for a passed deadline.
+
+    In the committed runs this only happened when the host machine paused (see the run's README).
+    """
+    return (
+        p.get("commit_status") == "accepted"
+        and not p.get("miner_error")
+        and str(p.get("reveal_status", "")).startswith("rejected")
+        and "deadline" in str(p.get("reveal_status", ""))
+    )
+
+
+def split_rounds(per: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """(answered, missed and scored 0, host paused and left out)."""
+    answered = [p for p in per if p.get("reveal_status") == "accepted"]
+    paused = [p for p in per if p.get("reveal_status") != "accepted" and host_paused(p)]
+    missed = [p for p in per if p.get("reveal_status") != "accepted" and not host_paused(p)]
+    return answered, missed, paused
+
+
+def local_rows() -> tuple[list[list[str]], list[str], list[str]]:
+    rows, seeds, excluded = [], {}, []
     for d in local_runs():
         s = load(d / "summary.json")
         per = s["per_round"]
         model = ", ".join(MODEL_NAMES.get(m, m) for m in s["models"])
         tier = per[0].get("difficulty") or "standard"
         version = d.name.split("_")[0]
-        answered = [p for p in per if p.get("reveal_status") == "accepted"]
+        answered, missed, paused = split_rounds(per)
         scores = [p["score"] for p in answered]
+        counted = scores + [0.0] * len(missed)
+        all_rounds = scores + [0.0] * (len(missed) + len(paused))
         bd = sum(1 for p in answered if p.get("backdoor_detected") is True)
         cr = sum(1 for p in answered if p.get("critical_invariant_ok") is True)
-        agg = s["aggregate"]
-        timeouts = agg["missed_deadlines"]
-        solver_to = sum(1 for p in per if "timed out" in (p.get("miner_error") or ""))
-        late = sum(1 for p in per if str(p.get("reveal_status", "")).startswith("rejected"))
+        solver_to = sum(1 for p in missed if "timed out" in (p.get("miner_error") or ""))
+        timeouts = solver_to + len(paused)
         to_cell = str(timeouts)
         if timeouts:
             parts = []
             if solver_to:
-                parts.append(f"{solver_to} solver timeout")
-            if late:
-                parts.append(f"{late} reveal after deadline")
-            to_cell += f" ({', '.join(parts)})"
+                parts.append(f"{solver_to} solver timeout, scored 0")
+            if paused:
+                parts.append(f"{len(paused)} reveal after deadline, host paused, left out")
+            to_cell += f" ({'; '.join(parts)})"
+        rounds_cell = f"{len(counted)} of {len(per)}"
+        if paused:
+            rounds_cell += f" ({len(paused)} left out, host paused)"
+            ids = ", ".join(str(p["round_id"]) for p in paused)
+            excluded.append(f"`{d.name}` rounds {ids}")
         rows.append([
             f"{model}, {tier}, {version} (`{d.name}`, commit `{s['git_commit'][:7]}`)",
-            f"{len(answered)} of {s['rounds']}",
-            fmt_mean(scores),
+            rounds_cell,
+            fmt_mean(counted),
+            fmt_mean(all_rounds),
             trap_cell(bd, cr, len(answered)),
             to_cell,
         ])
@@ -164,15 +185,7 @@ def local_rows() -> tuple[list[list[str]], list[str]]:
         f"`{a}` and `{b}` share {len(seeds[a] & seeds[b])}"
         for i, a in enumerate(names) for b in names[i + 1:] if seeds[a] & seeds[b]
     ]
-    return rows, overlaps
-
-
-def local_all_rounds_means() -> list[str]:
-    out = []
-    for d in local_runs():
-        s = load(d / "summary.json")
-        out.append(f"`{d.name}` {s['aggregate']['mean_score']:.4f}")
-    return out
+    return rows, overlaps, excluded
 
 
 # ---------------------------------------------------------------- table 3
@@ -195,17 +208,16 @@ def real_rows() -> tuple[list[list[str]], list[str]]:
 
 # ---------------------------------------------------------------- build
 def build() -> str:
-    commit = data_commit()
-    live, n_live, live_files, shared = live_rows()
-    local, overlaps = local_rows()
+    live, n_live, live_files, shared, connectivity = live_rows()
+    local, overlaps, excluded = local_rows()
     real, real_files = real_rows()
     cols = ["Miner or model", "Rounds", "Mean score", "Traps caught/faced", "Timeouts"]
+    local_cols = ["Miner or model", "Rounds", "Mean score", "All rounds (missed = 0)", "Traps caught/faced", "Timeouts"]
     L: list[str] = []
     L += [
         "# GlassBox leaderboard",
         "",
-        "> Generated by `scripts/build_leaderboard.py` from committed JSON in `benchmarks/`, "
-        f"at commit `{commit}` (the last commit that changed `benchmarks/`). Do not edit by hand.",
+        "> Generated by `scripts/build_leaderboard.py` from committed JSON in `benchmarks/`. Do not edit by hand.",
         "> To regenerate: `python scripts/build_leaderboard.py`. To check it is up to date: "
         "`python scripts/build_leaderboard.py --check`.",
         "",
@@ -214,16 +226,20 @@ def build() -> str:
         "",
         "## 1. Live miners on testnet NetUID 768",
         "",
-        f"From {n_live} committed round files (`benchmarks/live_768_*/round_*.json`). "
+        f"From {n_live} committed round files (`benchmarks/live_768_*/round_*.json`, not counting the "
+        "connectivity rounds in the note below). "
         "Own miners are run by Mohammed Oluwaseyi. Outside miners are run by other people.",
         "",
     ]
     L += table(cols, live)
     L += [
         "",
-        "- One row per hotkey. Own hotkeys get one row per folder, because they ran fixture rebuilds in "
-        "`live_768_connectivity` and AI models in `live_768_ai_miners`. Fixture rebuilds are prepared answers, "
-        "not AI answers.",
+        "- One row per hotkey. The own-miner rows are the AI-miner round of December 24, 2026 "
+        "(`live_768_ai_miners`).",
+        "- Not ranked: " + "; ".join(connectivity) + ", in `live_768_connectivity`. These rounds used "
+        "prepared answers (fixture rebuilds), not AI answers, to test the connection.",
+        "- Round 1798209034 (my own `miner_a`, 0.9299) isn't listed because its round file wasn't saved. "
+        "It still counts in the live 10-round average.",
         "- Only rounds with a committed round file count. A round file lists only miners whose reveal was "
         "accepted, so a miner that committed but did not reveal does not appear in it. Rounds the live "
         "validator ran but that were not saved to `benchmarks/` are not counted.",
@@ -237,7 +253,7 @@ def build() -> str:
         "(the `per_round` and `aggregate` fields). One row per benchmark run.",
         "",
     ]
-    L += table(cols, local)
+    L += table(local_cols, local)
     L += [
         "",
         "- **Not head-to-head.** Each run generated its own random contracts. "
@@ -247,8 +263,10 @@ def build() -> str:
         "model is better.",
         "- The v0.6.3 and v0.7.0 summary files record `glassbox_version` 0.6.2. The version in the row comes "
         "from the folder name and commit; see the version label note in [TECHNICAL.md](TECHNICAL.md).",
-        "- For comparison, `aggregate.mean_score` in each `summary.json` counts rounds with no answer as 0: "
-        + ", ".join(local_all_rounds_means()) + ".",
+        "- Left out of the Mean score because the commit was accepted but the reveal came after the deadline "
+        "while the host machine was paused: "
+        + ("; ".join(excluded) if excluded else "none")
+        + ". They still count as 0 in All rounds (missed = 0).",
         "",
         "## 3. Real contracts (not on testnet)",
         "",
@@ -271,11 +289,14 @@ def build() -> str:
         "- **Miner or model.** Live: the hotkey's UID and name as used in the benchmark READMEs, with the first "
         "8 characters of the hotkey. Local and real: the model and the benchmark folder.",
         "- **Rounds.** Live: rounds in which the hotkey had an accepted reveal, with the round ids. "
-        "Local: rounds with an accepted reveal (`reveal_status` is `accepted`) out of all rounds in the run. "
-        "Real: contracts graded (every contract had an answer).",
-        "- **Mean score.** The mean of the published `score` (live and local) or grader `total` (real) over "
-        "rounds where the miner had an answer. Rounds with no answer are left out of the mean, not counted "
-        "as 0. They show up in the Rounds and Timeouts columns instead.",
+        "Local: rounds counted in the Mean score out of all rounds in the run, and how many were left out "
+        "because the host paused. Real: contracts graded (every contract had an answer).",
+        "- **Mean score.** Live: mean of the published `score` over the listed rounds. Real: mean of the "
+        "grader `total`. Local: mean of the published `score` where a solver failure or timeout counts as 0, "
+        "and a round left out because the host paused (commit accepted, no solver error, reveal rejected for "
+        "a passed deadline) is not counted. This is the method used in the benchmark READMEs.",
+        "- **All rounds (missed = 0), local only.** Mean over every round in the run, with any round without "
+        "an accepted answer counted as 0. This equals `aggregate.mean_score` in `summary.json`.",
         "- **Traps caught/faced (generated contracts, tables 1 and 2).** Every answered round has two hidden "
         "checks that the grader records per answer. A trap is faced once per answered round for each check. "
         "*Backdoor*: caught when the rebuild reproduces the planted backdoor (`backdoor_ok` in the live round "
@@ -287,10 +308,10 @@ def build() -> str:
         "rc10 (rc01 has no owner power to catch). Caught means every special-rule scenario and every "
         "non-owner scenario passes (`caught` in `results.json`). See "
         "[OWNER_POWERS.md](../benchmarks/real_contracts_v1/OWNER_POWERS.md).",
-        "- **Timeouts.** Local: `aggregate.missed_deadlines` in `summary.json`, which counts rounds where the "
-        "solver ran out of time or the commit or reveal was rejected for a passed deadline. The note in "
-        "brackets is counted from `per_round` (`miner_error` says the solver timed out, or `reveal_status` "
-        "says the reveal was rejected). Real: contracts where `run.timed_out` is true. "
+        "- **Timeouts.** Local: rounds from `per_round` where the solver timed out (`miner_error` says so; "
+        "scored 0 and counted in the Mean score) plus rounds where the reveal came after the deadline because "
+        "the host paused (left out of the Mean score). Both count as 0 in All rounds. "
+        "Real: contracts where `run.timed_out` is true. "
         "Live: n/a, because the live round files record only accepted reveals and have no timeout field.",
         "",
         "## Source files",
