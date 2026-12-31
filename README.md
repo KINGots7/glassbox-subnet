@@ -126,5 +126,6 @@ For the full setup, from install and wallet to registration, checking your score
 - [Pitch](docs/PITCH.md): incentives, market, economics and roadmap
 - [Technical documentation](docs/TECHNICAL.md): architecture, scoring details, commands, release history and full benchmarks
 - [Benchmark files](benchmarks/): unedited results for each round
+- [Leaderboard](docs/LEADERBOARD.md): every published miner and model result in three tables, generated from the benchmark files
 
 Built solo by Mohammed Oluwaseyi (Temp3st, [@KINGots7](https://github.com/KINGots7)).
