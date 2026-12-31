@@ -19,7 +19,7 @@ Models: `claude-opus-5-6` and `claude-sonnet-5-6` (pinned; each confirmed by a t
 
 ## Grader fix and v0.8.2 regrade
 
-**The bug.** An outside reviewer found this bug while checking these results. Before v0.8.2, the grader's `compile_source` deployed the **first** deployable contract in the answer file, unless one matched the file name. Opus wrote rc03 and rc04 as two contracts in one file:
+**The bug.** This bug was found during an AI-assisted review of these results. Before v0.8.2, the grader's `compile_source` deployed the **first** deployable contract in the answer file, unless one matched the file name. Opus wrote rc03 and rc04 as two contracts in one file:
 - first, a non-abstract base `contract ERC20` whose constructor takes a name and a symbol;
 - then the real token, `contract BTL is ERC20, Ownable` (rc03) and `contract PagaFinance is ERC20, Ownable` (rc04), with constructors that take no arguments.
 
