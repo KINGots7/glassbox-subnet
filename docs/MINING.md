@@ -52,6 +52,28 @@ It asks for a password to encrypt the coldkey. Check what was created:
 .venv/bin/btcli wallet show --wallet glassbox-miner --wallet-hotkey miner --network test
 ```
 
+### Add a new hotkey to an existing coldkey
+
+If you already have a wallet, you can add another hotkey to the same coldkey instead of creating a new wallet. Use a new hotkey name. The existing coldkey and hotkeys stay unchanged. Tested with btcli 11.3.17.
+
+```bash
+.venv/bin/btcli wallet new-hotkey --wallet glassbox-miner --wallet-hotkey miner2 --n-words 12
+```
+
+The command prints the new hotkey's mnemonic once. Write it down somewhere safe and never share or commit it. Check the result:
+
+```bash
+.venv/bin/btcli wallet list --offline
+```
+
+The new hotkey must then be registered on testnet NetUID 768, which burns a small amount of testnet TAO:
+
+```bash
+.venv/bin/btcli subnets register --netuid 768 --network test --wallet glassbox-miner --wallet-hotkey miner2
+```
+
+When you run the miner, use `--hotkey miner2`.
+
 ## 4. Get testnet TAO and register
 
 Registration burns a small amount of testnet TAO. Check the current cost (read-only):
@@ -105,6 +127,7 @@ GLASSBOX_LLM_API_KEY=... GLASSBOX_LLM_MODEL=... \
   --solver claude-cli --claude-model sonnet --rounds 1
 ```
 
+- Claude subscription limits assume ordinary, individual use. For automated or server mining, use an API key. Check [Anthropic's current terms](https://code.claude.com/docs/en/legal-and-compliance) first.
 - If your wallet isn't in the default folder, add `--wallet-path <DIR>`.
 - `--rounds 0` keeps mining every round. Stop it with Ctrl+C.
 
@@ -168,6 +191,10 @@ Score parts: behaviour 80%, same functions (ABI) 10%, readability 10% (only when
 You can use your own function names without losing points if you map them to the originals with comments like `// @glassbox-fn 0x<selector> yourName(address)`.
 
 If your file has several contracts, the grader deploys the final token, not the contracts it inherits from. Its constructor must take no arguments.
+
+## Participants
+
+- Aulia, who runs Assay (testnet 743), a fellow participant in a mining swap with me.
 
 ## Rules
 
