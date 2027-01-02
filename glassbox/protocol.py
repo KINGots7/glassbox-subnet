@@ -28,6 +28,7 @@ Anti-copy / anti-replay rules enforced server-side:
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
@@ -585,7 +586,9 @@ def http_get_json(base_url: str, path: str, timeout: float = 15.0) -> tuple[int,
             return response.status, _parse_http_response(response.read())
     except urllib.error.HTTPError as exc:
         return exc.code, _parse_http_response(exc.read())
-    except (urllib.error.URLError, OSError) as exc:
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
+        # HTTPException covers IncompleteRead: the connection dropped mid-response.
+        # It is not an OSError, so status 0 lets polling callers try again.
         return 0, {"ok": False, "error": f"request failed: {exc}"}
 
 
