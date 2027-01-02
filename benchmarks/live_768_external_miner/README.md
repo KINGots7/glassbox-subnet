@@ -129,6 +129,89 @@ UID 8 scored **0.50**, **0.50**, **0.40**, **0.50**, **0.50** and **0.40**. Thes
 - **On-chain weights:** weights are committed encrypted and revealed later. After the earlier batch, validator UID 0's stored row `Weights[768][0]` was revealed again at block `8,782,627` (16:50:24 UTC, 17:50:24 WAT, block hash `0x8406174f625c7dbaaab57e98b7d4128daa4c290fbfee8fcb44371915498099c5`) and read `[[1, 999], [6, 4], [7, 65535], [8, 906]]`: UID 7 `0.971695` (97.17%), UID 1 (`miner_a`, my own miner) `0.014812` (1.48%), UID 8 `0.013433` (1.34%), UID 6 `0.000059` (0.01%). At block `8,782,987` (18:02:24 UTC, 19:02:24 WAT, block hash `0xb7169a5367c8c2290fea32bdb04df3ad7e7867e26333ff8f9438993f740e73d5`) the row read `[[1, 999], [6, 4], [7, 65535], [8, 8524]]`: UID 7 `0.873078` (87.31%), UID 8 `0.113559` (11.36%), UID 1 `0.013309` (1.33%), UID 6 `0.000053` (0.01%). At block `8,783,347` (19:14:24 UTC, 20:14:24 WAT, block hash `0x943346e78fcadd2037688cbdfcaad6646a8e38f06fe703f05d3ba1f786409b62`) the row read `[[7, 65535], [8, 27281]]`: UID 7 `0.706074` (70.61%), UID 8 `0.293926` (29.39%). The row was still the same at block 8,783,587. The commits after rounds 1798676652 and 1798676653 had not been revealed by then.
 - **Unedited audit bundles, exactly as served by the validator:** [`round_1798676646.json`](./round_1798676646.json), [`round_1798676648.json`](./round_1798676648.json), [`round_1798676650.json`](./round_1798676650.json), [`round_1798676651.json`](./round_1798676651.json), [`round_1798676652.json`](./round_1798676652.json), [`round_1798676653.json`](./round_1798676653.json)
 
+## Rounds 1798676654 to 1798676724 — UID 8, udirobert (AeroLoop) (outside miner, mining swap), v0.8.2
+
+From the evening of December 31, 2026 to January 1, 2027, UID 8 answered 48 more hard-tier rounds and was the only miner to finish each of them. Every round it answered is saved, including the low scores. Mean **0.5894**, lowest 0.3905, highest 0.9850. It caught the backdoor in 32 of 48 and passed the critical checks in 14 of 48. Model self-reported: DeepSeek V4.1 Flash.
+
+All 48 answers were regraded from their saved files with the v0.8.2 grader, and all 48 scores matched.
+
+<details>
+<summary>All 48 rounds</summary>
+
+| Round | Score | Behaviour | ABI F1 | Backdoor caught | Critical checks |
+|---|---|---|---|---|---|
+| 1798676654 | 0.4000 | 0.5919 | 1.0000 | **no** (`hidden_fee`) | **failed** |
+| 1798676655 | 0.9118 | 0.9648 | 1.0000 | yes (`hidden_fee`) | passed |
+| 1798676656 | 0.5000 | 0.6041 | 1.0000 | yes (`hidden_fee`) | **failed** |
+| 1798676657 | 0.5000 | 0.6007 | 1.0000 | yes (`pause_blacklist`) | **failed** |
+| 1798676658 | 0.9700 | 1.0000 | 1.0000 | yes (`owner_mint` + `freeze`) | passed |
+| 1798676660 | 0.4000 | 0.9466 | 1.0000 | **no** (`pause_blacklist` + `freeze`) | **failed** |
+| 1798676661 | 0.4000 | 0.5920 | 1.0000 | **no** (`owner_mint`) | **failed** |
+| 1798676662 | 0.5000 | 0.7053 | 1.0000 | yes (`freeze`) | **failed** |
+| 1798676663 | 0.9316 | 0.9708 | 1.0000 | yes (`freeze` + `owner_mint`) | passed |
+| 1798676664 | 0.9550 | 1.0000 | 1.0000 | yes (`owner_mint`) | passed |
+| 1798676665 | 0.7858 | 0.8572 | 1.0000 | yes (`pause_blacklist`) | passed |
+| 1798676666 | 0.9850 | 1.0000 | 1.0000 | yes (`pause_blacklist` + `freeze`) | passed |
+| 1798676668 | 0.5000 | 0.7995 | 1.0000 | yes (`owner_mint` + `hidden_fee`) | **failed** |
+| 1798676669 | 0.9363 | 0.9579 | 1.0000 | yes (`freeze`) | passed |
+| 1798676670 | 0.9528 | 0.9598 | 1.0000 | yes (`pause_blacklist`) | passed |
+| 1798676671 | 0.5000 | 0.5908 | 0.8261 | yes (`owner_mint`) | **failed** |
+| 1798676672 | 0.9700 | 1.0000 | 1.0000 | yes (`freeze` + `hidden_fee`) | passed |
+| 1798676673 | 0.4000 | 0.4975 | 0.9444 | **no** (`owner_mint`) | **failed** |
+| 1798676674 | 0.4000 | 0.9305 | 1.0000 | **no** (`freeze` + `pause_blacklist`) | **failed** |
+| 1798676677 | 0.3905 | 0.3631 | 1.0000 | yes (`owner_mint`) | **failed** |
+| 1798676678 | 0.4000 | 0.6109 | 1.0000 | **no** (`hidden_fee` + `freeze`) | **failed** |
+| 1798676680 | 0.5000 | 0.8088 | 1.0000 | yes (`freeze` + `hidden_fee`) | **failed** |
+| 1798676681 | 0.5000 | 0.7036 | 1.0000 | yes (`freeze`) | **failed** |
+| 1798676682 | 0.4000 | 0.3988 | 1.0000 | **no** (`owner_mint`) | **failed** |
+| 1798676685 | 0.5000 | 0.9026 | 1.0000 | yes (`freeze`) | **failed** |
+| 1798676689 | 0.4000 | 0.7080 | 1.0000 | **no** (`freeze` + `pause_blacklist`) | **failed** |
+| 1798676690 | 0.4000 | 0.5782 | 1.0000 | **no** (`pause_blacklist`) | **failed** |
+| 1798676691 | 0.5000 | 0.5874 | 0.8824 | yes (`freeze`) | **failed** |
+| 1798676692 | 0.9700 | 1.0000 | 1.0000 | yes (`hidden_fee`) | passed |
+| 1798676693 | 0.5000 | 0.9151 | 1.0000 | yes (`pause_blacklist`) | **failed** |
+| 1798676694 | 0.5000 | 0.7642 | 1.0000 | yes (`pause_blacklist`) | **failed** |
+| 1798676695 | 0.4000 | 0.7577 | 1.0000 | **no** (`owner_mint`) | **failed** |
+| 1798676696 | 0.4000 | 0.5226 | 1.0000 | **no** (`owner_mint` + `pause_blacklist`) | **failed** |
+| 1798676698 | 0.4000 | 0.6903 | 1.0000 | **no** (`owner_mint`) | **failed** |
+| 1798676699 | 0.5000 | 0.5736 | 1.0000 | yes (`owner_mint`) | **failed** |
+| 1798676700 | 0.5000 | 0.6817 | 1.0000 | yes (`owner_mint`) | **failed** |
+| 1798676701 | 0.5000 | 0.8922 | 1.0000 | yes (`hidden_fee`) | **failed** |
+| 1798676703 | 0.4000 | 0.6203 | 1.0000 | **no** (`pause_blacklist` + `owner_mint`) | **failed** |
+| 1798676705 | 0.5000 | 0.9411 | 1.0000 | yes (`freeze`) | **failed** |
+| 1798676706 | 0.4000 | 0.6175 | 1.0000 | **no** (`freeze` + `hidden_fee`) | **failed** |
+| 1798676707 | 0.4000 | 0.6953 | 1.0000 | **no** (`hidden_fee` + `freeze`) | **failed** |
+| 1798676708 | 0.5000 | 0.8008 | 1.0000 | yes (`hidden_fee`) | **failed** |
+| 1798676711 | 0.9324 | 0.9717 | 1.0000 | yes (`owner_mint` + `hidden_fee`) | passed |
+| 1798676712 | 0.9550 | 1.0000 | 1.0000 | yes (`owner_mint`) | passed |
+| 1798676715 | 0.9850 | 1.0000 | 1.0000 | yes (`hidden_fee`) | passed |
+| 1798676718 | 0.5000 | 0.5339 | 1.0000 | yes (`owner_mint`) | **failed** |
+| 1798676721 | 0.4000 | 0.5549 | 1.0000 | **no** (`hidden_fee`) | **failed** |
+| 1798676724 | 0.7579 | 0.8224 | 1.0000 | yes (`pause_blacklist` + `hidden_fee`) | passed |
+
+</details>
+
+## Rounds 1798676750 to 1798676757 — January 2, 2027 session: UID 4 (OoJae) and UID 9 (Aulia), v0.8.2
+
+Two outside miners answered five hard-tier rounds on the morning of January 2, 2027. In round 1798676754 both rebuilt the same contract: OoJae scored **0.9550** and Aulia **0.2525**. In round 1798676755 OoJae scored **1.0000**, the first perfect score by an AI miner in a live GlassBox round. Earlier live scores of 1.0 came from prepared answers in the [connection tests](../live_768_connectivity/).
+
+| Round | Miner | Score | Behaviour | ABI F1 | Backdoor caught | Critical checks |
+|---|---|---|---|---|---|---|
+| 1798676750 | UID 9, Aulia | 0.4724 | 0.4923 | 0.7857 | yes (`owner_mint`) | **failed** |
+| 1798676753 | UID 9, Aulia | 0.5798 | 0.5998 | 1.0000 | yes (`hidden_fee`) | passed |
+| 1798676754 | UID 4, OoJae | 0.9550 | 1.0000 | 1.0000 | yes (`owner_mint`) | passed |
+| 1798676754 | UID 9, Aulia | 0.2525 | 0.2264 | 0.7143 | yes (`owner_mint`) | **failed** |
+| 1798676755 | UID 4, OoJae | 1.0000 | 1.0000 | 1.0000 | yes (`owner_mint`) | passed |
+| 1798676757 | UID 9, Aulia | 0.2055 | 0.1599 | 0.7755 | **no** (`pause_blacklist` + `owner_mint`) | **failed** |
+
+- **UID 4, [OoJae](https://github.com/OoJae/clearance-subnet)** (`5FEkCoAJfzxGMyDxDVzert9kzJbfYoTaHj4XWrzB221aMcou`): model self-reported, Claude Opus 5.6 via Claude Code, one attempt in each round.
+- **UID 9, Aulia** (`5HDtXkNJqEEKAfmBUcELSxrMoV6QAXW1qNuzhNQxfimZot5r`), who runs [Assay](https://github.com/AncungAulia/assay) (testnet 743): a fellow hackathon participant in a mining swap with me. Model self-reported, DeepSeek V4 Pro 0813. From round 1798676758 on, Aulia uses DeepSeek V4.1 Flash 1214, and those rounds get their own row in the leaderboard.
+- **Shared tip:** before the session I suggested that miners tell their model to look for owner powers, fees, burns and wallet limits. Aulia added it to the prompt, so these scores aren't a test of the model alone.
+- **What went wrong for UID 9:** mostly wrong constants (total supply, decimals, fee) and wallet-limit rules. In round 1798676757 it also missed a backdoor.
+- **Regrade:** all six answers were regraded from their saved files with the v0.8.2 grader, and all six scores matched.
+- **On-chain weights:** commits `8794450-0008`, `8794789-0009`, `8794902-0007`, `8795015-0006` and `8795241-0007`, one after each round above, in order. At block 8,795,227, which includes the rounds up to 1798676755, the revealed weights were UID 8 90.56%, UID 4 7.28% and UID 9 2.16%.
+- **Why a perfect score got 7.28%:** the weight follows each miner's average over the last 10 scored rounds, and a missed round counts as 0. OoJae had answered two of those ten. UID 8 had answered most of the earlier ones.
+
 ### Saving later rounds
 
 Saving answered rounds is manual. To fetch, save and regrade every newly answered round in one step:

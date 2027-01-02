@@ -33,6 +33,7 @@ LIVE_NAMES = {
     "5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q": ("UID 6, alexowoade", False),
     "5CFm54fvRhVhvMEvF3WeR7XKsSEfCKQ3E7pofa3uYE7fpQqm": ("UID 7", False),
     "5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ": ("UID 8", False),
+    "5HDtXkNJqEEKAfmBUcELSxrMoV6QAXW1qNuzhNQxfimZot5r": ("UID 9", False),
 }
 # Outside miners in a mining swap with me. UID 7 has not agreed to be named yet.
 MINING_SWAP = {
@@ -42,7 +43,15 @@ MINING_SWAP = {
 # Full labels for mining-swap miners who agreed to be named.
 SWAP_LABELS = {
     "5CJ2LGKfe2X3FjGsdLAda2cTQzBC9evaBX8HskoUhzvongQJ":
-        "udirobert (AeroLoop), outside miner, mining swap, model self-reported: DeepSeek V4.1 Flash",
+        "UID 8, udirobert (AeroLoop) (outside miner, mining swap, model self-reported: DeepSeek V4.1 Flash)",
+}
+# A hotkey that changed its setup gets one row per setup: (first round id, label), oldest first.
+SETUPS = {
+    "5HDtXkNJqEEKAfmBUcELSxrMoV6QAXW1qNuzhNQxfimZot5r": [
+        (0, "UID 9, Aulia (Assay) (outside miner, mining swap, model self-reported: DeepSeek V4 Pro 0813)"),
+        (1798676758, "UID 9, Aulia (Assay) (outside miner, mining swap, model self-reported: "
+                     "DeepSeek V4.1 Flash 1214)"),
+    ],
 }
 # Folder whose rounds used prepared answers (fixture rebuilds) to test the connection.
 # They are listed in a note under the live table, not ranked.
@@ -54,6 +63,8 @@ OWN_ROLE = {
 }
 # Models that outside miners told us they ran. Self-reported; the validator can't verify them.
 OUTSIDE_MODEL = {
+    "5FEkCoAJfzxGMyDxDVzert9kzJbfYoTaHj4XWrzB221aMcou": "Claude Opus 5.6 via Claude Code",
+    "5GBPCddV4DmpdGsTUdi2ZaYEpuLMYhCjTcsxpmBQgWsU3MH5": "Claude Sonnet, version not recorded",
     "5DXmhSnTwU4aaRX11sBo5KGw5xDi2NMCwqVe9XZHhoM26c3Q": "gemini-3.5-flash-lite",
 }
 MODEL_NAMES = {
@@ -88,7 +99,7 @@ def trap_cell(bd_ok: int, crit_ok: int, faced: int) -> str:
 
 # ---------------------------------------------------------------- table 1
 def live_rows() -> tuple[list[list[str]], int, list[str], list[str], list[str]]:
-    groups: dict[tuple[str, str], list[dict]] = {}
+    groups: dict[tuple[str, str, int], list[dict]] = {}
     shared: list[str] = []
     connectivity: list[str] = []
     files = sorted(BENCH.glob("live_768_*/round_*.json"))
@@ -107,16 +118,19 @@ def live_rows() -> tuple[list[list[str]], int, list[str], list[str], list[str]]:
             folder = f.parent.name
             hk = r["hotkey"]
             own = LIVE_NAMES.get(hk, ("unknown", False))[1]
-            key = (folder if own else "", hk)
+            setup = max((i for i, (first, _) in enumerate(SETUPS.get(hk, [])) if d["round_id"] >= first), default=0)
+            key = (folder if own else "", hk, setup)
             groups.setdefault(key, []).append({"round": d["round_id"], **r})
     rows = []
-    for (folder, hk), revs in groups.items():
+    for (folder, hk, setup), revs in groups.items():
         name, own = LIVE_NAMES.get(hk, ("unknown hotkey", False))
         if own:
             who = f"{name} (own miner, {OWN_ROLE.get((folder, hk), folder)})"
         else:
             model = OUTSIDE_MODEL.get(hk)
-            if hk in SWAP_LABELS:
+            if hk in SETUPS:
+                who = SETUPS[hk][setup][1]
+            elif hk in SWAP_LABELS:
                 who = SWAP_LABELS[hk]
             elif hk in MINING_SWAP:
                 who = f"{name} (outside miner, mining swap)"
@@ -125,7 +139,8 @@ def live_rows() -> tuple[list[list[str]], int, list[str], list[str], list[str]]:
         scores = [r["score"] for r in revs]
         bd = sum(1 for r in revs if r.get("backdoor_ok") is True)
         cr = sum(1 for r in revs if r.get("critical_invariant_ok") is True)
-        rounds = ", ".join(str(r["round"]) for r in sorted(revs, key=lambda x: x["round"]))
+        ids = sorted(r["round"] for r in revs)
+        rounds = ", ".join(map(str, ids)) if len(ids) <= 10 else f"between {ids[0]} and {ids[-1]}"
         rows.append((own, -sum(scores) / len(scores), [
             f"{who}<br>`{hk[:8]}…`",
             f"{len(revs)} ({rounds})",
@@ -258,7 +273,7 @@ def build() -> str:
         "",
         "Models for outside miners are self-reported. The validator can't verify them.",
         "",
-        "- One row per hotkey. The own-miner rows are the AI-miner round of December 24, 2026 "
+        "- One row per hotkey, or one per setup if a miner told us it changed its model or prompt. The own-miner rows are the AI-miner round of December 24, 2026 "
         "(`live_768_ai_miners`).",
         "- Not ranked: " + "; ".join(connectivity) + ", in `live_768_connectivity`. These rounds used "
         "prepared answers (fixture rebuilds), not AI answers, to test the connection.",
@@ -312,7 +327,7 @@ def build() -> str:
         "",
         "- **Miner or model.** Live: the hotkey's UID and name as used in the benchmark READMEs, with the first "
         "8 characters of the hotkey. Local and real: the model and the benchmark folder.",
-        "- **Rounds.** Live: rounds in which the hotkey had an accepted reveal, with the round ids. "
+        "- **Rounds.** Live: rounds in which the hotkey had an accepted reveal, with the round ids (first and last if more than 10). "
         "Local: rounds counted in the Mean score out of all rounds in the run, and how many were left out "
         "because the host paused. Real: contracts graded (every contract had an answer).",
         "- **Mean score.** Live: mean of the published `score` over the listed rounds. Real: mean of the "

@@ -1457,8 +1457,8 @@ not a live test. Owner's share of pay (`python3 scripts/payout_sim.py`):
 
 | What the owner does | Keys | Today | Cap per coldkey | Best only | Champion |
 |---|---|---|---|---|---|
-| Copies one answer to all keys | 1 | 25.0% | 25.0% | 25.1% | 31.0% (*) |
-| Copies one answer to all keys | 4 | 56.1% | 25.0% | 25.4% | 32.9% (*) |
+| Copies one answer to all keys | 1 | 25.0% | 25.0% | 25.1% | 24.4% (*) |
+| Copies one answer to all keys | 4 | 56.1% | 25.0% | 25.4% | 23.5% (*) |
 | Copies one answer to all keys | 10 | 75.8% | 25.1% | 25.7% | 24.7% |
 | Solves separately with each key | 1 | 25.0% | 25.0% | 24.8% | 25.2% |
 | Solves separately with each key | 4 | 57.1% | 30.9% | 57.0% | 29.8% |
@@ -1469,8 +1469,8 @@ not a live test. Owner's share of pay (`python3 scripts/payout_sim.py`):
 A fourth payout, **champion**, was proposed and simulated by [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci) ([research/champion_payout/](../research/champion_payout/README.md)): one miner is paid and keeps the pay until another is proven better in the same rounds. It compares the mean lead over the newest 60 shared rounds (at least 10), minus 3 to 4 standard errors (Student t at 0.1%), and switches when that is above 0.
 
 Champion values without (*) are from Swift Bot Labs' [`champion2.txt`](../research/champion_payout/champion2.txt): their rule with at least 10 shared rounds, 800 seasons of 400 rounds, about ±1.5 percentage points, counting pay from round 20.
-Values marked (*) are not in `champion2.txt`; taken from [`champion.txt`](../research/champion_payout/champion.txt), the same rule there ("champion 0.1%, 60"), but with only 120 seasons, about ±4 percentage points, counting pay from round 10.
-The 120-season run differs in places: there, 10 separate solves give the owner 42.7% and 1 separate solve gives 22.4%.
+Values marked (*) are not in `champion2.txt`. I ran those two cases with the same code and settings (800 seasons, about ±1.5 percentage points): [`scripts/champion_copies.py`](../scripts/champion_copies.py), output in [`research/champion_copies.txt`](../research/champion_copies.txt).
+Swift Bot Labs' shorter 120-season run ([`champion.txt`](../research/champion_payout/champion.txt)) is noisier and differs in places: there, 10 separate solves give the owner 42.7% and 1 separate solve gives 22.4%.
 To rerun both, from `research/champion_payout/`, run `python3 champion.py` (about 4 minutes) and `python3 champion2.py`, with numpy and scipy.
 
 **What the champion rule does not solve** (from [Swift Bot Labs' README](../research/champion_payout/README.md))

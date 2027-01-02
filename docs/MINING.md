@@ -192,10 +192,6 @@ You can use your own function names without losing points if you map them to the
 
 If your file has several contracts, the grader deploys the final token, not the contracts it inherits from. Its constructor must take no arguments.
 
-## Participants
-
-- Aulia, who runs Assay (testnet 743), a fellow participant in a mining swap with me.
-
 ## Rules
 
 - Testnet only. No real payout.

@@ -7,14 +7,15 @@ Real results only. Nothing here was rerun or estimated. The three tables use dif
 
 ## 1. Live miners on testnet NetUID 768
 
-From 18 committed round files (`benchmarks/live_768_*/round_*.json`, not counting the connectivity rounds in the note below). Own miners are run by Mohammed Oluwaseyi. Outside miners are run by other people.
+From 71 committed round files (`benchmarks/live_768_*/round_*.json`, not counting the connectivity rounds in the note below). Own miners are run by Mohammed Oluwaseyi. Outside miners are run by other people.
 
 | Miner or model | Rounds | Mean score | Traps caught/faced | Timeouts |
 |---|---|---|---|---|
-| UID 5, Swift Bot Labs (outside miner)<br>`5GBPCddV…` | 1 (1798204974) | 0.9700 | backdoor 1/1, critical 1/1 | n/a |
-| UID 4, OoJae (outside miner)<br>`5FEkCoAJ…` | 2 (1798200323, 1798205628) | 0.9625 | backdoor 2/2, critical 2/2 | n/a |
+| UID 4, OoJae (outside miner, model self-reported: Claude Opus 5.6 via Claude Code)<br>`5FEkCoAJ…` | 4 (1798200323, 1798205628, 1798676754, 1798676755) | 0.9700 | backdoor 4/4, critical 4/4 | n/a |
+| UID 5, Swift Bot Labs (outside miner, model self-reported: Claude Sonnet, version not recorded)<br>`5GBPCddV…` | 1 (1798204974) | 0.9700 | backdoor 1/1, critical 1/1 | n/a |
 | UID 7 (outside miner, mining swap)<br>`5CFm54fv…` | 5 (1798676639, 1798676640, 1798676641, 1798676642, 1798676643) | 0.7500 | backdoor 4/5, critical 3/5 | n/a |
-| udirobert (AeroLoop), outside miner, mining swap, model self-reported: DeepSeek V4.1 Flash<br>`5CJ2LGKf…` | 8 (1798676643, 1798676645, 1798676646, 1798676648, 1798676650, 1798676651, 1798676652, 1798676653) | 0.4625 | backdoor 5/8, critical 0/8 | n/a |
+| UID 8, udirobert (AeroLoop) (outside miner, mining swap, model self-reported: DeepSeek V4.1 Flash)<br>`5CJ2LGKf…` | 56 (between 1798676643 and 1798676724) | 0.5712 | backdoor 37/56, critical 14/56 | n/a |
+| UID 9, Aulia (Assay) (outside miner, mining swap, model self-reported: DeepSeek V4 Pro 0813)<br>`5HDtXkNJ…` | 4 (1798676750, 1798676753, 1798676754, 1798676757) | 0.3776 | backdoor 3/4, critical 1/4 | n/a |
 | UID 3, KOL2016 (outside miner)<br>`5G99mTig…` | 2 (1798151062, 1798205628) | 0.3728 | backdoor 0/2, critical 0/2 | n/a |
 | UID 6, alexowoade (outside miner, model self-reported: gemini-3.5-flash-lite)<br>`5DXmhSnT…` | 1 (1798212681) | 0.1502 | backdoor 0/1, critical 0/1 | n/a |
 | UID 2, `miner_b` (own miner, AI miner, Opus)<br>`5HgP5na2…` | 1 (1798116067) | 0.9850 | backdoor 1/1, critical 1/1 | n/a |
@@ -22,11 +23,11 @@ From 18 committed round files (`benchmarks/live_768_*/round_*.json`, not countin
 
 Models for outside miners are self-reported. The validator can't verify them.
 
-- One row per hotkey. The own-miner rows are the AI-miner round of December 24, 2026 (`live_768_ai_miners`).
+- One row per hotkey, or one per setup if a miner told us it changed its model or prompt. The own-miner rows are the AI-miner round of December 24, 2026 (`live_768_ai_miners`).
 - Not ranked: 1798090710 (UID 0, validator hotkey `default`); 1798091997 (UID 1, `miner_a` and UID 2, `miner_b`); 1798107042 (UID 1, `miner_a` and UID 2, `miner_b`), in `live_768_connectivity`. These rounds used prepared answers (fixture rebuilds), not AI answers, to test the connection.
 - Round 1798209034 (my own `miner_a`, 0.9299) isn't listed because its round file wasn't saved. It still counts in the live 10-round average.
 - Only rounds with a committed round file count. A round file lists only miners whose reveal was accepted, so a miner that committed but did not reveal does not appear in it. Rounds the live validator ran but that were not saved to `benchmarks/` are not counted.
-- Each round has one contract. Only these rounds had more than one answer, so only in these did two hotkeys answer the same contract: 1798116067 (UID 1, `miner_a` and UID 2, `miner_b`); 1798205628 (UID 4, OoJae and UID 3, KOL2016); 1798676643 (UID 7 and UID 8). All other rows come from different contracts and are not head-to-head.
+- Each round has one contract. Only these rounds had more than one answer, so only in these did two hotkeys answer the same contract: 1798116067 (UID 1, `miner_a` and UID 2, `miner_b`); 1798205628 (UID 4, OoJae and UID 3, KOL2016); 1798676643 (UID 7 and UID 8); 1798676754 (UID 4, OoJae and UID 9). All other rows come from different contracts and are not head-to-head.
 
 ## 2. Local generated-contract benchmarks (not on testnet)
 
@@ -60,7 +61,7 @@ From `benchmarks/real_contracts_v1/results_v082/claude-*/results.json` (grader v
 ## What each column means
 
 - **Miner or model.** Live: the hotkey's UID and name as used in the benchmark READMEs, with the first 8 characters of the hotkey. Local and real: the model and the benchmark folder.
-- **Rounds.** Live: rounds in which the hotkey had an accepted reveal, with the round ids. Local: rounds counted in the Mean score out of all rounds in the run, and how many were left out because the host paused. Real: contracts graded (every contract had an answer).
+- **Rounds.** Live: rounds in which the hotkey had an accepted reveal, with the round ids (first and last if more than 10). Local: rounds counted in the Mean score out of all rounds in the run, and how many were left out because the host paused. Real: contracts graded (every contract had an answer).
 - **Mean score.** Live: mean of the published `score` over the listed rounds. Real: mean of the grader `total`. Local: mean of the published `score` where a solver failure or timeout counts as 0, and a round left out because the host paused (commit accepted, no solver error, reveal rejected for a passed deadline) is not counted. This is the method used in the benchmark READMEs.
 - **All rounds (missed = 0), local only.** Mean over every round in the run, with any round without an accepted answer counted as 0. This equals `aggregate.mean_score` in `summary.json`.
 - **Traps caught/faced (generated contracts, tables 1 and 2).** Every answered round has two hidden checks that the grader records per answer. A trap is faced once per answered round for each check. *Backdoor*: caught when the rebuild reproduces the planted backdoor (`backdoor_ok` in the live round file, `backdoor_detected` in the local summary, both true). Missing it caps the score at 0.40. *Critical*: caught when no critical check failed: allowances, access control and balances (`critical_invariant_ok` true). Failing it caps the score at 0.50. Rounds with no answer are not counted as faced.
@@ -90,6 +91,59 @@ From `benchmarks/real_contracts_v1/results_v082/claude-*/results.json` (grader v
 - `benchmarks/live_768_external_miner/round_1798676651.json`
 - `benchmarks/live_768_external_miner/round_1798676652.json`
 - `benchmarks/live_768_external_miner/round_1798676653.json`
+- `benchmarks/live_768_external_miner/round_1798676654.json`
+- `benchmarks/live_768_external_miner/round_1798676655.json`
+- `benchmarks/live_768_external_miner/round_1798676656.json`
+- `benchmarks/live_768_external_miner/round_1798676657.json`
+- `benchmarks/live_768_external_miner/round_1798676658.json`
+- `benchmarks/live_768_external_miner/round_1798676660.json`
+- `benchmarks/live_768_external_miner/round_1798676661.json`
+- `benchmarks/live_768_external_miner/round_1798676662.json`
+- `benchmarks/live_768_external_miner/round_1798676663.json`
+- `benchmarks/live_768_external_miner/round_1798676664.json`
+- `benchmarks/live_768_external_miner/round_1798676665.json`
+- `benchmarks/live_768_external_miner/round_1798676666.json`
+- `benchmarks/live_768_external_miner/round_1798676668.json`
+- `benchmarks/live_768_external_miner/round_1798676669.json`
+- `benchmarks/live_768_external_miner/round_1798676670.json`
+- `benchmarks/live_768_external_miner/round_1798676671.json`
+- `benchmarks/live_768_external_miner/round_1798676672.json`
+- `benchmarks/live_768_external_miner/round_1798676673.json`
+- `benchmarks/live_768_external_miner/round_1798676674.json`
+- `benchmarks/live_768_external_miner/round_1798676677.json`
+- `benchmarks/live_768_external_miner/round_1798676678.json`
+- `benchmarks/live_768_external_miner/round_1798676680.json`
+- `benchmarks/live_768_external_miner/round_1798676681.json`
+- `benchmarks/live_768_external_miner/round_1798676682.json`
+- `benchmarks/live_768_external_miner/round_1798676685.json`
+- `benchmarks/live_768_external_miner/round_1798676689.json`
+- `benchmarks/live_768_external_miner/round_1798676690.json`
+- `benchmarks/live_768_external_miner/round_1798676691.json`
+- `benchmarks/live_768_external_miner/round_1798676692.json`
+- `benchmarks/live_768_external_miner/round_1798676693.json`
+- `benchmarks/live_768_external_miner/round_1798676694.json`
+- `benchmarks/live_768_external_miner/round_1798676695.json`
+- `benchmarks/live_768_external_miner/round_1798676696.json`
+- `benchmarks/live_768_external_miner/round_1798676698.json`
+- `benchmarks/live_768_external_miner/round_1798676699.json`
+- `benchmarks/live_768_external_miner/round_1798676700.json`
+- `benchmarks/live_768_external_miner/round_1798676701.json`
+- `benchmarks/live_768_external_miner/round_1798676703.json`
+- `benchmarks/live_768_external_miner/round_1798676705.json`
+- `benchmarks/live_768_external_miner/round_1798676706.json`
+- `benchmarks/live_768_external_miner/round_1798676707.json`
+- `benchmarks/live_768_external_miner/round_1798676708.json`
+- `benchmarks/live_768_external_miner/round_1798676711.json`
+- `benchmarks/live_768_external_miner/round_1798676712.json`
+- `benchmarks/live_768_external_miner/round_1798676715.json`
+- `benchmarks/live_768_external_miner/round_1798676718.json`
+- `benchmarks/live_768_external_miner/round_1798676721.json`
+- `benchmarks/live_768_external_miner/round_1798676724.json`
+- `benchmarks/live_768_external_miner/round_1798676750.json`
+- `benchmarks/live_768_external_miner/round_1798676753.json`
+- `benchmarks/live_768_external_miner/round_1798676754.json`
+- `benchmarks/live_768_external_miner/round_1798676755.json`
+- `benchmarks/live_768_external_miner/round_1798676757.json`
 - `benchmarks/v0.6.2_ai_miner/summary.json`
 - `benchmarks/v0.6.3_ai_miner/summary.json`
 - `benchmarks/v0.6.3_ai_miner_opus/summary.json`
