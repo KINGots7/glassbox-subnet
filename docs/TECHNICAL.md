@@ -1438,7 +1438,7 @@ multi-contract systems).
 
 ## Known limits: payout design
 
-v0.8.2 keeps the current payout. Paying only the best 10-round average is the leading option for mainnet. It stops cheap copies, but not an owner who pays for separate solves.
+v0.8.2 keeps the current payout. The leading option for mainnet is a champion rule from Swift Bot Labs: one miner is paid until another is proven better in the same rounds. In simulation it cuts an owner with 10 separate solves from 77% to 35%. It doesn't remove the problem, and it pays equally good newcomers almost nothing, so it needs live testing first.
 
 `scripts/payout_sim.py` simulates one owner with several hotkeys against 3
 equally good honest miners (fair share 25%). It compares three payouts:
@@ -1455,14 +1455,30 @@ And two ways the owner can play:
 Scores are drawn from UID 7's first five live scores. This is a simple model,
 not a live test. Owner's share of pay (`python3 scripts/payout_sim.py`):
 
-| What the owner does | Keys | Today | Cap per coldkey | Best only |
-|---|---|---|---|---|
-| Copies one answer to all keys | 1 | 25.0% | 25.0% | 25.1% |
-| Copies one answer to all keys | 4 | 56.1% | 25.0% | 25.4% |
-| Copies one answer to all keys | 10 | 75.8% | 25.1% | 25.7% |
-| Solves separately with each key | 1 | 25.0% | 25.0% | 24.8% |
-| Solves separately with each key | 4 | 57.1% | 30.9% | 57.0% |
-| Solves separately with each key | 10 | 76.9% | 33.6% | 77.3% |
+| What the owner does | Keys | Today | Cap per coldkey | Best only | Champion |
+|---|---|---|---|---|---|
+| Copies one answer to all keys | 1 | 25.0% | 25.0% | 25.1% | 31.0% (*) |
+| Copies one answer to all keys | 4 | 56.1% | 25.0% | 25.4% | 32.9% (*) |
+| Copies one answer to all keys | 10 | 75.8% | 25.1% | 25.7% | 24.7% |
+| Solves separately with each key | 1 | 25.0% | 25.0% | 24.8% | 25.2% |
+| Solves separately with each key | 4 | 57.1% | 30.9% | 57.0% | 29.8% |
+| Solves separately with each key | 10 | 76.9% | 33.6% | 77.3% | 35.2% |
+
+### Champion payout
+
+A fourth payout, **champion**, was proposed and simulated by [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci) ([research/champion_payout/](../research/champion_payout/README.md)): one miner is paid and keeps the pay until another is proven better in the same rounds. It compares the mean lead over the newest 60 shared rounds (at least 10), minus 3 to 4 standard errors (Student t at 0.1%), and switches when that is above 0.
+
+Champion values without (*) are from Swift Bot Labs' [`champion2.txt`](../research/champion_payout/champion2.txt): their rule with at least 10 shared rounds, 800 seasons of 400 rounds, about ±1.5 percentage points, counting pay from round 20.
+Values marked (*) are not in `champion2.txt`; taken from [`champion.txt`](../research/champion_payout/champion.txt), the same rule there ("champion 0.1%, 60"), but with only 120 seasons, about ±4 percentage points, counting pay from round 10.
+The 120-season run differs in places: there, 10 separate solves give the owner 42.7% and 1 separate solve gives 22.4%.
+To rerun both, from `research/champion_payout/`, run `python3 champion.py` (about 4 minutes) and `python3 champion2.py`, with numpy and scipy.
+
+**What the champion rule does not solve** (from [Swift Bot Labs' README](../research/champion_payout/README.md))
+- It slows the owner down, it does not stop him. With 10 separate solves his share is 26% in rounds 20 to 100 and 41% in rounds 201 to 400, because every key gets a new chance in every round.
+- Equal honest miners are not paid while the champion holds: a newcomer as good as the champion gets 0 to 2% of the pay.
+- A better newcomer waits. With mean 0.86 against 0.75 it gets 5% of the pay in its first 30 rounds, 31% in the next 30, 65% in rounds 61 to 120 and 92% after that. Under "best only" it is 53%, 79%, 75% and 77%.
+- A champion that stops answering is still paid for about 12 rounds (worst of 120: 20). A limit of two or three missed rounds would fix that; they did not simulate it.
+- It is a model, not a live test. Scores are drawn independently from five numbers; the "better" miner is Swift Bot Labs' own assumption. They did not touch the validator.
 
 Thanks to Buğra and the Loophole team (testnet subnet 770) for an independent review of the payout design.
 

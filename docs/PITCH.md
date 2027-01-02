@@ -150,7 +150,7 @@ also found the limits below. I am listing them openly.
   cap. Moving to a multiplicative cap factor (`score × 0.40`) is planned for the
   next grading version, so published benchmark scores stay consistent for now.
 - **Known limit: weak solo finisher.** When only one miner finishes a round with a low score, it still receives weight 1.0. Since v0.8.0, a 10-round average fixes most of this, because the answer will compete with other miners' recent rounds. It will still happen when nobody else has scored recently. Burning the unpaid part is a possible next step. [Swift Bot Labs measured](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/emission/README.md) that, since 15 December 2026, withheld miner pay no longer lowers a subnet's share of emissions. I haven't tested what a burn would do to the subnet's price.
-- **Payout design.** v0.8.2 keeps the current payout. Paying only the best 10-round average is the leading option for mainnet. It stops cheap copies, but not an owner who pays for separate solves.
+- **Payout design.** v0.8.2 keeps the current payout. The leading option for mainnet is a champion rule from Swift Bot Labs: one miner is paid until another is proven better in the same rounds. In simulation it cuts an owner with 10 separate solves from 77% to 35%. It doesn't remove the problem, and it pays equally good newcomers almost nothing, so it needs live testing first.
 - [Swift Bot Labs](https://github.com/swiftbotlabs/incentive-ci) retested v0.8.0. All nine of their earlier edits now share one payment, and the average survives a restart.
 
 ## 2. Technical Execution (25%)
