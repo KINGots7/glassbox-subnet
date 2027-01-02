@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.11.0
+      - name: Install solc 0.8.20 (checksum pinned, as in docs/MINING.md)
+        run: |
+          mkdir -p ~/.svm/0.8.20
+          curl -fsSL -o ~/.svm/0.8.20/solc-0.8.20 "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.20+commit.a1b79de6"
+          echo "0479d44fdf9c501c25337fdc540419f1593b884a87b47f023da4f1c700fda782  $HOME/.svm/0.8.20/solc-0.8.20" | sha256sum -c -
+          chmod +x ~/.svm/0.8.20/solc-0.8.20
+      - name: Install GlassBox
+        run: pip install -e ".[bittensor,dev]"
+      - name: Build contracts
+        run: forge build
+      - name: Leaderboard is up to date
+        run: python scripts/build_leaderboard.py --check
+      - name: Tests
+        run: python -m pytest -q -rs

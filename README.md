@@ -85,7 +85,7 @@ You need Python 3.11 or newer and [Foundry](https://getfoundry.sh) (tested with 
 ```bash
 git clone https://github.com/KINGots7/glassbox-subnet
 cd glassbox-subnet
-forge build                                   # downloads solc 0.8.20 once
+forge build                                   # needs solc 0.8.20, see docs/MINING.md step 1
 python3 -m venv .venv
 .venv/bin/pip install -e ".[bittensor]"
 
